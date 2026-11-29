@@ -1,18 +1,18 @@
 (() => {
   "use strict";
   const { tones, meters, baseline, insights, moments, people, exchange, opening, restoreRun, standing } = cafeStory;
+  const { prefix, catalog } = cafeJournal;
   const main = document.querySelector("main");
-  const prefix = "klapne-to.cafe.v1.";
-  const notePrefix = prefix + "note.";
-  const insightPrefix = prefix + "insight.";
   const runs = new Map();
-  const saved = new Set();
-  const found = new Set();
-  let noteStorage;
-  let canKeepNotes = true;
+  let storage = null;
+  try {
+    storage = window.localStorage;
+  } catch {
+    // A blocked store keeps the journal only for this visit.
+  }
+  const journal = cafeJournal.open(storage);
+  const { saved, found, guesses } = journal;
 
-  // A separate key for each note lets two tabs add different moments independently.
-  const catalog = [];
   // The first place in the café where each insight turns up, for the journal's locked cards.
   const places = {};
   for (const person of people) {
@@ -20,24 +20,7 @@
       for (const intent of Object.keys(moment.intents)) {
         const insight = person.scenes[index].answers[intent].insight;
         if (!places[insight]) places[insight] = { person, index };
-        for (const tone of Object.keys(tones)) {
-          catalog.push({ key: [person.id, index, intent, tone].join("."), person, index, intent, tone });
-        }
       }
-    }
-  }
-
-  function loadNotes() {
-    try {
-      noteStorage = window.localStorage;
-      for (const item of catalog) {
-        if (noteStorage.getItem(notePrefix + item.key) === "1") saved.add(item.key);
-      }
-      for (const id of Object.keys(insights)) {
-        if (noteStorage.getItem(insightPrefix + id) === "1") found.add(id);
-      }
-    } catch {
-      canKeepNotes = false;
     }
   }
 
@@ -63,26 +46,8 @@
     }
   }
 
-  function saveNote(key) {
-    saved.add(key);
-    try {
-      noteStorage.setItem(notePrefix + key, "1");
-    } catch {
-      canKeepNotes = false;
-    }
-    updateCount();
-  }
-
-  // Seeing an insight in the Other Side adds it to the journal. Returns true the first time.
-  function discover(id) {
-    if (found.has(id)) return false;
-    found.add(id);
-    try {
-      noteStorage.setItem(insightPrefix + id, "1");
-    } catch {
-      canKeepNotes = false;
-    }
-    return true;
+  function points(count) {
+    return count === 1 ? "bod" : count >= 2 && count <= 4 ? "body" : "bodů";
   }
 
   function updateCount() {
@@ -234,7 +199,10 @@
       <button class="primary" id="next" type="button">${index === moments.length - 1 ? "Otevřít Druhou stranu" : "Pokračovat"} <span aria-hidden="true">→</span></button>
     </div>`, "Odpověď u stolu", focus);
     document.getElementById("next").addEventListener("click", () => {
+      if (!run.showReply) return;
       run.showReply = false;
+      // After the last answer the date waits for the player's guess before the Other Side opens.
+      if (run.moves.length === moments.length) run.guessing = true;
       storeRun(person, run);
       showDate(person);
     });
@@ -252,17 +220,84 @@
   }
 
   function rememberLabel() {
-    return canKeepNotes ? "Uloženo v deníku" : "Uloženo pro tuto návštěvu";
+    return journal.lasting ? "Uloženo v deníku" : "Uloženo pro tuto návštěvu";
+  }
+
+  function verdictPanel(person, outcome, isNew) {
+    const theirs = `<p><span>${person.name}</span><strong>${outcome.actual}</strong><span>z 10</span></p>`;
+    if (outcome.guess === null) {
+      return `<section class="verdict panel" aria-labelledby="verdict-title">
+        <h2 id="verdict-title">Jak večer hodnotí ${person.name}</h2>
+        <div class="scores">${theirs}</div>
+        <p>Příště si nejdřív zkus tipnout, jak to ${person.toName} připadalo. Teprve pak uvidíš, jak dobře čteš lidi.</p>
+      </section>`;
+    }
+    const { difference } = outcome;
+    let message = "Skoro trefa, liší se o jeden bod.";
+    if (difference === 0) message = "Přesná trefa.";
+    if (difference <= -2) {
+      message = `Tvůj odhad byl o ${-difference} ${points(-difference)} výš. Projdi si chvíle níž a uvidíš, co ${person.toName} chybělo.`;
+    }
+    if (outcome.insight) {
+      // After a spoken no the panel points to the no, not to advice about asking again.
+      message = `${person.name} si večer ${g(person, "užil", "užila")} víc, než ukazoval tvůj odhad. ` +
+        (outcome.declined
+          ? `Další rande ale nechce a ${g(person, "jeho", "její")} odpověď u dveří platí. `
+          : "Lidé po rozhovoru často podceňují, jak moc se druhému líbili. ") +
+        `Víc v poznatku <a href="#denik/${outcome.insight}">${insights[outcome.insight].title}</a>.` +
+        (isNew ? ' <span class="new">Nový v deníku</span>' : "");
+    }
+    return `<section class="verdict panel" aria-labelledby="verdict-title">
+      <h2 id="verdict-title">Tvůj odhad a skutečnost</h2>
+      <div class="scores"><p><span>Tvůj odhad</span><strong>${outcome.guess}</strong><span>z 10</span></p>${theirs}</div>
+      <p>${message}</p>
+    </section>`;
+  }
+
+  function guessPage(person, run, focus) {
+    const scale = Array.from({ length: 10 }, (_, i) =>
+      `<label class="option"><input type="radio" name="guess" value="${i + 1}"><span>${i + 1}</span></label>`).join("");
+    showPage(`<header class="page-title reveal"><p class="eyebrow">Cestou domů · ${person.name}</p>
+      <h1>Než otevřeš Druhou stranu</h1>
+      <p>Tipni si, jak se ${person.toName} večer líbil. Pak uvidíš, jak to bylo doopravdy.</p></header>
+      <form class="panel guess" novalidate>
+        <fieldset><legend>Jak se ${person.toName} večer líbil? <span class="sr-only">1 znamená vůbec, 10 moc.</span></legend>
+          <div class="options scale">${scale}</div>
+          <div class="scale-ends" aria-hidden="true"><span>1 · vůbec</span><span>10 · moc</span></div>
+        </fieldset>
+        <p class="form-error" id="guess-error" role="alert"></p>
+        <div class="guess-actions"><button class="primary" type="submit">Ukázat Druhou stranu <span aria-hidden="true">→</span></button>
+          <button class="secondary" type="button" id="skip-guess">Přeskočit odhad</button></div>
+      </form>`, "Tvůj odhad", focus);
+    const form = main.querySelector("form");
+    const error = document.getElementById("guess-error");
+    function finish(guess) {
+      if (!journal.finishGuess(person, run, guess)) return;
+      storeRun(person, run);
+      showDate(person);
+    }
+    form.addEventListener("change", () => {
+      error.textContent = "";
+    });
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const value = form.elements.guess.value;
+      if (!value) {
+        error.textContent = "Vyber číslo od 1 do 10, nebo odhad přeskoč.";
+        form.querySelector("input").focus();
+        return;
+      }
+      finish(Number(value));
+    });
+    document.getElementById("skip-guess").addEventListener("click", () => finish(null));
   }
 
   function recap(person, run, focus) {
-    const fresh = [];
-    const cards = run.moves.map((move, index) => {
-      const result = exchange(person, index, move);
+    const { results, outcome, fresh } = journal.openRecap(person, run);
+    const cards = results.map((result, index) => {
+      const move = run.moves[index];
       const key = [person.id, index, move.intent, move.tone].join(".");
       const stored = saved.has(key);
-      const isNew = discover(result.insight);
-      if (isNew) fresh.push(insights[result.insight].title);
       return `<article class="memory">
         <h2>${moments[index].title}</h2>
         <p class="spoken"><strong>Ty</strong> „${result.line}“</p>
@@ -270,26 +305,30 @@
         <div class="noticed"><span class="label">${person.name} si ${g(person, "všiml", "všimla")}</span><p>${result.saw}</p></div>
         <div class="thought"><span class="label">V duchu</span><blockquote>„${result.thought}“</blockquote></div>
         <div class="why"><span class="label">Proč</span><p class="note">${result.note}</p>${shiftList(result.effects)}</div>
-        <div class="insight">${insightBody(result.insight, 3, isNew)}</div>
+        <div class="insight">${insightBody(result.insight, 3, fresh.has(result.insight))}</div>
         <div class="recap-actions"><button class="save" data-note="${key}" ${stored ? "disabled" : ""}>
           ${stored ? rememberLabel() : "Uložit chvíli do deníku"}</button></div>
         ${comparison(person, index, move)}
       </article>`;
     }).join("");
+    // A card that one of the moments already shows is not marked new a second time.
+    const verdictIsNew = fresh.has(outcome.insight) && !results.some(result => result.insight === outcome.insight);
     showPage(`<header class="page-title reveal"><p class="eyebrow">Cestou domů · ${person.name}</p>
       <h1>Druhá strana</h1><p>Vrať se ke třem chvílím u stolu očima svého protějšku.</p></header>
+      ${verdictPanel(person, outcome, verdictIsNew)}
       <div class="memories">${cards}</div>
       ${standingPanel(person, run)}
       <div class="end-actions"><a class="primary" href="#kavarna">Vybrat jiné rande</a>
         <button type="button" class="secondary" id="replay">Zahrát stejné rande znovu</button></div>`, "Druhá strana", focus);
     updateCount();
-    if (fresh.length) {
-      document.getElementById("notice").textContent =
-        (fresh.length === 1 ? "Nový poznatek v deníku: " : "Nové poznatky v deníku: ") + fresh.join(", ");
+    if (fresh.size) {
+      document.getElementById("notice").textContent = (fresh.size === 1 ? "Nový poznatek v deníku: " : "Nové poznatky v deníku: ") +
+        [...fresh].map(id => insights[id].title).join(", ");
     }
     for (const button of main.querySelectorAll("[data-note]")) {
       button.addEventListener("click", () => {
-        saveNote(button.dataset.note);
+        journal.saveNote(button.dataset.note);
+        updateCount();
         button.textContent = rememberLabel();
         button.disabled = true;
         document.getElementById("notice").textContent = button.closest("article").querySelector("h2").textContent + " · " + rememberLabel();
@@ -319,8 +358,9 @@
   function showDate(person, focus = true) {
     const run = getRun(person);
     if (run.showReply) reply(person, run, focus);
-    else if (run.moves.length === moments.length) recap(person, run, focus);
-    else choose(person, run, focus);
+    else if (run.moves.length < moments.length) choose(person, run, focus);
+    else if (run.guessing) guessPage(person, run, focus);
+    else recap(person, run, focus);
   }
 
   function savedMomentCard(item) {
@@ -337,6 +377,27 @@
     return card;
   }
 
+  function amount(value) {
+    const size = Math.abs(value);
+    return Number.isInteger(size) ? `${size} ${points(size)}` : `${size.toLocaleString("cs-CZ")} bodu`;
+  }
+
+  function guessSummary() {
+    const differences = [...guesses.values()].map(({ guess, actual }) => actual - guess);
+    const mean = values => Math.round(values.reduce((sum, value) => sum + value, 0) / values.length * 10) / 10;
+    const average = mean(differences);
+    const spread = mean(differences.map(Math.abs));
+    const lead = differences.length === 1 ? "Odhaduješ" : "V průměru odhaduješ";
+    if (spread < 1) {
+      return differences.length === 1 ? "Tvůj odhad sedí přesně." : "Tvoje odhady zatím sedí. V průměru se od skutečnosti liší méně než o bod.";
+    }
+    if (differences.some(value => value > 0) && differences.some(value => value < 0)) {
+      return `Jednou tipuješ výš, jindy níž. Od skutečnosti se tvůj odhad liší v průměru o ${amount(spread)}.`;
+    }
+    if (average > 0) return `${lead} o ${amount(average)} níž, než jak večer vnímal protějšek. Možná se líbíš víc, než si myslíš.`;
+    return `${lead} o ${amount(average)} výš, než jak večer vnímal protějšek.`;
+  }
+
   function syncJournal() {
     const grid = document.getElementById("journal-insights");
     if (!grid) return;
@@ -346,6 +407,14 @@
     document.getElementById("journal-start").hidden = !empty;
     document.getElementById("saved-section").hidden = empty;
     document.getElementById("no-moments").hidden = saved.size > 0;
+    document.getElementById("guess-section").hidden = guesses.size === 0;
+    if (guesses.size) {
+      document.getElementById("guess-summary").textContent = guessSummary();
+      document.getElementById("guess-list").innerHTML = people.filter(person => guesses.has(person.id)).map(person => {
+        const { guess, actual } = guesses.get(person.id);
+        return `<li><strong>${person.name}</strong><span>tvůj odhad ${guess} · ${person.name} ${actual} z 10</span></li>`;
+      }).join("");
+    }
 
     for (const card of grid.children) {
       const id = card.dataset.insight;
@@ -353,10 +422,14 @@
       const state = unlocked ? "insight-entry" : "locked";
       if (card.classList.contains(state)) continue;
       card.className = "journal-card " + state;
+      // The liking gap belongs to the guess on the way home, not to a moment at the table.
       const place = places[id];
+      const hint = place
+        ? `Najdeš ho na rande s ${place.person.withName} ve chvíli „${moments[place.index].title}“.`
+        : "Najdeš ho cestou domů, když si tipneš, jak se protějšku večer líbil.";
       card.innerHTML = unlocked ? insightBody(id, 3) : `<p class="eyebrow">${insights[id].category}</p>
         <h3>Zatím neobjeveno</h3>
-        <p>Najdeš ho na rande s ${place.person.withName} ve chvíli „${moments[place.index].title}“.</p>`;
+        <p>${hint}</p>`;
     }
 
     // Keep existing details and links in place when another tab updates the journal.
@@ -374,28 +447,39 @@
     }
   }
 
-  function journal(focus) {
-    const cards = Object.keys(insights).map(id => `<article data-insight="${id}"></article>`).join("");
+  function journalPage(focus, target) {
+    const cards = Object.keys(insights).map(id => `<article id="poznatek-${id}" data-insight="${id}"></article>`).join("");
     showPage(`<header class="page-title"><h1 tabindex="-1">Deník poznatků</h1><p id="journal-progress"></p></header>
-      ${!canKeepNotes ? '<p class="storage-note">Prohlížeč nepovolil trvalé uložení. Deník zůstane dostupný do zavření nebo obnovení stránky.</p>' : ""}
+      ${!journal.lasting ? '<p class="storage-note">Prohlížeč nepovolil trvalé uložení. Deník zůstane dostupný do zavření nebo obnovení stránky.</p>' : ""}
       <div class="empty" id="journal-start"><h2>První stránka je zatím volná.</h2>
         <p>Po prvním rande sem přibudou poznatky z Druhé strany a chvíle, které si uložíš.</p>
         <a class="primary" href="#kavarna">Vybrat si rande <span aria-hidden="true">→</span></a></div>
       <section aria-labelledby="insights-title"><h2 class="section-title" id="insights-title">Poznatky</h2>
         <div class="journal" id="journal-insights">${cards}</div></section>
+      <section aria-labelledby="guesses-title" id="guess-section"><h2 class="section-title" id="guesses-title">Tvoje odhady</h2>
+        <p id="guess-summary"></p><ul class="guesses" id="guess-list"></ul></section>
       <section aria-labelledby="moments-title" id="saved-section"><h2 class="section-title" id="moments-title">Uložené chvíle</h2>
         <div class="journal" id="saved-moments"></div>
         <p class="hint" id="no-moments">Zatím tu žádná není. Uložit si ji můžeš na konci rande v Druhé straně.</p></section>`, "Deník poznatků", focus);
     syncJournal();
+    // A link to one insight opens the journal at its card.
+    const card = target && document.getElementById("poznatek-" + target);
+    if (card) {
+      const heading = card.querySelector("h3");
+      heading.tabIndex = -1;
+      if (focus) heading.focus({ preventScroll: true });
+      card.scrollIntoView({ block: "start" });
+    }
   }
 
   function route(focus = true) {
     const hash = location.hash;
     const person = people.find(p => hash === "#rande/" + p.id);
+    const entry = hash.startsWith("#denik/") ? hash.slice("#denik/".length) : null;
     for (const link of document.querySelectorAll("nav a")) link.removeAttribute("aria-current");
-    if (hash === "#denik") {
+    if (hash === "#denik" || entry !== null) {
       document.getElementById("journal-link").setAttribute("aria-current", "page");
-      journal(focus);
+      journalPage(focus, entry && Object.hasOwn(insights, entry) ? entry : null);
     } else {
       document.getElementById("cafe-link").setAttribute("aria-current", person ? "location" : "page");
       if (person) showDate(person, focus);
@@ -405,23 +489,7 @@
 
   window.addEventListener("hashchange", () => route());
   window.addEventListener("storage", event => {
-    if (event.storageArea !== noteStorage) return;
-    if (event.key === null) {
-      saved.clear();
-      found.clear();
-    } else if (event.key.startsWith(notePrefix)) {
-      const key = event.key.slice(notePrefix.length);
-      if (!catalog.some(item => item.key === key)) return;
-      if (event.newValue === "1") saved.add(key);
-      else saved.delete(key);
-    } else if (event.key.startsWith(insightPrefix)) {
-      const id = event.key.slice(insightPrefix.length);
-      if (!Object.hasOwn(insights, id)) return;
-      if (event.newValue === "1") found.add(id);
-      else found.delete(id);
-    } else {
-      return;
-    }
+    if (!storage || event.storageArea !== storage || !journal.receive(event.key, event.newValue)) return;
     updateCount();
     syncJournal();
     for (const button of main.querySelectorAll("[data-note]")) {
@@ -433,7 +501,6 @@
     event.preventDefault();
     main.focus();
   });
-  loadNotes();
   updateCount();
   route(false);
 })();

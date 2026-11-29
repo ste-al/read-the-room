@@ -49,6 +49,13 @@ const cafeStory = (() => {
       tip: "Když někdo přijde s novinou, zeptej se nejdřív na ni. Svou historku si nech na potom.",
       source: { label: "The Gottman Institute", url: "https://www.gottman.com/blog/an-introduction-to-emotional-bids-and-trust/" }
     },
+    zajem: {
+      category: "Vztahy",
+      title: "Zájem se vrací",
+      text: "Při rychlém seznamování lidé častěji stáli o toho, kdo projevil zájem právě o ně. Kdo stál o každého, s kým mluvil, sám zájem budil méně.",
+      tip: "Řekni konkrétně, co se ti na společném večeru líbilo. A pak nech druhému čas na odpověď.",
+      source: { label: "Eastwick a kol., 2007", url: "https://doi.org/10.1111/j.1467-9280.2007.01897.x" }
+    },
     "liking-gap": {
       category: "Ty",
       title: "Líbíš se víc, než si myslíš",
@@ -126,7 +133,7 @@ const cafeStory = (() => {
 
   const people = [
     {
-      id: "klara", name: "Klára", withName: "Klárou", gender: "f", age: 31, job: "učitelka",
+      id: "klara", name: "Klára", withName: "Klárou", toName: "Kláře", gender: "f", age: 31, job: "učitelka",
       message: "Já budu ta s kruhy pod očima. A s opravdovou radostí, že tě vidím.",
       weights: { comfort: 3, fun: 2, understanding: 2, spark: 1, trust: 1 },
       values: "Po dlouhém dni Kláře nejvíc záleží na pohodlí a na tom, jestli se může zasmát.",
@@ -167,7 +174,11 @@ const cafeStory = (() => {
               saw: "Že tě zajímá i její život mimo školu. Jen ještě nedomyslela tu předchozí myšlenku.",
               insight: "navazuj",
               warm: reaction("Pěstuju na balkoně rajčata. Mám letos celé dvě. Rajčata, ne rostliny.", "Rajčata mi udělala radost. Jen mi po tom dni trvá najít začátek věty.", { understanding: 6, comfort: -3 }),
-              playful: reaction("Kabinet bez porad. Na dveřích by byl zákaz prezenčních listin.", "Vymýšlet bláznivé názvy je přesně ten druh domácího úkolu, který dnes ještě zvládnu.", { fun: 8, spark: 3 })
+              playful: {
+                ...reaction("Kabinet bez porad. Na dveřích by byl zákaz prezenčních listin.", "Vymýšlet bláznivé názvy je přesně ten druh domácího úkolu, který dnes ještě zvládnu.", { fun: 8, spark: 3 }),
+                saw: "Že ji zveš k vymýšlení názvu pro kavárnu, ne k dalšímu vyprávění.",
+                note: "Hravá otázka Kláru po náročném dni rozesmála. Na vtipný název jí energie ještě zbyla."
+              }
             }
           }
         },
@@ -181,7 +192,7 @@ const cafeStory = (() => {
             invite: {
               note: "Klára měla chuť na další setkání a sama navrhla, kdy by jí vyšlo.",
               saw: "Že pozvání vyslovíš přímo, ne jen mezi řečí.",
-              insight: "liking-gap",
+              insight: "zajem",
               warm: reaction("Jo. V neděli po obědě? To i moje třída obvykle spí.", "Je hezké vědět, že je zájem i z druhé strany. Neděle mě napadla hned.", { spark: 10, trust: 6 }),
               playful: reaction("Beru. V neděli má mlýnek volno, můžeme se projít.", "Druhý díl zní jako pozvání přesně v duchu dneška. Dokonce už vím kam.", { spark: 8, fun: 6 })
             },
@@ -197,7 +208,7 @@ const cafeStory = (() => {
       ]
     },
     {
-      id: "marek", name: "Marek", withName: "Markem", gender: "m", age: 34, job: "knihař",
+      id: "marek", name: "Marek", withName: "Markem", toName: "Markovi", gender: "m", age: 34, job: "knihař",
       message: "Zabral jsem stůl u okna. Tam je slyšet i člověka naproti.",
       weights: { understanding: 3, comfort: 2, trust: 2, fun: 1, spark: 1 },
       values: "Marek si nejvíc cení porozumění a klidu, ve kterém může domyslet větu.",
@@ -256,7 +267,7 @@ const cafeStory = (() => {
             invite: {
               note: "Marek chtěl o příštím setkání rozhodnout až doma.",
               saw: "Že ho zveš bez nátlaku a necháváš mu čas na odpověď.",
-              insight: "liking-gap",
+              insight: "zajem",
               warm: reaction("Můžu ti napsat zítra? Dnes už mám plnou hlavu.", "Pozvání mě potěšilo. Datum si ale potřebuju promyslet v klidu.", { trust: 6, spark: 4 }),
               playful: reaction("Necháš mi do zítřka čas na scénář? Pak se ozvu.", "Druhý díl zní lákavě. Vtipem se mi líp říká, že potřebuju čas.", { trust: 5, fun: 4 })
             },
@@ -272,7 +283,7 @@ const cafeStory = (() => {
       ]
     },
     {
-      id: "jana", name: "Jana", withName: "Janou", gender: "f", age: 52, job: "vedoucí dílny",
+      id: "jana", name: "Jana", withName: "Janou", toName: "Janě", gender: "f", age: 52, job: "vedoucí dílny",
       message: "Mám novinu. Snažím se ji nenapsat předem, ale jde to těžko.",
       weights: { fun: 3, spark: 2, understanding: 2, comfort: 1, trust: 1 },
       values: "Jana dnes slaví. Nejvíc ji těší zábava a jiskra, a když ji někdo nechá vyprávět.",
@@ -313,7 +324,10 @@ const cafeStory = (() => {
               saw: "Že tě zajímá i její život mimo dílnu.",
               insight: "navazuj",
               warm: reaction("Tancuju swing. A po dnešku asi protancuju i cestu domů.", "O tom se mě v práci nikdo neptá. S chutí vytáhnu i své druhé já.", { understanding: 8, spark: 6 }),
-              playful: reaction("U Rezavého valčíku. Večer tančírna, přes den naolejujeme židle.", "Takhle se moje dílna a tanec ještě nikdy nepotkaly. To jméno fakt někam napíšu.", { fun: 10, spark: 4 })
+              playful: {
+                ...reaction("U Rezavého valčíku. Večer tančírna, přes den naolejujeme židle.", "Takhle se moje dílna a tanec ještě nikdy nepotkaly. To jméno fakt někam napíšu.", { fun: 10, spark: 4 }),
+                saw: "Že ji zveš vymyslet název kavárny."
+              }
             }
           }
         },
@@ -349,11 +363,23 @@ const cafeStory = (() => {
       Object.hasOwn(moments[index].intents, move.intent) && Object.hasOwn(tones, move.tone);
   }
 
+  function validGuess(value) {
+    return Number.isInteger(value) && value >= 1 && value <= 10;
+  }
+
   function restoreRun(raw) {
     if (raw && Array.isArray(raw.moves) && raw.moves.length <= moments.length &&
         typeof raw.showReply === "boolean" && (!raw.showReply || raw.moves.length > 0) &&
         Array.from(raw.moves).every((move, index) => validMove(index, move))) {
-      return { moves: raw.moves.map(({ intent, tone }) => ({ intent, tone })), showReply: raw.showReply };
+      const run = { moves: raw.moves.map(({ intent, tone }) => ({ intent, tone })), showReply: raw.showReply };
+      // A finished date either waits for the guess or keeps it: a whole number from 1 to 10, or null when
+      // skipped. A date finished before there were guesses opens in the Other Side as if it was skipped.
+      if (run.moves.length === moments.length && !run.showReply) {
+        if (raw.guess === null || validGuess(raw.guess)) run.guess = raw.guess;
+        else if (raw.guessing === true) run.guessing = true;
+        else run.guess = null;
+      }
+      return run;
     }
     return { moves: [], showReply: false };
   }
@@ -379,7 +405,31 @@ const cafeStory = (() => {
     return totals;
   }
 
-  return { tones, meters, baseline, insights, moments, people, restoreRun, exchange, opening, standing };
+  // How the person would rate the evening out of 10. The meters count by what matters to them.
+  function rating(person, moves) {
+    const values = standing(person, moves);
+    let sum = 0;
+    let weight = 0;
+    for (const meter of meters) {
+      sum += values[meter.id] * person.weights[meter.id];
+      weight += person.weights[meter.id];
+    }
+    return Math.max(1, Math.min(10, Math.round(5 + (sum / weight - baseline) / 3)));
+  }
+
+  // The guess next to the person's own rating, and the insight the comparison leads to. Only a guess
+  // that was actually made can show the liking gap, and after a spoken no the no is what counts.
+  function verdict(person, run) {
+    const actual = rating(person, run.moves);
+    const guess = validGuess(run.guess) ? run.guess : null;
+    const difference = guess === null ? null : actual - guess;
+    const declined = run.moves.some((move, index) => exchange(person, index, move).insight === "ne");
+    let insight = null;
+    if (difference !== null && difference >= 2) insight = declined ? "ne" : "liking-gap";
+    return { actual, guess, difference, declined, insight };
+  }
+
+  return { tones, meters, baseline, insights, moments, people, restoreRun, validGuess, exchange, opening, standing, rating, verdict };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = cafeStory;

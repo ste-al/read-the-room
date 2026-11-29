@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { people, moments, tones, meters, baseline, insights, exchange, standing } = require("../game/story.js");
+const { people, moments, tones, meters, baseline, insights, exchange, standing, verdict } = require("../game/story.js");
 
 const meterIds = meters.map(meter => meter.id).sort();
 const choices = moments.map(moment => Object.keys(moment.intents).flatMap(intent =>
@@ -28,13 +28,18 @@ test("every reaction says what the person noticed, how the meters moved and what
   }
 });
 
-test("every insight can be found in the café and says where it comes from", () => {
+test("every insight can be found in the café or on the way home and says where it comes from", () => {
   const used = new Set();
   for (const person of people) {
     for (const scene of person.scenes) {
       for (const answer of Object.values(scene.answers)) used.add(answer.insight);
     }
   }
+  // The liking gap needs the player's own guess, so no moment at the table hands it out.
+  assert.ok(!used.has("liking-gap"));
+  const klara = people.find(person => person.id === "klara");
+  const quiet = [{ intent: "ask", tone: "warm" }, { intent: "pause", tone: "warm" }, { intent: "invite", tone: "warm" }];
+  used.add(verdict(klara, { moves: quiet, showReply: false, guess: 5 }).insight);
   assert.deepEqual([...used].sort(), Object.keys(insights).sort());
   for (const item of Object.values(insights)) {
     for (const field of ["category", "title", "text", "tip"]) assert.ok(item[field].trim(), field);
@@ -57,6 +62,26 @@ test("Jana's new topic unlocks the topic-switch card in both tones", () => {
   const jana = people.find(person => person.id === "jana");
   for (const tone of Object.keys(tones)) {
     assert.equal(exchange(jana, 1, { intent: "change", tone }).insight, "navazuj");
+  }
+});
+
+test("when the tones move a meter in opposite directions, the explanation follows the tone", () => {
+  for (const person of people) {
+    for (const [index, scene] of person.scenes.entries()) {
+      for (const intent of Object.keys(scene.answers)) {
+        const warm = exchange(person, index, { intent, tone: "warm" });
+        const playful = exchange(person, index, { intent, tone: "playful" });
+        const opposite = meters.some(({ id }) => {
+          const a = warm.effects[id] || 0;
+          const b = playful.effects[id] || 0;
+          return (a < 0 && b >= 0) || (b < 0 && a >= 0);
+        });
+        if (opposite) {
+          assert.notEqual(warm.note, playful.note, `${person.id} ${index} ${intent}: note`);
+          assert.notEqual(warm.saw, playful.saw, `${person.id} ${index} ${intent}: saw`);
+        }
+      }
+    }
   }
 });
 
