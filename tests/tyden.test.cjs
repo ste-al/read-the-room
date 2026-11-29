@@ -90,9 +90,10 @@ test("the week runs day by day and every ending can happen", () => {
       assert.equal(result.end.money, money);
       assert.equal(result.broke, result.evenings.some(item => item.money < 0));
       assert.ok(week.insightIds.includes(result.insight));
-      if (["Týden ti sedl", "Odpočinutý týden bez kamarádů"].includes(result.verdict.title)) {
-        assert.ok(result.end.battery >= reserve && !result.evenings.some(item => item.low || item.drained), plan.join());
-      }
+      // A calm verdict and the card about planned rest both need a week that never touched the reserve.
+      const rested = result.end.battery >= reserve && !result.evenings.some(item => item.low || item.drained);
+      if (["Týden ti sedl", "Odpočinutý týden bez kamarádů"].includes(result.verdict.title)) assert.ok(rested, plan.join());
+      assert.equal(result.insight, rested ? "odpocinek" : "unava", plan.join());
       assert.equal(result.voices[1].who, "Lucie");
       titles.add(result.verdict.title);
       cards.add(result.insight);
@@ -160,6 +161,7 @@ test("a rested week without friends shows who missed the player", () => {
   const lateCourse = week.outcome(lived(["keramika", "spanek", "spanek", null, "spanek", null, "keramika"], "samota"));
   assert.ok(lateCourse.end.battery < reserve);
   assert.equal(lateCourse.verdict.title, "Týden se dal, ale na rezervu");
+  assert.equal(lateCourse.insight, "unava");
   const work = week.outcome(lived(["prescas", "lezeni", "prescas", null, "sam", null, "sam"]));
   assert.ok(work.voices.some(voice => voice.who === "Šéfová"));
 });
@@ -286,6 +288,41 @@ test("a storage cleared in another tab takes the unsaved plan with it", () => {
   tab.update(state => week.assign(state, 2, "beh"));
   tab.forget("day.2");
   assert.equal(tab.read().state.plan[2], null);
+});
+
+test("an old removal does not cancel a newer unsaved evening", () => {
+  const storage = memoryStorage();
+  const a = week.openPlan(storage);
+  const b = week.openPlan(storage);
+  b.update(state => week.choose(state, "jakkdy", "klara"));
+  b.update(state => week.assign(state, 0, "lezeni"));
+  // B frees Monday and plans a run there straight away.
+  b.update(state => week.assign(state, 0, null));
+  b.update(state => week.assign(state, 0, "beh"));
+  // A sees the run, but with a full store its pottery stays only in A.
+  storage.full = true;
+  a.update(state => week.assign(state, 0, "keramika"));
+  // The event about the freed Monday arrives only now.
+  a.forget("day.0");
+  assert.deepEqual([a.read().state.plan[0], a.read().temporary], ["keramika", true]);
+});
+
+test("a store that cannot be read for a while keeps the week that was already planned", () => {
+  const storage = memoryStorage();
+  const tab = week.openPlan(storage);
+  tab.update(state => week.choose(state, "samota", "marek"));
+  tab.update(state => week.assign(state, 0, "keramika"));
+  const getItem = storage.getItem;
+  storage.getItem = () => { throw new Error("SecurityError"); };
+  storage.full = true;
+  const during = tab.update(state => week.assign(state, 1, "lezeni"));
+  assert.deepEqual([during.state.style, during.state.person, during.state.plan.slice(0, 2), during.temporary],
+    ["samota", "marek", ["keramika", "lezeni"], true]);
+  // Once the store works again, the next change saves the waiting evening.
+  storage.getItem = getItem;
+  storage.full = false;
+  tab.update(state => week.assign(state, 2, "spanek"));
+  assert.deepEqual(planned(storage).plan.slice(0, 3), ["keramika", "lezeni", "spanek"]);
 });
 
 test("a lived week stays lived until its plan really changes", () => {

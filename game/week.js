@@ -258,7 +258,9 @@ const weekStory = (() => {
       });
     }
 
-    return { ...week, verdict, voices, insight: low || drained ? "unava" : "odpocinek" };
+    // The card about planned rest belongs to a week that never touched the reserve.
+    const rested = !low && !drained && end.battery >= reserve;
+    return { ...week, verdict, voices, insight: rested ? "odpocinek" : "unava" };
   }
 
   const insightIds = ["unava", "odpocinek"];
@@ -282,12 +284,16 @@ const weekStory = (() => {
   // the storage, the other tab's value wins.
   function openPlan(storage) {
     const pending = new Map();
+    // The values last read from storage. If reading fails for a while, the week goes on with them.
+    const known = new Map();
 
     function stored(field) {
       try {
-        return { value: storage?.getItem(savePrefix + field) ?? null, known: true };
+        const value = storage?.getItem(savePrefix + field) ?? null;
+        known.set(field, value);
+        return { value, known: true };
       } catch {
-        return { value: null, known: false };
+        return { value: known.get(field) ?? null, known: false };
       }
     }
 
@@ -306,6 +312,7 @@ const weekStory = (() => {
       try {
         if (value === null) storage.removeItem(savePrefix + field);
         else storage.setItem(savePrefix + field, value);
+        known.set(field, value);
         pending.delete(field);
       } catch {
         pending.set(field, { value, base });
@@ -330,9 +337,16 @@ const weekStory = (() => {
     }
 
     // Called when another tab removed a field or cleared the storage: the unsaved copy goes too.
+    // A removal that arrives after the field was saved again is an old one and changes nothing.
     function forget(field) {
-      if (field === null) pending.clear();
-      else pending.delete(field);
+      for (const name of field === null ? [...pending.keys()] : [field]) {
+        try {
+          if (storage?.getItem(savePrefix + name) != null) continue;
+        } catch {
+          // The removal still counts when the store cannot be read right now.
+        }
+        pending.delete(name);
+      }
     }
 
     return { read, update, forget };

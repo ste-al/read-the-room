@@ -777,6 +777,8 @@
   function weekSetup(current, focus) {
     const { state, temporary } = current;
     const again = weekStory.ready(state);
+    const note = weekRedirect;
+    weekRedirect = "";
     const styleOptions = Object.entries(weekStory.styles).map(([id, style]) =>
       `<label class="option"><input type="radio" name="style" value="${id}"${state.style === id ? " checked" : ""}>
         <span><strong>${style.label}</strong> <small>${style.hint}</small></span></label>`).join("");
@@ -786,6 +788,7 @@
     showPage(`<header class="page-title"><p class="eyebrow">Týden · plán večerů</p><h1>Tvůj týden</h1>
         <p>Ve čtvrtek máš rande, v sobotu svatbu kamarádky Lucie. Než naplánuješ zbylé večery, řekni hře dvě věci.</p></header>
       ${weekStorageNote(temporary)}
+      ${note ? `<p class="daily-note">${note}</p>` : ""}
       <form class="panel controls week-setup" novalidate>
         <fieldset><legend>Jak se dobíjíš?</legend><div class="options moves">${styleOptions}</div></fieldset>
         <fieldset><legend>S kým máš ve čtvrtek rande v Lahůdce?</legend><div class="options">${personOptions}</div></fieldset>
@@ -806,7 +809,10 @@
         return;
       }
       weekEditing = false;
-      weekPlan.update(current => weekStory.choose(current, style, person));
+      // Only the answers changed in this form are saved. The other one may have changed in another tab.
+      weekPlan.update(current => weekStory.choose(current,
+        style !== state.style || !current.style ? style : current.style,
+        person !== state.person || !current.person ? person : current.person));
       weekRoute("#tyden", true);
     });
     document.getElementById("setup-back")?.addEventListener("click", () => {
@@ -840,7 +846,7 @@
     return `<div class="picker" id="picker" role="group" aria-labelledby="picker-title">
       <h3 id="picker-title" tabindex="-1">Co ${day.at}?</h3>
       <ul class="picks">${options}</ul>
-      <div class="picker-actions">${state.plan[index] ? '<button class="secondary" type="button" data-pick="">Nechat večer volný</button>' : ""}
+      <div class="picker-actions">${state.plan[index] ? '<button class="secondary" type="button" data-pick="">Odebrat z plánu</button>' : ""}
         <button class="secondary" type="button" id="picker-close">Zavřít</button></div>
     </div>`;
   }
@@ -914,7 +920,9 @@
         const id = pick.dataset.pick || null;
         weekPlan.update(current => weekStory.assign(current, index, id));
         backTo(index);
-        document.getElementById("notice").textContent = `${cap(weekDays[index].name)}: ${id ? weekStory.activities[id].title : "volný večer"}.`;
+        document.getElementById("notice").textContent = id
+          ? `${cap(weekDays[index].name)}: ${weekStory.activities[id].title}.`
+          : `${cap(weekDays[index].name)} čeká na naplánování.`;
       } else if (event.target.closest("#picker-close")) {
         backTo(weekPicker);
       }
