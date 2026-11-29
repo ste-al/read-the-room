@@ -371,22 +371,41 @@
     else recap(person, run, focus);
   }
 
-  function loadDaily() {
-    const key = dailyStory.dayKey();
-    if (!daily || daily.day.key !== key) {
-      const day = dailyStory.forDay(key);
-      let raw = null;
-      try {
-        raw = JSON.parse(storage.getItem(dailyPrefix + key));
-        // Moves from earlier days are no longer needed.
-        for (let i = storage.length - 1; i >= 0; i--) {
-          const name = storage.key(i);
-          if (name && name.startsWith(dailyPrefix) && name !== dailyPrefix + key) storage.removeItem(name);
-        }
-      } catch {
-        // Without storage, today's situation lasts until the page is closed or reloaded.
+  function todayDaily() {
+    return dailyStory.forDay(dailyStory.dayKey());
+  }
+
+  // What is saved for a day. Null when storage is blocked; the run in memory counts then.
+  function savedDaily(day) {
+    try {
+      return dailyStory.restore(day.situation, JSON.parse(storage.getItem(dailyPrefix + day.key)));
+    } catch {
+      return null;
+    }
+  }
+
+  function memoryDaily(day) {
+    return daily && daily.day.key === day.key ? daily.run : null;
+  }
+
+  function startedDaily(day) {
+    const run = savedDaily(day) || memoryDaily(day);
+    return Boolean(run && run.moves.length);
+  }
+
+  // Opens a day's situation as it is saved now. Saved days older than this one can go;
+  // newer ones stay, in case the clock or the time zone went back.
+  function openDaily(day) {
+    daily = { day, run: savedDaily(day) || memoryDaily(day) || { moves: [], showReply: false } };
+    try {
+      const keys = [];
+      for (let i = 0; i < storage.length; i++) {
+        const name = storage.key(i);
+        if (name && name.startsWith(dailyPrefix)) keys.push(name.slice(dailyPrefix.length));
       }
-      daily = { day, run: dailyStory.restore(day.situation, raw) };
+      for (const key of dailyStory.older(keys, day.key)) storage.removeItem(dailyPrefix + key);
+    } catch {
+      // Without storage there is nothing to tidy up.
     }
     return daily;
   }
@@ -395,25 +414,62 @@
     try {
       storage.setItem(dailyPrefix + daily.day.key, JSON.stringify(daily.run));
     } catch {
-      // The run in memory still lets this tab finish today's situation.
+      // The run in memory still lets this tab finish the situation.
     }
+  }
+
+  // A move, or going on from a reply, belongs to the day and the state this page showed.
+  // If another tab has played on meanwhile, its saved state wins and is shown instead.
+  function commitDaily(day, shown, option) {
+    const saved = savedDaily(day) || memoryDaily(day) || shown;
+    const { run, written } = dailyStory.step(day.situation, saved, shown, option);
+    daily = { day, run };
+    if (written) storeDaily();
+    showDaily(day);
   }
 
   function finishedDaily(day, run) {
     return !run.showReply && run.moves.length === day.situation.moments.length;
   }
 
-  function dailyTeaser() {
-    const { day, run } = loadDaily();
+  function teaserContent() {
+    const day = todayDaily();
+    const run = savedDaily(day) || memoryDaily(day) || { moves: [], showReply: false };
     const action = finishedDaily(day, run) ? "Dnešní výsledek" : run.moves.length ? "Dohrát situaci" : "Zahrát si";
-    return `<a class="daily-teaser" href="#situace"><span class="eyebrow">Situace dne č. ${day.number} · stejná pro všechny</span>
+    return `<span class="eyebrow">Situace dne č. ${day.number} · stejná pro všechny</span>
       <strong>${day.situation.title}</strong>
-      <span class="card-action">${action}<span aria-hidden="true">→</span></span></a>`;
+      <span class="card-action">${action}<span aria-hidden="true">→</span></span>`;
+  }
+
+  function dailyTeaser() {
+    return `<a class="daily-teaser" href="#situace">${teaserContent()}</a>`;
   }
 
   // Someone else in the scene, like a friend or a parent.
   function sideLabel(name) {
     return `<div class="speaker"><span class="avatar side" aria-hidden="true">${name[0]}</span><div><strong>${name}</strong></div></div>`;
+  }
+
+  // Shown once after a link led somewhere other than the situation it asked for.
+  let dailyRedirect = "";
+
+  function dateLabel(key) {
+    const [, month, date] = key.split("-").map(Number);
+    return `${date}. ${month}.`;
+  }
+
+  // A line under the heading when the page is not today's situation.
+  function dailyNote(day) {
+    if (dailyRedirect) {
+      const note = dailyRedirect;
+      dailyRedirect = "";
+      return `<p class="daily-note">${note}</p>`;
+    }
+    const today = todayDaily();
+    if (day.number >= today.number) return "";
+    // The date ends with a full stop, which also ends the sentence.
+    return `<p class="daily-note">Tohle je Situace dne č. ${day.number} z ${dateLabel(day.key)} Mezitím začala nová.
+      <a href="#situace">Zahrát dnešní situaci č. ${today.number}</a></p>`;
   }
 
   function dailyHeader(day, index) {
@@ -423,7 +479,7 @@
       <p class="eyebrow">Situace dne č. ${day.number} · tah ${index + 1} ze ${steps.length}</p>
       <h1>${steps[index].title}</h1>
       <div class="progress" aria-hidden="true">${progress}</div>
-    </header>`;
+    </header>${dailyNote(day)}`;
   }
 
   function dailyChoose(day, run, focus) {
@@ -462,11 +518,7 @@
         form.querySelector("input").focus();
         return;
       }
-      if (run.showReply || run.moves.length !== index) return;
-      run.moves.push(option);
-      run.showReply = true;
-      storeDaily();
-      showDaily();
+      commitDaily(day, run, option);
     });
   }
 
@@ -481,12 +533,7 @@
         <blockquote>„${result.reply}“</blockquote></section>
       <button class="primary" id="next" type="button">${last ? "Ukázat výsledek" : "Pokračovat"} <span aria-hidden="true">→</span></button>
     </div>`, "Odpověď · Situace dne", focus);
-    document.getElementById("next").addEventListener("click", () => {
-      if (!run.showReply) return;
-      run.showReply = false;
-      storeDaily();
-      showDaily();
-    });
+    document.getElementById("next").addEventListener("click", () => commitDaily(day, run));
   }
 
   async function shareResult(text) {
@@ -523,18 +570,19 @@
     const result = dailyStory.outcome(situation, run.moves);
     const rows = run.moves.map((option, index) => `<li><span class="square ${landed[index]}" aria-hidden="true"></span>
       <span>${situation.moments[index].options[option].label}</span><strong class="${landed[index]}">${words[index]}</strong></li>`).join("");
+    const later = day.number < todayDaily().number ? "Dnešní situace už čeká." : "Zítra přijde nová situace.";
     showPage(`<header class="page-title"><p class="eyebrow">Situace dne č. ${day.number} · stejná pro všechny</p>
-        <h1>${situation.title}</h1></header>
+        <h1>${situation.title}</h1></header>${dailyNote(day)}
       <div class="daily-result">
         <p class="panel setting">${situation.setting}</p>
         <section class="panel tally" aria-labelledby="moves-title"><h2 id="moves-title">Tvoje tři tahy</h2><ol>${rows}</ol></section>
-        <div class="outcome"><h2>${result}</h2><p>Proč, ukáže Druhá strana. Zítra přijde nová situace.</p></div>
+        <div class="outcome"><h2>${result}</h2><p>Proč, ukáže Druhá strana. ${later}</p></div>
         <section class="share-card" aria-label="Náhled sdílení">
           <p class="share-head"><span>Klapne to? · Situace dne č. ${day.number}</span><span aria-hidden="true">náhled sdílení</span></p>
           <div class="squares" role="img" aria-label="Výsledek: ${words.join(", ")}">${landed.map(kind => `<i class="square ${kind}"></i>`).join("")}</div>
           <p class="share-line">${dailyStory.shareLine(situation, run.moves)}</p>
         </section>
-        <div class="end-actions"><a class="secondary" href="#situace/druha-strana">Druhá strana</a>
+        <div class="end-actions"><a class="secondary" href="#situace/${day.number}/druha-strana">Druhá strana</a>
           <button class="primary" type="button" id="share"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Sdílet výsledek</button></div>
         <p class="share-status" id="share-status" role="status"></p>
@@ -551,12 +599,12 @@
       <div class="alternative" aria-live="polite"></div></details>`;
   }
 
-  function dailyRecap(focus) {
-    const { day, run } = loadDaily();
+  function dailyRecap(day, focus) {
+    const { run } = openDaily(day);
     if (!finishedDaily(day, run)) {
       // The Other Side opens only after the last move.
-      history.replaceState(null, "", "#situace");
-      showDaily(focus);
+      history.replaceState(null, "", `#situace/${day.number}`);
+      showDaily(day, focus);
       return;
     }
     const { situation } = day;
@@ -578,10 +626,11 @@
       </article>`).join("");
     showPage(`<header class="page-title reveal"><p class="eyebrow">Situace dne č. ${day.number} · ${situation.title}</p>
         <h1>Druhá strana</h1><p>Projdi si svoje tři tahy tak, jak je ${g(person, "prožil", "prožila")} ${person.name}.</p></header>
+      ${dailyNote(day)}
       <div class="memories">${cards}</div>
       ${standingPanel(person, dailyStory.standing(situation, run.moves), `Jak to ${g(person, "vnímal", "vnímala")} ${person.name}`,
         "Během situace je nevidíš, stejně jako v životě.")}
-      <div class="end-actions"><a class="primary" href="#situace">Zpět na výsledek</a>
+      <div class="end-actions"><a class="primary" href="#situace/${day.number}">Zpět na výsledek</a>
         <a class="secondary" href="#kavarna">Do kavárny</a></div>`, "Druhá strana · Situace dne", focus);
     updateCount();
     if (fresh.size) {
@@ -606,11 +655,33 @@
     }
   }
 
-  function showDaily(focus = true) {
-    const { day, run } = loadDaily();
+  function showDaily(day, focus = true) {
+    const { run } = openDaily(day);
     if (run.showReply) dailyReply(day, run, focus);
     else if (run.moves.length < day.situation.moments.length) dailyChoose(day, run, focus);
     else dailyResult(day, run, focus);
+  }
+
+  // #situace is today's situation. A number keeps a shared or unfinished earlier day: that one
+  // opens if the player has started it, otherwise today's opens with a note.
+  function dailyRoute(match, focus) {
+    const today = todayDaily();
+    let day = today;
+    let other = Boolean(match[2]);
+    if (match[1]) {
+      const number = Number(match[1]);
+      if (number === today.number || (number >= 1 && number < today.number && startedDaily(dailyStory.forNumber(number)))) {
+        day = dailyStory.forNumber(number);
+      } else {
+        other = false;
+        if (number > today.number) dailyRedirect = `Situace dne č. ${number} u tebe ještě nezačala. Dnes je na řadě č. ${today.number}.`;
+        else if (number >= 1) dailyRedirect = `Situace dne č. ${number} už skončila. Dnes je na řadě č. ${today.number}.`;
+      }
+    }
+    const path = `#situace/${day.number}${other ? "/druha-strana" : ""}`;
+    if (location.hash !== path) history.replaceState(null, "", path);
+    if (other) dailyRecap(day, focus);
+    else showDaily(day, focus);
   }
 
   function savedMomentCard(item) {
@@ -726,14 +797,14 @@
     const hash = location.hash;
     const person = people.find(p => hash === "#rande/" + p.id);
     const entry = hash.startsWith("#denik/") ? hash.slice("#denik/".length) : null;
+    const situation = /^#situace(?:\/(\d+))?(\/druha-strana)?$/.exec(hash);
     for (const link of document.querySelectorAll("nav a")) link.removeAttribute("aria-current");
     if (hash === "#denik" || entry !== null) {
       document.getElementById("journal-link").setAttribute("aria-current", "page");
       journalPage(focus, entry && Object.hasOwn(insights, entry) ? entry : null);
-    } else if (hash === "#situace" || hash === "#situace/druha-strana") {
+    } else if (situation) {
       document.getElementById("daily-link").setAttribute("aria-current", "page");
-      if (hash === "#situace") showDaily(focus);
-      else dailyRecap(focus);
+      dailyRoute(situation, focus);
     } else {
       document.getElementById("cafe-link").setAttribute("aria-current", person ? "location" : "page");
       if (person) showDate(person, focus);
@@ -744,19 +815,19 @@
   window.addEventListener("hashchange", () => route());
   window.addEventListener("storage", event => {
     if (!storage || event.storageArea !== storage) return;
-    // Another tab played today's situation further, or the storage was cleared.
-    if (daily && (event.key === null || event.key === dailyPrefix + daily.day.key)) {
-      let raw = null;
-      try {
-        raw = JSON.parse(event.newValue);
-      } catch {
-        // A damaged value starts today's situation again.
-      }
-      daily.run = dailyStory.restore(daily.day.situation, raw);
-      if (location.hash.startsWith("#situace")) {
+    // Another tab played a situation further, or the storage was cleared.
+    if (event.key === null || event.key.startsWith(dailyPrefix)) {
+      const teaser = main.querySelector(".daily-teaser");
+      if (teaser) teaser.innerHTML = teaserContent();
+      if (daily && (event.key === null || event.key === dailyPrefix + daily.day.key) && location.hash.startsWith("#situace")) {
+        // The page is drawn again from what is saved now. The event may describe an older write.
         const inside = main.contains(document.activeElement);
         route(false);
-        if (inside) main.querySelector("h1").focus({ preventScroll: true });
+        if (inside) {
+          const heading = main.querySelector("h1");
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+        }
       }
     }
     if (!journal.receive(event.key, event.newValue)) return;

@@ -4,7 +4,7 @@ const dailyStory = (() => {
   const story = typeof cafeStory === "undefined" ? require("./story.js") : cafeStory;
   const { meters, insights, tally, rate } = story;
   const first = "2026-11-29";
-  const address = "https://ste-al.github.io/read-the-room/#situace";
+  const site = "https://ste-al.github.io/read-the-room/";
   const landings = {
     good: { word: "zabralo", square: "🟩" },
     mixed: { word: "napůl", square: "🟨" },
@@ -153,6 +153,7 @@ const dailyStory = (() => {
         values: "Tereza má ráda lidi, kteří se umí zasmát sami sobě. Vymluvy pozná stejně spolehlivě jako kulhající kozu."
       },
       outcomes: {
+        agreed: "Tereza tě v sobotu vezme na farmu",
         high: "Tereza by šla na druhé rande",
         mid: "Tereza si druhé rande ještě rozmyslí",
         low: "Tereza další rande nechce"
@@ -284,6 +285,7 @@ const dailyStory = (() => {
         values: "Martina má doma puberťáka a v práci uzávěrku. Na rande hledá klid a člověka, který ví, co je důležité."
       },
       outcomes: {
+        agreed: "Martina kývla na třetí rande",
         high: "Martina by šla na třetí rande",
         mid: "Martina si třetí rande ještě rozmyslí",
         low: "Martina třetí rande nechce"
@@ -686,10 +688,22 @@ const dailyStory = (() => {
     return Date.UTC(year, month - 1, day) / 86400000;
   }
 
-  // Situace dne č. 1 is the first day. Days before it, from a wrong clock, still show the first one.
-  function forDay(key) {
-    const number = Math.max(1, dayCount(key) - dayCount(first) + 1);
+  // Situace dne č. 1 is the first day, and every later day has the next number.
+  function forNumber(number) {
+    const date = new Date((dayCount(first) + number - 1) * 86400000);
+    const key = [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()].map(part => String(part).padStart(2, "0")).join("-");
     return { key, number, situation: situations[(number - 1) % situations.length] };
+  }
+
+  // Days before the first one, from a wrong clock, still show the first situation.
+  function forDay(key) {
+    return forNumber(Math.max(1, dayCount(key) - dayCount(first) + 1));
+  }
+
+  // Saved days that are older than the one being played and can go. Newer ones stay,
+  // in case the clock or the time zone went back.
+  function older(keys, key) {
+    return keys.filter(other => /^\d{4}-\d{2}-\d{2}$/.test(other) && other < key);
   }
 
   // The reply comes from the person unless the option names someone else, like Hana's mum.
@@ -711,6 +725,25 @@ const dailyStory = (() => {
       Array.from(raw.moves).every((option, index) =>
         typeof option === "string" && Object.hasOwn(situation.moments[index].options, option));
     return valid ? { moves: Array.from(raw.moves), showReply: raw.showReply } : { moves: [], showReply: false };
+  }
+
+  function same(a, b) {
+    return a.showReply === b.showReply && a.moves.length === b.moves.length && a.moves.every((option, i) => option === b.moves[i]);
+  }
+
+  // One step of the game: a move, or going on from a reply when no option is given. It applies only
+  // to the state the tab showed. If another tab got there first, the saved state stays and nothing is written.
+  function step(situation, saved, shown, option) {
+    if (!same(saved, shown)) return { run: saved, written: false };
+    if (option === undefined) {
+      return saved.showReply ? { run: { moves: [...saved.moves], showReply: false }, written: true } : { run: saved, written: false };
+    }
+    const index = saved.moves.length;
+    if (saved.showReply || index >= situation.moments.length || typeof option !== "string" ||
+        !Object.hasOwn(situation.moments[index].options, option)) {
+      return { run: saved, written: false };
+    }
+    return { run: { moves: [...saved.moves, option], showReply: true }, written: true };
   }
 
   function standing(situation, moves) {
@@ -735,7 +768,10 @@ const dailyStory = (() => {
     return change >= 2 ? "good" : change >= -1 ? "mixed" : "bad";
   }
 
+  // A meeting the person has just agreed to is the ending, whatever the rating. Otherwise the rating decides.
   function ending(situation, moves) {
+    const last = moves.length === situation.moments.length && situation.moments[moves.length - 1].options[moves[moves.length - 1]];
+    if (last && last.agrees) return "agreed";
     const score = rating(situation, moves);
     return score >= 7 ? "high" : score >= 5 ? "mid" : "low";
   }
@@ -746,13 +782,19 @@ const dailyStory = (() => {
 
   // A good result dares friends to match it, a weaker one to beat it.
   function shareLine(situation, moves) {
-    return `${outcome(situation, moves)}. ${ending(situation, moves) === "high" ? "Zvládneš to taky?" : "Zvládneš to líp?"}`;
+    const good = ["agreed", "high"].includes(ending(situation, moves));
+    return `${outcome(situation, moves)}. ${good ? "Zvládneš to taky?" : "Zvládneš to líp?"}`;
+  }
+
+  // The link keeps the number, so friends can tell whether they got the same situation.
+  function link(day) {
+    return `${site}#situace/${day.number}`;
   }
 
   // The shared result shows how each move landed, never which move it was.
   function shareText(day, moves) {
     const squares = moves.map((option, index) => landings[landing(day.situation, index, option)].square).join("");
-    return `Klapne to? · Situace dne č. ${day.number}\n${squares}\n${shareLine(day.situation, moves)}\n${address}`;
+    return `Klapne to? · Situace dne č. ${day.number}\n${squares}\n${shareLine(day.situation, moves)}\n${link(day)}`;
   }
 
   // Every insight a situation can show is one the journal knows.
@@ -764,7 +806,10 @@ const dailyStory = (() => {
     }
   }
 
-  return { first, address, landings, situations, dayKey, forDay, exchange, order, restore, standing, rating, landing, ending, outcome, shareLine, shareText };
+  return {
+    first, landings, situations, dayKey, forDay, forNumber, older, exchange, order, restore, same, step,
+    standing, rating, landing, ending, outcome, shareLine, link, shareText
+  };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = dailyStory;

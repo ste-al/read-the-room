@@ -88,7 +88,7 @@ const cafeStory = (() => {
       category: "Hranice",
       title: "„Ne“ je celá odpověď",
       text: "Když někdo řekne „ne“, třeba že další rande nechce, platí to. Druhá strana ukáže důvody, ale na odpovědi nic nemění.",
-      tip: "Poděkuj za upřímnost a dál nenaléhej.",
+      tip: "Když „ne“ slyšíš, poděkuj za upřímnost a dál nenaléhej. Když ho říkáš ty, stačí ho říct klidně, bez dlouhého omlouvání.",
       source: { label: "Pravidlo hry Klapne to?", url: "https://github.com/ste-al/read-the-room/blob/main/docs/navrh-hry.md#souhlas-a-hranice" }
     }
   };

@@ -26,6 +26,8 @@ test("every situation has three moments with three complete options", () => {
     assert.deepEqual(Object.keys(person.weights).sort(), meterIds);
     for (const weight of Object.values(person.weights)) assert.ok(Number.isInteger(weight) && weight > 0);
     for (const band of ["high", "mid", "low"]) assert.ok(filled(situation.outcomes[band]), `${situation.id} ${band}`);
+    const agrees = situation.moments[2] && Object.values(situation.moments[2].options).some(option => option.agrees);
+    assert.equal(filled(situation.outcomes.agreed), Boolean(agrees), `${situation.id} agreed`);
 
     assert.equal(situation.moments.length, 3);
     const spoken = new Set();
@@ -83,13 +85,22 @@ test("the best move does not always come first", () => {
   assert.ok(positions.every(count => count > 0), String(positions));
 });
 
-test("a reply that agrees to meet again never ends with a no", () => {
+test("a meeting the person has just agreed to is how the situation ends", () => {
+  let agreed = 0;
   for (const situation of situations) {
     for (const moves of paths(situation)) {
       const last = situation.moments[2].options[moves[2]];
-      if (last.agrees) assert.notEqual(daily.outcome(situation, moves), situation.outcomes.low, `${situation.id} ${moves}`);
+      if (!last.agrees) {
+        assert.notEqual(daily.ending(situation, moves), "agreed");
+        continue;
+      }
+      agreed += 1;
+      assert.equal(daily.ending(situation, moves), "agreed", `${situation.id} ${moves}`);
+      assert.equal(daily.shareLine(situation, moves), `${situation.outcomes.agreed}. Zvládneš to taky?`);
     }
   }
+  // Tereza's farm and Martina's third date, nine ways each.
+  assert.equal(agreed, 18);
 });
 
 test("each day has one situation for everyone, and the situations take turns", () => {
@@ -104,6 +115,12 @@ test("each day has one situation for everyone, and the situations take turns", (
     assert.equal(day.number, i + 1);
     assert.equal(day.situation, situations[i % situations.length]);
   });
+  // Every number has its own day, so a link can name the situation it came from.
+  for (const number of [1, 2, 5, 6, 33, 400]) {
+    const day = daily.forNumber(number);
+    assert.equal(daily.forDay(day.key).number, number);
+    assert.equal(day.situation, situations[(number - 1) % situations.length]);
+  }
   // The local calendar day counts, also across a change to summer time.
   assert.equal(daily.dayKey(new Date(2027, 2, 27, 23, 59)), "2027-03-27");
   assert.equal(daily.forDay("2027-03-29").number - daily.forDay("2027-03-28").number, 1);
@@ -136,9 +153,9 @@ test("the shared result shows how the moves landed, not which moves they were", 
       const lines = text.split("\n");
       assert.equal(lines[0], `Klapne to? · Situace dne č. ${number}`);
       assert.match(lines[1], /^(🟩|🟨|🟥){3}$/u);
-      const dare = daily.ending(situation, moves) === "high" ? "Zvládneš to taky?" : "Zvládneš to líp?";
+      const dare = ["agreed", "high"].includes(daily.ending(situation, moves)) ? "Zvládneš to taky?" : "Zvládneš to líp?";
       assert.equal(lines[2], `${daily.outcome(situation, moves)}. ${dare}`);
-      assert.equal(lines[3], daily.address);
+      assert.equal(lines[3], `https://ste-al.github.io/read-the-room/#situace/${number}`);
       for (const moment of situation.moments) {
         for (const option of Object.values(moment.options)) {
           assert.ok(!text.includes(option.label) && !text.includes(option.line), option.label);
@@ -146,4 +163,31 @@ test("the shared result shows how the moves landed, not which moves they were", 
       }
     }
   }
+});
+
+test("two tabs that send different moves at once keep the move that was saved first", () => {
+  const [situation] = situations;
+  const start = { moves: [], showReply: false };
+  // Both tabs show the first moment. The second tab's move reaches storage first.
+  const second = daily.step(situation, start, start, "zapirat");
+  assert.deepEqual(second, { run: { moves: ["zapirat"], showReply: true }, written: true });
+  const first = daily.step(situation, second.run, start, "priznat");
+  assert.deepEqual(first, { run: { moves: ["zapirat"], showReply: true }, written: false });
+  // A tab still showing an older reply cannot go on and overwrite the saved move.
+  const stale = { moves: ["priznat"], showReply: true };
+  assert.equal(daily.step(situation, second.run, stale).written, false);
+  const onward = daily.step(situation, second.run, second.run);
+  assert.deepEqual(onward, { run: { moves: ["zapirat"], showReply: false }, written: true });
+  // Moves that do not fit the moment are not written either.
+  for (const option of ["priznat", "prochazka", "__proto__", 7]) {
+    assert.equal(daily.step(situation, onward.run, onward.run, option).written, false);
+  }
+  assert.equal(daily.step(situation, onward.run, onward.run).written, false);
+});
+
+test("only days older than the one being played are tidied away", () => {
+  const keys = ["2026-11-28", "2026-11-29", "2026-11-30", "nonsense"];
+  assert.deepEqual(daily.older(keys, "2026-11-29"), ["2026-11-28"]);
+  // After the clock went back a day, the later day keeps its progress.
+  assert.deepEqual(daily.older(["2026-11-30"], "2026-11-29"), []);
 });
