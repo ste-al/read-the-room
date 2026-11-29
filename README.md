@@ -1,0 +1,49 @@
+# Read the Room · Klapne to?
+
+Vtipný simulátor seznamování, ve kterém zažiješ rande a potom se dozvíš, co si o tobě protějšek doopravdy myslel. Moderní pokračování myšlenky české DOSové hry Playboy (1994): místo sbírání „úlovků“ se učíš rozumět lidem.
+
+> **Stav:** koncept a návrh obrazovek. Kód hry zatím neexistuje.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="design/png/1-tyden.png" alt="Obrazovka Týden" width="250"><br><b>1 Týden</b><br><sub>plán týdne, baterka, peníze a pohoda</sub></td>
+    <td align="center" width="33%"><img src="design/png/2-scena.png" alt="Obrazovka Scéna: rande" width="250"><br><b>2 Scéna: rande</b><br><sub>signály, záměr a tón, tvoje replika</sub></td>
+    <td align="center" width="33%"><img src="design/png/3-druha-strana.png" alt="Obrazovka Druhá strana" width="250"><br><b>3 Druhá strana</b><br><sub>co si protějšek myslel a proč</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="design/png/4-karta.png" alt="Obrazovka Karta protějšku" width="250"><br><b>4 Karta protějšku</b><br><sub>co o něm víš a jak jistě</sub></td>
+    <td align="center"><img src="design/png/5-denik.png" alt="Obrazovka Deník poznatků" width="250"><br><b>5 Deník poznatků</b><br><sub>sbírka karet z Druhých stran</sub></td>
+    <td align="center"><img src="design/png/6-situace-dne.png" alt="Obrazovka Situace dne" width="250"><br><b>6 Situace dne</b><br><sub>jedna scéna denně pro všechny</sub></td>
+  </tr>
+</table>
+
+## Hra v kostce
+
+- **Kdo hraješ:** volíš pohlaví, věkovou kategorii od 18 do 65+, orientaci a to, co hledáš. Podle toho se mění protějšky i situace.
+- **Protějšky:** každý má vlastní povahu, náladu a minulost a pamatuje si, co jsi řekl. Generátor hlídá, aby kombinace dávaly smysl.
+- **Herní smyčka:** plán týdne → setkání → rande → Druhá strana → poznatek do deníku.
+- **Druhá strana:** po scéně uvidíš myšlenky protějšku i s vysvětlením z psychologie. Je to jádro hry.
+- **Tón:** vtip ze situací, které zná každý, ne ze stereotypů. Souhlas a hranice jsou pravidla hry.
+- **Sdílení:** Situace dne stejná pro všechny, kvíz o tobě, roční recap, párty a streamerský režim.
+- **Byznys:** Situace dne a první týden zdarma, plná hra jednorázově. Charisma ani myšlenky protějšků se nikdy neprodávají.
+
+## Co je v repozitáři
+
+| Cesta | Obsah |
+| --- | --- |
+| [docs/navrh-hry.md](docs/navrh-hry.md) | Celý návrh hry: postava, protějšky, herní smyčka, Druhá strana, humor, UI a UX, virální mechaniky, technologie, monetizace, roadmapa a rizika. |
+| [docs/playboy-1994-rozbor.md](docs/playboy-1994-rozbor.md) | Rozbor původní hry Playboy: jak fungovala, datový model postav a výherní strategie. |
+| [design/](design/) | Návrh šesti hlavních obrazovek: klikací prototyp v HTML, obrázky a zdroj pro Claude Design. |
+
+Klikací prototyp otevřeš tak, že si repozitář stáhneš a v prohlížeči spustíš [`design/screens/index.html`](design/screens/index.html).
+
+## Živé verze
+
+- [Návrh hry v Claude Docs](https://claude.ai/artifact/VZ4ijThtQmVSuEZFG4yuTi)
+- [Obrazovky na plátně Claude Design](https://claude.ai/artifact/TUB558gQU1xwu2Q1yMJzJZ)
+
+Odkazy otevře jen ten, s kým je autor nasdílí. Soubory v repozitáři jsou export k 29. 11. 2026.
+
+## English summary
+
+*Read the Room* is a concept for a funny but realistic dating sim. After every date you see what the other person was actually thinking and why, explained with findings from psychology, so players learn to read people better in real life. Players of any gender, age group (18 to 65+) and orientation meet procedurally generated partners with their own personality, mood and history. The idea updates the 1994 Czech DOS game *Playboy*, swapping its "collect them all" goal for understanding people. This repository holds the game design document and an analysis of the original game (both in Czech), plus clickable mockups of the six main screens.

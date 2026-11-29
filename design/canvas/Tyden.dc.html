@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Týden: plán večerů</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#17162B}a:hover{color:#B8301F}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F3F8; font-family: Inter, system-ui, sans-serif; color: #17162B; display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 12px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 13px; color: #5D5A73">Kapitola 1 · Najít někoho na dlouho</div>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 700; font-size: 26px; line-height: 1.15">Tvůj týden</h1>
+</div>
+<button type="button" aria-label="Profil a nastavení" style="width: 44px; height: 44px; border-radius: 50%; border: none; background: #17162B; color: #FFFFFF; font-weight: 700; font-size: 15px">T</button>
+</div>
+<div style="background: #FFFFFF; border-radius: 20px; padding: 14px 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; color: #5D5A73">Soc. baterka</div>
+<div style="font-weight: 700; font-size: 17px">62 %</div>
+<div style="height: 6px; border-radius: 3px; background: #E6E4EF"><div style="width: 62%; height: 6px; border-radius: 3px; background: #2F8F6B"></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; color: #5D5A73">Peníze</div>
+<div style="font-weight: 700; font-size: 17px">1 840 Kč</div>
+<div style="font-size: 12px; color: #5D5A73">výplata v pátek</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; color: #5D5A73">Pohoda</div>
+<div style="font-weight: 700; font-size: 17px">dobrá</div>
+<div style="height: 6px; border-radius: 3px; background: #E6E4EF"><div style="width: 70%; height: 6px; border-radius: 3px; background: #2D6FB6"></div></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; gap: 10px; align-items: center">
+<div style="width: 36px; flex-shrink: 0; font-size: 13px; font-weight: 600; color: #5D5A73">Po</div>
+<button type="button" style="flex-grow: 1; min-height: 52px; border-radius: 16px; border: 1.5px dashed #C9C6D9; background: transparent; color: #5D5A73; font-size: 14px; font-weight: 500; text-align: left; padding: 0 14px">+ Naplánovat večer</button>
+</div>
+<div style="display: flex; gap: 10px; align-items: center">
+<div style="width: 36px; flex-shrink: 0; font-size: 13px; font-weight: 600; color: #5D5A73">Út</div>
+<div style="flex-grow: 1; min-height: 52px; box-sizing: border-box; border-radius: 16px; background: #FFFFFF; padding: 8px 14px; display: flex; align-items: center; gap: 10px">
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px"><div style="font-size: 14px; font-weight: 600">Lezení s Ondrou</div><div style="font-size: 12px; color: #5D5A73">Bouldr Smíchov · 19:00</div></div>
+<div style="font-size: 11.5px; font-weight: 600; color: #1F6B52; background: #E3F3EE; border-radius: 999px; padding: 4px 8px">kamarádi</div>
+<div style="font-size: 12px; font-weight: 600; color: #5D5A73">−15 %</div>
+</div>
+</div>
+<div style="display: flex; gap: 10px; align-items: center">
+<div style="width: 36px; flex-shrink: 0; font-size: 13px; font-weight: 600; color: #5D5A73">St</div>
+<div style="flex-grow: 1; min-height: 52px; box-sizing: border-box; border-radius: 16px; background: #FFFFFF; padding: 8px 14px; display: flex; align-items: center; gap: 10px">
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px"><div style="font-size: 14px; font-weight: 600">Večer jen pro sebe</div><div style="font-size: 12px; color: #5D5A73">seriál a čaj</div></div>
+<div style="font-size: 11.5px; font-weight: 600; color: #1E4F8A; background: #EAF2FF; border-radius: 999px; padding: 4px 8px">odpočinek</div>
+<div style="font-size: 12px; font-weight: 600; color: #1F6B52">+30 %</div>
+</div>
+</div>
+<div style="display: flex; gap: 10px; align-items: center">
+<div style="width: 36px; flex-shrink: 0; font-size: 13px; font-weight: 700; color: #B8301F">Čt</div>
+<a href="Main.dc.html" style="flex-grow: 1; min-height: 64px; box-sizing: border-box; border-radius: 16px; background: #FFF0EC; border: 1.5px solid #D93A26; padding: 8px 14px; display: flex; align-items: center; gap: 10px; text-decoration: none; color: #17162B">
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px"><div style="font-size: 15px; font-weight: 700">Rande s Klárou</div><div style="font-size: 12px; color: #5D5A73">Lahůdka · 18:00 · z aplikace</div></div>
+<div style="font-size: 11.5px; font-weight: 700; color: #FFFFFF; background: #D93A26; border-radius: 999px; padding: 4px 8px">rande</div>
+<div style="font-size: 12px; font-weight: 600; color: #5D5A73">−25 %</div>
+</a>
+</div>
+<div style="display: flex; gap: 10px; align-items: center">
+<div style="width: 36px; flex-shrink: 0; font-size: 13px; font-weight: 600; color: #5D5A73">Pá</div>
+<div style="flex-grow: 1; min-height: 52px; box-sizing: border-box; border-radius: 16px; background: #FFFFFF; padding: 8px 14px; display: flex; align-items: center; gap: 10px">
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px"><div style="font-size: 14px; font-weight: 600">Deskovky u Petry</div><div style="font-size: 12px; color: #5D5A73">přijde i někdo nový</div></div>
+<div style="font-size: 11.5px; font-weight: 600; color: #1F6B52; background: #E3F3EE; border-radius: 999px; padding: 4px 8px">kamarádi</div>
+<div style="font-size: 12px; font-weight: 600; color: #5D5A73">−20 %</div>
+</div>
+</div>
+<div style="display: flex; gap: 10px; align-items: center">
+<div style="width: 36px; flex-shrink: 0; font-size: 13px; font-weight: 600; color: #5D5A73">So</div>
+<div style="flex-grow: 1; min-height: 52px; box-sizing: border-box; border-radius: 16px; background: #FFFFFF; padding: 8px 14px; display: flex; align-items: center; gap: 10px">
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px"><div style="font-size: 14px; font-weight: 600">Svatba Lucie</div><div style="font-size: 12px; color: #5D5A73">sám, nebo s doprovodem?</div></div>
+<div style="font-size: 11.5px; font-weight: 600; color: #4B3BB0; background: #F0ECFF; border-radius: 999px; padding: 4px 8px">událost</div>
+<div style="font-size: 12px; font-weight: 600; color: #5D5A73">−35 %</div>
+</div>
+</div>
+<div style="display: flex; gap: 10px; align-items: center">
+<div style="width: 36px; flex-shrink: 0; font-size: 13px; font-weight: 600; color: #5D5A73">Ne</div>
+<button type="button" style="flex-grow: 1; min-height: 52px; border-radius: 16px; border: 1.5px dashed #C9C6D9; background: transparent; color: #5D5A73; font-size: 14px; font-weight: 500; text-align: left; padding: 0 14px">+ Naplánovat večer</button>
+</div>
+</div>
+<div style="background: #17162B; color: #FFFFFF; border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 10px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+<div style="flex-grow: 1; font-size: 13.5px; line-height: 1.35">Klára: „Tak čtvrtek platí! Já budu ta s kruhy pod očima.“</div>
+</div>
+<nav aria-label="Hlavní navigace" style="margin-top: auto; background: #FFFFFF; border-radius: 20px; padding: 6px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
+<a href="Tyden.dc.html" aria-current="page" style="height: 48px; border-radius: 14px; background: #17162B; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; text-decoration: none">Týden</a>
+<button type="button" style="height: 48px; border-radius: 14px; border: none; background: transparent; color: #17162B; font-size: 13px; font-weight: 500">Město</button>
+<a href="Karta.dc.html" style="height: 48px; border-radius: 14px; color: #17162B; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; text-decoration: none">Lidé</a>
+<a href="Denik.dc.html" style="height: 48px; border-radius: 14px; color: #17162B; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; text-decoration: none">Deník</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
