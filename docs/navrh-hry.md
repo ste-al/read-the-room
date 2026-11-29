@@ -48,14 +48,22 @@ Cílem je hra, po které lidem rozumíš o kus líp a celou dobu se u toho směj
 ```mermaid
 flowchart TB
     cil["<b>Cíl:</b> rozumět lidem o kus líp a celou dobu se bavit"]
-    p1["<b>Každý je jiný</b><br/>povaha, nálada<br/>i minulost se<br/>rodí při každé<br/>hře znovu"]
-    p2["<b>Vtip z pravdy</b><br/>trapasy, které<br/>zná každý,<br/>ne stereotypy"]
-    p3["<b>Druhá strana</b><br/>myšlenky<br/>protějšku až<br/>po scéně,<br/>i s důvodem"]
-    p4["<b>Respekt</b><br/>souhlas,<br/>hranice a<br/>upřímnost jsou<br/>pravidla hry"]
-    p5["<b>5 minut denně</b><br/>krátká sezení,<br/>dlouhý příběh,<br/>žádný grind"]
-    zaklady["<b>Základy:</b> ověřená psychologie · všechna pohlaví, věky a orientace · férový byznys"]
-    cil --- p1 & p2 & p3 & p4 & p5
-    p1 & p2 & p3 & p4 & p5 --- zaklady
+    subgraph pilire["Pět pilířů"]
+        direction TB
+        p1["<b>Každý je jiný</b><br/>povaha, nálada<br/>i minulost se<br/>rodí při každé<br/>hře znovu"]
+        p2["<b>Vtip z pravdy</b><br/>trapasy, které<br/>zná každý,<br/>ne stereotypy"]
+        p3["<b>Druhá strana</b><br/>myšlenky<br/>protějšku až<br/>po scéně,<br/>i s důvodem"]
+        p4["<b>Respekt</b><br/>souhlas,<br/>hranice a<br/>upřímnost jsou<br/>pravidla hry"]
+        p5["<b>5 minut denně</b><br/>krátká sezení,<br/>dlouhý příběh,<br/>žádný grind"]
+    end
+    subgraph zaklady["Tři základy"]
+        direction TB
+        z1["ověřená<br/>psychologie"]
+        z2["všechna pohlaví,<br/>věky a orientace"]
+        z3["férový<br/>byznys"]
+    end
+    cil --- pilire
+    pilire --- zaklady
     classDef hlavni fill:#ECE9FB,stroke:#6D5BD0,stroke-width:2px,color:#17162B
     class cil hlavni
 ```
