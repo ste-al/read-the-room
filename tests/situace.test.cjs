@@ -86,23 +86,19 @@ test("the best move does not always come first", () => {
 });
 
 test("a meeting the person has just agreed to is how the situation ends", () => {
-  let agreed = 0;
+  // The last moves that agree to meet, named one by one, so a lost or a new agreement shows up here.
+  const agreeing = situations.flatMap(situation => Object.entries(situation.moments[2].options)
+    .filter(([, option]) => option.agrees).map(([id]) => `${situation.id}/${id}`));
+  assert.deepEqual(agreeing, ["hlasovka/farma", "mama/pozvat", "spenat/pujcit", "svatba/cislo",
+    "poletech/ctvrtek", "pise/patek", "tramvaj/dilna"]);
+  // Each of them ends that way whichever two moves came before it, and no other last move does.
   for (const situation of situations) {
     for (const moves of paths(situation)) {
-      const last = situation.moments[2].options[moves[2]];
-      if (!last.agrees) {
-        assert.notEqual(daily.ending(situation, moves), "agreed");
-        continue;
-      }
-      agreed += 1;
-      assert.equal(daily.ending(situation, moves), "agreed", `${situation.id} ${moves}`);
-      assert.equal(daily.shareLine(situation, moves), `${situation.outcomes.agreed}. Zvládneš to taky?`);
+      const agreed = agreeing.includes(`${situation.id}/${moves[2]}`);
+      assert.equal(daily.ending(situation, moves) === "agreed", agreed, `${situation.id} ${moves}`);
+      if (agreed) assert.equal(daily.shareLine(situation, moves), `${situation.outcomes.agreed}. Zvládneš to taky?`);
     }
   }
-  // Each agreeing last move ends that way whichever two moves came before it.
-  const agreeing = situations.flatMap(situation => Object.values(situation.moments[2].options)).filter(option => option.agrees);
-  assert.ok(agreeing.length > 0);
-  assert.equal(agreed, agreeing.length * 9);
 });
 
 test("each day has one situation for everyone, and the situations take turns", () => {
@@ -187,9 +183,34 @@ test("two tabs that send different moves at once keep the move that was saved fi
   assert.equal(daily.step(situation, onward.run, onward.run).written, false);
 });
 
-test("only days older than the one being played are tidied away", () => {
-  const keys = ["2026-11-28", "2026-11-29", "2026-11-30", "nonsense"];
-  assert.deepEqual(daily.older(keys, "2026-11-29"), ["2026-11-28"]);
-  // After the clock went back a day, the later day keeps its progress.
+test("a saved day goes on with the situation it was started with", () => {
+  const find = id => situations.find(situation => situation.id === id);
+  const day = daily.forNumber(6);
+  assert.equal(day.situation.id, "spenat");
+  // Saves name no situation from the time when five situations took turns. Day 6 was Ondřej's then.
+  const legacy = { moves: ["priznat", "predstavit"], showReply: true };
+  assert.deepEqual(daily.resolve(day, legacy), { day: { ...day, situation: find("kamaradka") }, run: legacy });
+  // A save names its situation now, and the name wins over the day's turn.
+  const named = { situation: "svatba", moves: ["pomoct"], showReply: false };
+  assert.deepEqual(daily.resolve(day, named), { day: { ...day, situation: find("svatba") }, run: { moves: ["pomoct"], showReply: false } });
+  // The first five days had the same situations in both turns.
+  const first = daily.forNumber(1);
+  assert.deepEqual(daily.resolve(first, legacy), { day: first, run: legacy });
+  // A day without a save, or with one that fits no situation, starts the day's own situation.
+  const empty = { moves: [], showReply: false };
+  for (const raw of [null, {}, { moves: ["priznat"], showReply: "yes" },
+    { situation: "svatba", moves: ["priznat"], showReply: false }, { situation: "nikdo", moves: ["priznat"], showReply: false }]) {
+    assert.deepEqual(daily.resolve(day, raw), { day, run: empty });
+  }
+});
+
+test("saved days stay for a week, so another tab can still finish one after midnight", () => {
+  const keys = ["2026-11-20", "2026-11-21", "2026-11-22", "2026-11-28", "2026-11-29", "2026-11-30", "nonsense"];
+  assert.deepEqual(daily.older(keys, "2026-11-29"), ["2026-11-20", "2026-11-21"]);
+  // A tab that opens the next day keeps yesterday's progress for a tab still playing it.
+  assert.deepEqual(daily.older(["2026-11-29"], "2026-11-30"), []);
+  // After the clock went back a day, the later day keeps its progress too.
   assert.deepEqual(daily.older(["2026-11-30"], "2026-11-29"), []);
+  // The week counts across the end of a month.
+  assert.deepEqual(daily.older(["2026-11-30", "2026-12-01"], "2026-12-08"), ["2026-11-30"]);
 });

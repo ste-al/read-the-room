@@ -904,7 +904,7 @@ const dailyStory = (() => {
           options: {
             autobus: {
               label: "Jet s ním a cestou si povídat",
-              line: "Jedu. A cestou mi povíš, proč tě máma nutí do kravaty.",
+              line: "Jedu. A cestou mi povíš, jak ta kravata nakonec přežila večer.",
               reply: "To je na dlouho. Naštěstí autobus jede přes všechny vesnice.",
               thought: "Ještě hodina povídání. Ani jsem nedoufal, že to takhle skončí.",
               saw: "Že pojedeš s ním a navážeš na kravatu z večera.",
@@ -928,7 +928,7 @@ const dailyStory = (() => {
               line: "Já už půjdu. Ahoj.",
               reply: "Ahoj…?",
               thought: "Celý večer spolu u stolu a pak jen „ahoj“. Asi jsem si to celé vysnil.",
-              saw: "Že odejdeš rychle a bez rozloučení.",
+              saw: "Že se rozloučíš jedním „ahoj“ a hned odejdeš.",
               note: "Filip si ze svatby zapamatoval hlavně konec. Rychlé „ahoj“ přebilo i to, co bylo předtím fajn.",
               insight: "vrchol-konec",
               effects: { spark: -4, comfort: -3 }
@@ -1105,8 +1105,8 @@ const dailyStory = (() => {
               reply: "Jak se máš?",
               thought: "Jedno slovo zpátky. Asi to včera nebylo tak dobré, jak jsem myslel.",
               saw: "Že odpovíš stejně krátce jako on.",
-              note: "Adam čekal, jestli se konverzace chytí. Krátká odpověď mu přidala nejistotu.",
-              insight: "ticho",
+              note: "Adamovo krátké „ahoj“ byla výzva ke kontaktu. Stejně krátká odpověď mu přidala nejistotu, jestli o rozhovor stojíš.",
+              insight: "vyzvy",
               effects: { comfort: -4, spark: -2 }
             },
             vrele: {
@@ -1217,7 +1217,7 @@ const dailyStory = (() => {
       moments: [
         {
           title: "Cestou na zastávku",
-          opening: "Víš, co jsem dneska dodělal? Kolébku pro vnučku. Zeť chtěl koupit nějakou z IKEA, tak jsem se urazil.",
+          opening: "Víš, co mám dneska slepené? Kolébku pro vnučku, zbývá ji jen obrousit. Zeť chtěl koupit nějakou z IKEA, tak jsem se urazil.",
           signal: "Mluví rychleji než celý večer a rukama ukazuje, jak je kolébka velká.",
           options: {
             doptat: {
@@ -1274,9 +1274,9 @@ const dailyStory = (() => {
               reply: "Jasně. Mávni, budu čekat.",
               thought: "„Ne“ s úsměvem a s mávnutím. To beru, takhle je to v pohodě.",
               saw: "Že řekneš ne a poděkuješ za otázku.",
-              note: "Radek se ptal, aby si byl jistý. Klidné ne s poděkováním mu nevadilo, protože věděl, na čem je.",
-              insight: "ne",
-              effects: { trust: 5, spark: -2, comfort: 1 }
+              note: "Radek se ptal, aby si byl jistý. Jasné ne s poděkováním mu nevadilo, protože věděl, na čem je. Jiskry jen trochu ubylo.",
+              insight: "souhlas",
+              effects: { trust: 6, comfort: 2, spark: -1 }
             },
             vahat: {
               label: "Zaváhat a nic neříct",
@@ -1355,10 +1355,26 @@ const dailyStory = (() => {
     return forNumber(Math.max(1, dayCount(key) - dayCount(first) + 1));
   }
 
-  // Saved days that are older than the one being played and can go. Newer ones stay,
+  // Saved days more than a week older than the one being played can go. A recent day stays,
+  // because another tab may still be finishing it after midnight, and so does a newer one,
   // in case the clock or the time zone went back.
-  function older(keys, key) {
-    return keys.filter(other => /^\d{4}-\d{2}-\d{2}$/.test(other) && other < key);
+  function older(keys, key, keep = 7) {
+    return keys.filter(other => /^\d{4}-\d{2}-\d{2}$/.test(other) && dayCount(other) < dayCount(key) - keep);
+  }
+
+  // A saved day is played with the situation it was started with, even if the turns have changed
+  // since. Saves name their situation; older ones come from the time when five situations took turns.
+  const firstRound = 5;
+
+  function resolve(day, raw) {
+    const named = raw && typeof raw.situation === "string" ? situations.find(situation => situation.id === raw.situation) : null;
+    const earlier = raw && raw.situation === undefined ? situations[(day.number - 1) % firstRound] : null;
+    for (const situation of [named, earlier]) {
+      if (!situation) continue;
+      const run = restore(situation, raw);
+      if (run.moves.length) return { day: { ...day, situation }, run };
+    }
+    return { day, run: restore(day.situation, raw) };
   }
 
   // The reply comes from the person unless the option names someone else, like Hana's mum.
@@ -1462,7 +1478,7 @@ const dailyStory = (() => {
   }
 
   return {
-    first, landings, situations, dayKey, forDay, forNumber, older, exchange, order, restore, same, step,
+    first, landings, situations, dayKey, forDay, forNumber, older, resolve, exchange, order, restore, same, step,
     standing, rating, landing, ending, outcome, shareLine, link, shareText
   };
 })();
