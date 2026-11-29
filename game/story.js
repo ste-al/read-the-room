@@ -65,7 +65,7 @@ const cafeStory = (() => {
             ask: {
               note: "Klára po schůzkách ocenila otázku, na kterou si mohla odpověď vymyslet sama.",
               warm: reaction("Jedna žákyně mi nechala na stole mandarinku. Na tu jsem skoro zapomněla.", "Celé odpoledne se mě někdo ptá na známky. Tohle byla první otázka na mě."),
-              playful: reaction("Učitelka přežila poradu. Mandarinka sehrála zásadní roli.", "Konečně někdo přistoupil na můj vtip. Ten telefon už můžu schovat.")
+              playful: reaction("Učitelka přežila třídní schůzky. Mandarinka sehrála zásadní roli.", "Konečně někdo přistoupil na můj vtip. Ten telefon už můžu schovat.")
             },
             share: {
               note: "Historka z cesty dala Kláře možnost nechat práci chvíli v práci.",
