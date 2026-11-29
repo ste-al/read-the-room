@@ -90,6 +90,9 @@ test("the week runs day by day and every ending can happen", () => {
       assert.equal(result.end.money, money);
       assert.equal(result.broke, result.evenings.some(item => item.money < 0));
       assert.ok(week.insightIds.includes(result.insight));
+      if (["Týden ti sedl", "Odpočinutý týden bez kamarádů"].includes(result.verdict.title)) {
+        assert.ok(result.end.battery >= reserve && !result.evenings.some(item => item.low || item.drained), plan.join());
+      }
       assert.equal(result.voices[1].who, "Lucie");
       titles.add(result.verdict.title);
       cards.add(result.insight);
@@ -141,6 +144,10 @@ test("an overloaded week drains everyone and empties the account", () => {
     assert.equal(result.voices.at(-1).who, "Banka");
     assert.equal(result.voices.at(-1).text, "Zůstatek na účtu: −210 Kč.");
   }
+  // Back above zero by Sunday: the bank names the day of the overdraft, not a balance.
+  const recovered = week.outcome(lived(["keramika", "keramika", "keramika", null, "sam", null, "prescas"]));
+  assert.equal(recovered.end.money, 270);
+  assert.equal(recovered.voices.at(-1).text, "V sobotu byl váš účet v mínusu 630 Kč.");
   const tired = week.outcome(lived(busy, "jakkdy", "marek"));
   assert.deepEqual(tired.voices[0], { who: "Marek", text: "Vypadáš unaveně. Nechceš to dneska zkrátit?" });
 });
@@ -150,6 +157,9 @@ test("a rested week without friends shows who missed the player", () => {
   assert.equal(result.friends, false);
   assert.equal(result.verdict.title, "Odpočinutý týden bez kamarádů");
   assert.ok(result.voices.some(voice => voice.who === "Petra" && /bez tebe/.test(voice.text)));
+  const lateCourse = week.outcome(lived(["keramika", "spanek", "spanek", null, "spanek", null, "keramika"], "samota"));
+  assert.ok(lateCourse.end.battery < reserve);
+  assert.equal(lateCourse.verdict.title, "Týden se dal, ale na rezervu");
   const work = week.outcome(lived(["prescas", "lezeni", "prescas", null, "sam", null, "sam"]));
   assert.ok(work.voices.some(voice => voice.who === "Šéfová"));
 });
@@ -181,55 +191,122 @@ test("planning changes only free evenings and asks to live the week again", () =
   const cleared = week.assign(changed, 0, null);
   assert.equal(week.live(cleared), cleared);
   assert.equal(week.live(week.assign(cleared, 0, "sam")).lived, true);
+  assert.equal(week.assign(state, 0, "sam"), state);
+  assert.equal(week.choose(state, "jakkdy", "klara"), state);
   assert.equal(week.choose(state, "nikdy", "klara"), state);
   assert.equal(week.choose(state, "lide", "nikdo"), state);
   assert.deepEqual(week.clear(state), { ...state, plan: days.map(() => null), lived: false });
 });
 
-// Reads still work when the browser has no space for another write.
+// Reads still work when the browser has no space for another write. Every stored key is recorded.
 function memoryStorage() {
   const values = new Map();
   return {
     full: false,
+    writes: [],
     getItem: key => values.get(key) ?? null,
-    removeItem: key => values.delete(key),
+    removeItem(key) {
+      values.delete(key);
+      this.writes.push(key);
+    },
     clear: () => values.clear(),
     setItem(key, value) {
       if (this.full) throw new Error("QuotaExceededError");
       values.set(key, String(value));
+      this.writes.push(key);
     }
   };
 }
 
-test("two tabs that plan different evenings keep both, and a full store keeps the plan in the tab", () => {
+function planned(storage) {
+  return week.openPlan(storage).read().state;
+}
+
+test("two tabs that plan different evenings at the same moment keep both", () => {
   const storage = memoryStorage();
   const a = week.openPlan(storage);
   const b = week.openPlan(storage);
-  const fresh = () => week.openPlan(storage).read().state;
   a.update(state => week.choose(state, "lide", "marek"));
-  b.update(state => week.assign(state, 0, "sam"));
-  a.update(state => week.assign(state, 1, "lezeni"));
-  assert.deepEqual(fresh().plan.slice(0, 2), ["sam", "lezeni"]);
-  assert.equal(fresh().person, "marek");
+  storage.writes.length = 0;
+  // A saves Monday while B, which read the plan before that, is choosing Tuesday.
+  b.update(state => {
+    a.update(inner => week.assign(inner, 0, "keramika"));
+    return week.assign(state, 1, "lezeni");
+  });
+  assert.deepEqual(planned(storage).plan.slice(0, 2), ["keramika", "lezeni"]);
+  assert.equal(planned(storage).person, "marek");
+  assert.deepEqual(storage.writes, [week.savePrefix + "day.0", week.savePrefix + "day.1"]);
+});
 
+test("a full store keeps a tab's evening until it can be saved, unless another tab changes that evening", () => {
+  const storage = memoryStorage();
+  const a = week.openPlan(storage);
+  const b = week.openPlan(storage);
+  a.update(state => week.choose(state, "jakkdy", "jana"));
   storage.full = true;
-  const kept = a.update(state => week.assign(state, 2, "spanek"));
-  assert.equal(kept.temporary, true);
-  assert.equal(a.read().state.plan[2], "spanek");
-  assert.equal(fresh().plan[2], null);
-  // A change that changes nothing writes nothing.
-  assert.equal(a.update(state => week.assign(state, dateDay, "sam")), a.read());
+  assert.equal(a.update(state => week.assign(state, 2, "keramika")).temporary, true);
+  assert.equal(planned(storage).plan[2], null);
+  // B plans another evening once there is space; A keeps its own unsaved one next to it.
   storage.full = false;
-  assert.equal(a.update(state => week.assign(state, 4, "deskovky")).temporary, false);
-  assert.deepEqual(fresh().plan, ["sam", "lezeni", "spanek", null, "deskovky", null, null]);
+  b.update(state => week.assign(state, 4, "deskovky"));
+  const seen = a.read();
+  assert.deepEqual([seen.state.plan[2], seen.state.plan[4], seen.temporary], ["keramika", "deskovky", true]);
+  // A's next change saves the waiting evening too.
+  assert.equal(a.update(state => week.assign(state, 6, "sam")).temporary, false);
+  assert.deepEqual(planned(storage).plan, [null, null, "keramika", null, "deskovky", null, "sam"]);
 
-  // Clearing the storage in another tab starts the week again here too.
+  // When B changes the same evening, B's choice wins over A's unsaved one.
+  storage.full = true;
+  a.update(state => week.assign(state, 0, "prescas"));
+  storage.full = false;
+  b.update(state => week.assign(state, 0, "beh"));
+  assert.deepEqual([a.read().state.plan[0], a.read().temporary], ["beh", false]);
+  // A change that changes nothing writes nothing.
+  storage.writes.length = 0;
+  a.update(state => week.assign(state, week.dateDay, "sam"));
+  a.update(state => week.assign(state, 0, "beh"));
+  assert.deepEqual(storage.writes, []);
+});
+
+test("a storage cleared in another tab takes the unsaved plan with it", () => {
+  const storage = memoryStorage();
+  const tab = week.openPlan(storage);
+  storage.full = true;
+  tab.update(state => week.choose(state, "samota", "jana"));
+  tab.update(state => week.assign(state, 0, "keramika"));
+  assert.equal(tab.read().temporary, true);
   storage.clear();
-  assert.deepEqual(a.read().state, week.empty());
+  tab.forget(null);
+  assert.deepEqual(tab.read().state, week.empty());
+  storage.full = false;
+  tab.update(state => week.assign(state, 1, "lezeni"));
+  assert.deepEqual(planned(storage), { ...week.empty(), plan: [null, "lezeni", null, null, null, null, null] });
+  // A field removed in another tab drops its unsaved copy here as well.
+  storage.full = true;
+  tab.update(state => week.assign(state, 2, "beh"));
+  tab.forget("day.2");
+  assert.equal(tab.read().state.plan[2], null);
+});
+
+test("a lived week stays lived until its plan really changes", () => {
+  const storage = memoryStorage();
+  const tab = week.openPlan(storage);
+  tab.update(state => week.choose(state, "jakkdy", "klara"));
+  calm.forEach((id, index) => { if (id) tab.update(state => week.assign(state, index, id)); });
+  assert.equal(tab.update(week.live).state.lived, true);
+  storage.writes.length = 0;
+  tab.update(state => week.assign(state, 0, calm[0]));
+  tab.update(state => week.choose(state, "jakkdy", "klara"));
+  assert.deepEqual(storage.writes, []);
+  assert.equal(planned(storage).lived, true);
+  assert.equal(tab.update(state => week.assign(state, 0, "beh")).state.lived, false);
+  assert.equal(tab.update(state => week.choose(state, "lide", "klara")).state.lived, false);
+  tab.update(week.clear);
+  assert.equal(storage.getItem(week.savePrefix + "lived"), null);
+  assert.deepEqual(planned(storage).plan, days.map(() => null));
 
   // Without any storage the plan lives in the tab.
   const blocked = week.openPlan(null);
-  const result = blocked.update(state => week.choose(state, "samota", "klara"));
-  assert.equal(result.temporary, true);
+  assert.equal(blocked.update(state => week.choose(state, "samota", "klara")).temporary, true);
   assert.equal(blocked.read().state.style, "samota");
 });

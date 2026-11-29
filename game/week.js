@@ -4,7 +4,9 @@
 const weekStory = (() => {
   const story = typeof cafeStory === "undefined" ? require("./story.js") : cafeStory;
   const { people } = story;
-  const saveKey = "klapne-to.week.v1";
+  // Each answer and each evening has its own key, so two tabs that plan different evenings at the
+  // same moment never overwrite each other.
+  const savePrefix = "klapne-to.week.v1.";
 
   const days = [
     { short: "Po", name: "pondělí", at: "v pondělí", work: true },
@@ -25,8 +27,8 @@ const weekStory = (() => {
   // Company costs more and quiet gives more to someone who recharges alone, and the other way round.
   // Everyone tires after company, only the amount differs.
   const styles = {
-    samota: { label: "Dobíjím se o samotě", hint: "Lidi tě baví, ale potom potřebuješ klid.", social: 1.3, alone: 1.3 },
-    lide: { label: "Dobíjím se mezi lidmi", hint: "Klidu ti stačí trochu, nabije tě společnost.", social: 0.7, alone: 0.7 },
+    samota: { label: "Dobíjím se o samotě", hint: "Společnost tě unaví rychleji, klid tě nabije víc.", social: 1.3, alone: 1.3 },
+    lide: { label: "Dobíjím se mezi lidmi", hint: "Společnost tě unaví pomaleji, klid tě nabije míň.", social: 0.7, alone: 0.7 },
     jakkdy: { label: "Jak kdy", hint: "Někdy klid, jindy lidi.", social: 1, alone: 1 }
   };
 
@@ -118,14 +120,17 @@ const weekStory = (() => {
     return ready(state) && missing(state).length === 0;
   }
 
+  // Answering the same again changes nothing, so a lived week stays lived.
   function choose(state, style, person) {
     if (!Object.hasOwn(styles, style) || !people.some(item => item.id === person)) return state;
+    if (state.style === style && state.person === person) return state;
     return { ...state, style, person, lived: false };
   }
 
   // Planning or clearing one free evening. The agreed evenings stay as they are.
   function assign(state, index, id) {
     if (!free.includes(index) || (id !== null && !Object.hasOwn(activities, id))) return state;
+    if (state.plan[index] === id) return state;
     const plan = [...state.plan];
     plan[index] = id;
     return { ...state, plan, lived: false };
@@ -212,13 +217,14 @@ const weekStory = (() => {
     const { evenings, end } = week;
     const low = evenings.filter(item => item.low).length;
     const drained = evenings.filter(item => item.drained).length;
+    // A week that ends on the reserve did not suit the player, however calm its evenings were.
     let verdict = { title: "Týden ti sedl", lead: "Síly ti vystačily na všechno, na čem ti záleželo." };
     if (drained || end.mood < 40) {
       verdict = { title: "Týden tě vyždímal", lead: "Baterka došla dřív než týden. Na pohodě je to znát." };
-    } else if (low || end.mood < 60) {
+    } else if (low || end.mood < 60 || end.battery < reserve) {
       verdict = { title: "Týden se dal, ale na rezervu", lead: "Většinu večerů zvládneš, některé ale jdou na dluh." };
     } else if (!week.friends) {
-      verdict = { title: "Odpočinutý týden bez kamarádů", lead: "Baterka je nabitá, jen kamarádi se ptají, kde jsi." };
+      verdict = { title: "Odpočinutý týden bez kamarádů", lead: "Odpočinku máš dost, jen kamarádi se ptají, kde jsi." };
     }
 
     const voices = [];
@@ -243,8 +249,13 @@ const weekStory = (() => {
       voices.push({ who: "Šéfová", text: "Za prezentaci díky. Ale po šesté tě tu už nechci vidět." });
     }
     if (week.broke) {
-      const lowest = Math.min(...evenings.map(item => item.money));
-      voices.push({ who: "Banka", text: `Zůstatek na účtu: −${Math.abs(lowest).toLocaleString("cs-CZ")} Kč.` });
+      const amount = value => `${Math.abs(value).toLocaleString("cs-CZ")} Kč`;
+      const lowest = evenings.reduce((min, item) => item.money < min.money ? item : min);
+      const at = lowest.day.at[0].toUpperCase() + lowest.day.at.slice(1);
+      voices.push({
+        who: "Banka",
+        text: end.money < 0 ? `Zůstatek na účtu: −${amount(end.money)}.` : `${at} byl váš účet v mínusu ${amount(lowest.money)}.`
+      });
     }
 
     return { ...week, verdict, voices, insight: low || drained ? "unava" : "odpocinek" };
@@ -252,50 +263,83 @@ const weekStory = (() => {
 
   const insightIds = ["unava", "odpocinek"];
 
-  // Keeps the plan in storage when it can, and in this tab when it cannot. A change is applied to the
-  // plan as it is saved now, so two tabs that plan different evenings keep both evenings.
+  const fields = ["style", "person", ...days.map((_, index) => `day.${index}`), "lived"];
+
+  // The week counts as lived only for the plan it was lived with. Any change to the plan ends that.
+  function signature(state) {
+    return [state.style, state.person, ...state.plan.map(id => id || "-")].join("|");
+  }
+
+  function fromFields(values) {
+    const state = restore({ style: values.style, person: values.person, plan: days.map((_, index) => values[`day.${index}`]) });
+    state.lived = complete(state) && values.lived === signature(state);
+    return state;
+  }
+
+  // Keeps the plan in storage when it can, and in this tab when it cannot. Each change writes only the
+  // fields it changes. A field the browser could not store stays in this tab with the stored value it
+  // replaced, and the next change writes it too. If another tab changes that field meanwhile, or clears
+  // the storage, the other tab's value wins.
   function openPlan(storage) {
-    let cached = null;
+    const pending = new Map();
+
+    function stored(field) {
+      try {
+        return { value: storage?.getItem(savePrefix + field) ?? null, known: true };
+      } catch {
+        return { value: null, known: false };
+      }
+    }
 
     function read() {
-      let raw = null;
-      try {
-        raw = storage?.getItem(saveKey) ?? null;
-      } catch {
-        if (cached) return cached;
+      const values = {};
+      for (const field of fields) {
+        const disk = stored(field);
+        const local = pending.get(field);
+        if (local && disk.known && disk.value !== local.base) pending.delete(field);
+        values[field] = pending.has(field) ? pending.get(field).value : disk.value;
       }
-      if (cached && cached.raw === raw) return cached;
-      let data = null;
+      return { state: fromFields(values), values, temporary: pending.size > 0 };
+    }
+
+    function write(field, value, base) {
       try {
-        data = JSON.parse(raw);
+        if (value === null) storage.removeItem(savePrefix + field);
+        else storage.setItem(savePrefix + field, value);
+        pending.delete(field);
       } catch {
-        // A damaged save starts the week again.
+        pending.set(field, { value, base });
       }
-      cached = { raw, state: restore(data), temporary: false };
-      return cached;
     }
 
     function update(change) {
       const current = read();
-      const state = change(current.state);
-      if (state === current.state) return current;
-      const value = JSON.stringify(state);
-      const next = { raw: current.raw, state, temporary: false };
-      try {
-        storage.setItem(saveKey, value);
-        next.raw = value;
-      } catch {
-        next.temporary = true;
+      const next = change(current.state);
+      if (next === current.state) return current;
+      const wanted = { style: next.style, person: next.person, lived: current.values.lived };
+      next.plan.forEach((id, index) => { wanted[`day.${index}`] = fixed[index] ? null : id; });
+      // The lived mark is written when the week is lived and removed when the plan is cleared.
+      if (next.lived) wanted.lived = signature(next);
+      else if (next.plan.every(id => id === null)) wanted.lived = null;
+      for (const field of fields) {
+        const local = pending.get(field);
+        if (wanted[field] === current.values[field] && !local) continue;
+        write(field, wanted[field], local ? local.base : stored(field).value);
       }
-      cached = next;
-      return next;
+      return read();
     }
 
-    return { read, update };
+    // Called when another tab removed a field or cleared the storage: the unsaved copy goes too.
+    function forget(field) {
+      if (field === null) pending.clear();
+      else pending.delete(field);
+    }
+
+    return { read, update, forget };
   }
 
   return {
-    saveKey, days, start, reserve, styles, tags, activities, fixed, dateDay, weddingDay, free, insightIds,
+    savePrefix, days, start, reserve, styles, tags, activities, fixed, dateDay, weddingDay, free, insightIds,
     empty, partner, evening, charge, restore, ready, missing, complete, choose, assign, live, clear,
     simulate, moodWord, outcome, openPlan
   };

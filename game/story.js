@@ -79,8 +79,8 @@ const cafeStory = (() => {
     },
     unava: {
       category: "Ty",
-      title: "Po lidech přijde únava",
-      text: "Když se bavíš s lidmi, nálada jde hned nahoru. Asi za tři hodiny ale přichází únava, a to i u lidí, kteří společnost milují. Nejvíc ji vysvětloval počet lidí, se kterými se člověk potkal.",
+      title: "Únava se může ozvat později",
+      text: "Studenti, kteří dvanáct dní zapisovali svůj den, měli mezi lidmi hned lepší náladu. Asi o tři hodiny později ale v průměru hlásili víc únavy, bez ohledu na povahu. Souviselo to hlavně s počtem lidí, které potkali. Hovor s jedním blízkým člověkem podle autorů vyčerpávat nemusí.",
       tip: "Po rušném večeru si naplánuj klidnější. Únava po lidech neznamená, že tě nebavili.",
       source: { label: "Leikas a Ilmarinen, 2017", url: "https://doi.org/10.1111/jopy.12264" }
     },

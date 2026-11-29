@@ -733,8 +733,29 @@
       <span class="card-action">${action}<span aria-hidden="true">→</span></span>`;
   }
 
+  // A lived week opens its result straight away.
+  function weekTeaserHref() {
+    return weekPlan.read().state.lived ? "#tyden/vysledek" : "#tyden";
+  }
+
   function weekTeaser() {
-    return `<a class="week-teaser" href="#tyden">${weekTeaserContent()}</a>`;
+    return `<a class="week-teaser" href="${weekTeaserHref()}">${weekTeaserContent()}</a>`;
+  }
+
+  // Draws the week again after another tab changed it, with keyboard focus kept on the same control.
+  function redrawWeek() {
+    const active = document.activeElement;
+    const inside = main.contains(active);
+    let selector = null;
+    if (inside && active.id) selector = `#${active.id}`;
+    else if (inside && active.dataset.plan !== undefined) selector = `[data-plan="${active.dataset.plan}"]`;
+    else if (inside && active.dataset.pick !== undefined) selector = `[data-pick="${active.dataset.pick}"]`;
+    route(false);
+    if (!inside) return;
+    const heading = main.querySelector("h1");
+    const target = (selector && main.querySelector(selector)) || heading;
+    if (target === heading) heading.tabIndex = -1;
+    target.focus({ preventScroll: true });
   }
 
   function meter(kind, value) {
@@ -933,6 +954,13 @@
         ${meter(`battery ${level}`, item.after)}<strong class="figure">${item.after} %</strong></li>`;
     }).join("");
     const voices = result.voices.map(voice => `<li><strong>${voice.who}</strong><p>„${voice.text}“</p></li>`).join("");
+    // The café keeps a date that was already played. The week's Thursday is a new one, so a finished
+    // date in the café is only replayed when the player asks for it.
+    const run = getRun(person);
+    const finished = run.moves.length === moments.length && !run.showReply && !run.guessing;
+    const dateAction = finished
+      ? `<button class="primary" type="button" id="date-again">Zahrát rande s ${person.withName} znovu <span aria-hidden="true">→</span></button>`
+      : `<a class="primary" href="#rande/${person.id}">${run.moves.length ? "Pokračovat v rande" : "Zahrát rande"} s ${person.withName} <span aria-hidden="true">→</span></a>`;
     showPage(`<header class="page-title reveal"><p class="eyebrow">Tvůj týden · jak dopadl</p>
         <h1>${result.verdict.title}</h1><p>${result.verdict.lead}</p></header>
       ${weekStorageNote(temporary)}
@@ -944,7 +972,7 @@
         <section aria-labelledby="voices-title"><h2 class="section-title" id="voices-title">Jak to viděli ostatní</h2>
           <ul class="voices">${voices}</ul></section>
         <div class="insight">${insightBody(result.insight, 2, fresh)}</div>
-        <div class="end-actions"><a class="primary" href="#rande/${person.id}">Zahrát rande s ${person.withName} <span aria-hidden="true">→</span></a>
+        <div class="end-actions">${dateAction}
           <button class="secondary" type="button" id="replan">Naplánovat jinak</button>
           <a class="secondary" href="#tyden">Zpět k plánu</a></div>
       </div>`, "Jak dopadl týden", focus);
@@ -953,6 +981,10 @@
     document.getElementById("replan").addEventListener("click", () => {
       weekPlan.update(weekStory.clear);
       location.hash = "#tyden";
+    });
+    document.getElementById("date-again")?.addEventListener("click", () => {
+      storeRun(person, restoreRun(null));
+      location.hash = "#rande/" + person.id;
     });
   }
 
@@ -1126,18 +1158,15 @@
       }
     }
     // Another tab planned the week further, lived it or cleared the storage.
-    if (event.key === null || event.key === weekStory.saveKey) {
+    if (event.key === null || event.key.startsWith(weekStory.savePrefix)) {
+      if (event.newValue === null) weekPlan.forget(event.key === null ? null : event.key.slice(weekStory.savePrefix.length));
       const teaser = main.querySelector(".week-teaser");
-      if (teaser) teaser.innerHTML = weekTeaserContent();
-      if (location.hash.startsWith("#tyden")) {
-        const inside = main.contains(document.activeElement);
-        route(false);
-        if (inside) {
-          const heading = main.querySelector("h1");
-          heading.tabIndex = -1;
-          heading.focus({ preventScroll: true });
-        }
+      if (teaser) {
+        teaser.setAttribute("href", weekTeaserHref());
+        teaser.innerHTML = weekTeaserContent();
       }
+      // The two questions keep the answers the player is still choosing.
+      if (location.hash.startsWith("#tyden") && !main.querySelector("form.week-setup")) redrawWeek();
     }
     if (!journal.receive(event.key, event.newValue)) return;
     updateCount();
