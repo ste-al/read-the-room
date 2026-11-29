@@ -17,15 +17,15 @@ const cafeStory = (() => {
     doptavani: {
       category: "Rozhovor",
       title: "Doptávej se",
-      text: "Lidé, kteří kladou víc otázek, a hlavně se doptávají na to, co druhý právě řekl, působí sympatičtěji. Na rychlém seznamování to vedlo k víc druhým rande.",
+      text: "Ve studii rychlého seznamování lidé po každém rozhovoru uvedli, jestli by se chtěli vidět znovu. Častěji odpověděli ano u lidí, kteří se víc doptávali.",
       tip: "Než přejdeš jinam, zeptej se ještě na jeden detail z odpovědi.",
       source: { label: "Huang a kol., 2017", url: "https://doi.org/10.1037/pspi0000097" }
     },
     navazuj: {
       category: "Rozhovor",
-      title: "Navazuj, než přeskočíš",
-      text: "Úspěch na rychlém seznamování podle výzkumu vysvětlovaly hlavně navazující otázky. Dávají najevo, že posloucháš.",
-      tip: "Nech druhého dokončit myšlenku a zeptej se na ni. Nové téma počká.",
+      title: "Kdy otevřít nové téma?",
+      text: "Ve studii autoři rozlišovali otázky na detail předchozí odpovědi a otázky, které rozhovor zavedly jinam. U stolu můžeš sledovat, jestli se druhý k nové otázce s chutí přidá.",
+      tip: "Dej druhému čas dokončit myšlenku. Když příběh dozněl, zkus se zeptat třeba na to, co ho teď baví.",
       source: { label: "Huang a kol., 2017", url: "https://doi.org/10.1037/pspi0000097" }
     },
     sdileni: {
@@ -208,10 +208,14 @@ const cafeStory = (() => {
           answers: {
             ask: {
               note: "Markovi vyhovovala otázka na jeden konkrétní moment.",
-              saw: "Že nechceš shrnutí celého dne, ale jednu konkrétní chvíli.",
+              saw: "Že se ptáš na jednu chvíli, která mu z dneška utkvěla v hlavě.",
               insight: "doptavani",
               warm: reaction("V jedné staré vazbě jsem našel jízdenku do Brna. Čtyřicet let tam držela místo.", "O práci se mi povídá dobře, když můžu začít jedním skutečným detailem.", { understanding: 10, comfort: 4 }),
-              playful: reaction("Místní muž konečně našel konec lepicí pásky. Víc po mně dnes redakce nedostane.", "Na povel vtipkuju nerad. Snad ta jedna věta na rozehřátí stačí.", { fun: 4, comfort: -4 })
+              playful: {
+                ...reaction("Místní muž konečně našel konec lepicí pásky. Víc po mně dnes redakce nedostane.", "Na povel vtipkuju nerad. Snad ta jedna věta na rozehřátí stačí.", { fun: 4, comfort: -4 }),
+                saw: "Že mu dáváš za úkol vměstnat celý den do novinového titulku.",
+                note: "Hra s titulkem Marka pobavila. Vymýšlet pointu na počkání ho stálo trochu klidu."
+              }
             },
             share: {
               note: "V příběhu o cestě si Marek našel detail, na který se mohl sám doptat.",
@@ -307,7 +311,7 @@ const cafeStory = (() => {
             change: {
               note: "Nové téma dalo Janě příležitost ukázat i kus života mimo dílnu.",
               saw: "Že tě zajímá i její život mimo dílnu.",
-              insight: "doptavani",
+              insight: "navazuj",
               warm: reaction("Tancuju swing. A po dnešku asi protancuju i cestu domů.", "O tom se mě v práci nikdo neptá. S chutí vytáhnu i své druhé já.", { understanding: 8, spark: 6 }),
               playful: reaction("U Rezavého valčíku. Večer tančírna, přes den naolejujeme židle.", "Takhle se moje dílna a tanec ještě nikdy nepotkaly. To jméno fakt někam napíšu.", { fun: 10, spark: 4 })
             }

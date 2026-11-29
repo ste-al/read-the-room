@@ -323,38 +323,70 @@
     else choose(person, run, focus);
   }
 
-  function journal(focus) {
-    const ids = Object.keys(insights);
-    const insightCards = ids.map(id => {
-      if (found.has(id)) return `<article class="journal-card insight-entry">${insightBody(id, 3)}</article>`;
+  function savedMomentCard(item) {
+    const result = exchange(item.person, item.index, item);
+    const card = document.createElement("article");
+    card.className = "journal-card";
+    card.dataset.moment = item.key;
+    card.innerHTML = `<p class="eyebrow">${item.person.name} · ${moments[item.index].title}</p>
+      <h3>${moments[item.index].intents[item.intent].label} · ${tones[item.tone]}</h3>
+      <p>${result.note}</p>
+      <details><summary>Připomenout rozhovor</summary>
+        <p><strong>Ty</strong> „${result.line}“</p><p><strong>${item.person.name}</strong> „${result.reply}“</p>
+        <p><strong>V duchu</strong> „${result.thought}“</p></details>`;
+    return card;
+  }
+
+  function syncJournal() {
+    const grid = document.getElementById("journal-insights");
+    if (!grid) return;
+    const focused = document.activeElement;
+    const empty = !found.size && !saved.size;
+    document.getElementById("journal-progress").textContent = `${found.size} z ${grid.childElementCount} poznatků`;
+    document.getElementById("journal-start").hidden = !empty;
+    document.getElementById("saved-section").hidden = empty;
+    document.getElementById("no-moments").hidden = saved.size > 0;
+
+    for (const card of grid.children) {
+      const id = card.dataset.insight;
+      const unlocked = found.has(id);
+      const state = unlocked ? "insight-entry" : "locked";
+      if (card.classList.contains(state)) continue;
+      card.className = "journal-card " + state;
       const place = places[id];
-      return `<article class="journal-card locked"><p class="eyebrow">${insights[id].category}</p>
+      card.innerHTML = unlocked ? insightBody(id, 3) : `<p class="eyebrow">${insights[id].category}</p>
         <h3>Zatím neobjeveno</h3>
-        <p>Najdeš ho na rande s ${place.person.withName} ve chvíli „${moments[place.index].title}“.</p></article>`;
-    }).join("");
+        <p>Najdeš ho na rande s ${place.person.withName} ve chvíli „${moments[place.index].title}“.</p>`;
+    }
+
+    // Keep existing details and links in place when another tab updates the journal.
+    const list = document.getElementById("saved-moments");
+    for (const card of Array.from(list.children)) {
+      if (!saved.has(card.dataset.moment)) card.remove();
+    }
     const entries = catalog.filter(item => saved.has(item.key));
-    const momentCards = entries.map(item => {
-      const result = exchange(item.person, item.index, item);
-      return `<article class="journal-card">
-        <p class="eyebrow">${item.person.name} · ${moments[item.index].title}</p>
-        <h3>${moments[item.index].intents[item.intent].label} · ${tones[item.tone]}</h3>
-        <p>${result.note}</p>
-        <details><summary>Připomenout rozhovor</summary>
-          <p><strong>Ty</strong> „${result.line}“</p><p><strong>${item.person.name}</strong> „${result.reply}“</p>
-          <p><strong>V duchu</strong> „${result.thought}“</p></details>
-      </article>`;
-    }).join("");
-    const contents = !found.size && !entries.length
-      ? `<div class="empty"><h2>První stránka je zatím volná.</h2>
-        <p>Po prvním rande sem přibudou poznatky z Druhé strany a chvíle, které si uložíš.</p>
-        <a class="primary" href="#kavarna">Vybrat si rande <span aria-hidden="true">→</span></a></div>`
-      : `<section aria-labelledby="insights-title"><h2 class="section-title" id="insights-title">Poznatky</h2>
-          <div class="journal">${insightCards}</div></section>
-        <section aria-labelledby="moments-title"><h2 class="section-title" id="moments-title">Uložené chvíle</h2>
-          ${momentCards ? `<div class="journal">${momentCards}</div>` : '<p class="hint">Zatím tu žádná není. Uložit si ji můžeš na konci rande v Druhé straně.</p>'}</section>`;
-    showPage(`<header class="page-title"><h1>Deník poznatků</h1><p>${found.size} z ${ids.length} poznatků</p></header>
+    entries.forEach((item, index) => {
+      const current = list.children.item(index);
+      if (current?.dataset.moment !== item.key) list.insertBefore(savedMomentCard(item), current);
+    });
+    if (focused && (!focused.isConnected || focused.closest("[hidden]"))) {
+      main.querySelector("h1").focus({ preventScroll: true });
+    }
+  }
+
+  function journal(focus) {
+    const cards = Object.keys(insights).map(id => `<article data-insight="${id}"></article>`).join("");
+    showPage(`<header class="page-title"><h1 tabindex="-1">Deník poznatků</h1><p id="journal-progress"></p></header>
       ${!canKeepNotes ? '<p class="storage-note">Prohlížeč nepovolil trvalé uložení. Deník zůstane dostupný do zavření nebo obnovení stránky.</p>' : ""}
-      ${contents}`, "Deník poznatků", focus);
+      <div class="empty" id="journal-start"><h2>První stránka je zatím volná.</h2>
+        <p>Po prvním rande sem přibudou poznatky z Druhé strany a chvíle, které si uložíš.</p>
+        <a class="primary" href="#kavarna">Vybrat si rande <span aria-hidden="true">→</span></a></div>
+      <section aria-labelledby="insights-title"><h2 class="section-title" id="insights-title">Poznatky</h2>
+        <div class="journal" id="journal-insights">${cards}</div></section>
+      <section aria-labelledby="moments-title" id="saved-section"><h2 class="section-title" id="moments-title">Uložené chvíle</h2>
+        <div class="journal" id="saved-moments"></div>
+        <p class="hint" id="no-moments">Zatím tu žádná není. Uložit si ji můžeš na konci rande v Druhé straně.</p></section>`, "Deník poznatků", focus);
+    syncJournal();
   }
 
   function route(focus = true) {
@@ -391,7 +423,7 @@
       return;
     }
     updateCount();
-    if (location.hash === "#denik") journal(false);
+    syncJournal();
     for (const button of main.querySelectorAll("[data-note]")) {
       button.disabled = saved.has(button.dataset.note);
       button.textContent = button.disabled ? rememberLabel() : "Uložit chvíli do deníku";
