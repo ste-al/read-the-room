@@ -43,6 +43,23 @@ test("every insight can be found in the café and says where it comes from", () 
   }
 });
 
+test("Marek notices a request for a headline only in the playful version of the question", () => {
+  const marek = people.find(person => person.id === "marek");
+  const warm = exchange(marek, 0, { intent: "ask", tone: "warm" });
+  const playful = exchange(marek, 0, { intent: "ask", tone: "playful" });
+  assert.match(playful.saw, /titulk/);
+  assert.doesNotMatch(warm.saw, /titulk/);
+  assert.notEqual(playful.note, warm.note);
+  assert.ok(playful.effects.comfort < 0 && warm.effects.comfort > 0);
+});
+
+test("Jana's new topic unlocks the topic-switch card in both tones", () => {
+  const jana = people.find(person => person.id === "jana");
+  for (const tone of Object.keys(tones)) {
+    assert.equal(exchange(jana, 1, { intent: "change", tone }).insight, "navazuj");
+  }
+});
+
 test("each person weighs the five meters differently", () => {
   const profiles = people.map(person => {
     assert.deepEqual(Object.keys(person.weights).sort(), meterIds);

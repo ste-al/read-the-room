@@ -374,7 +374,7 @@ O výsledku každé scény rozhoduje deterministické simulační jádro. Jazyko
 
 | Princip | Co říká výzkum | Kde je ve hře |
 | --- | --- | --- |
-| [Doptávání (Huang a kol., 2017)](https://www.hks.harvard.edu/centers/cpl/publications/it-doesnt-hurt-ask-question-asking-increases-liking) | kdo se víc ptá a hlavně doptává, je oblíbenější; na rychlém seznamování takoví lidé častěji získali druhé rande | tah Zeptat se, karta „Doptávej se“ |
+| [Doptávání (Huang a kol., 2017)](https://doi.org/10.1037/pspi0000097) | při rychlém seznamování účastníci častěji uvedli, že by se znovu setkali s člověkem, který se víc doptával | tah Zeptat se, karta „Doptávej se“ |
 | [Liking gap (Boothby a kol., 2018)](https://journals.sagepub.com/doi/abs/10.1177/0956797618783714) | po rozhovoru lidé podceňují, jak moc se líbili | tvůj odhad vedle Druhé strany |
 | [Výzvy ke kontaktu (Gottman)](https://www.gottman.com/blog/an-introduction-to-emotional-bids-and-trust/) | novomanželé, kteří spolu po šesti letech zůstali, v laboratoři reagovali na výzvy partnera v 86 % případů, rozvedení ve 33 % | dlouhá hra, každodenní drobnosti |
 | [Podobnost a přitažlivost (Montoya a kol., 2008)](https://doi.org/10.1177/0265407508096700) | podobnost souvisí s přitažlivostí; v trvalých vztazích hlavně ta vnímaná | hodnoty a dlouhodobá shoda |

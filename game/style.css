@@ -28,11 +28,11 @@ h2 { line-height: 1.23; letter-spacing: -.025em; }
 h3 { line-height: 1.25; letter-spacing: -.02em; }
 h1:focus, main:focus { outline: none; }
 .masthead, main, footer { width: min(100% - 40px, 1020px); margin-inline: auto; }
-.masthead { min-height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--rule); }
+.masthead { min-height: 82px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--rule); }
 .wordmark, nav a, .person-card, .primary, .skip { text-decoration: none; }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; font-size: 1.45rem; font-weight: 750; letter-spacing: -.055em; white-space: nowrap; }
 .mark { display: grid; place-items: center; width: 35px; height: 33px; color: white; background: var(--red); border-radius: 14px 14px 14px 3px; font-size: 1.45rem; transform: rotate(-4deg); }
-nav { display: flex; align-items: center; gap: 4px; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 nav a { display: inline-flex; min-height: 44px; align-items: center; gap: 5px; padding: 7px 14px; border-radius: 24px; font-size: .93rem; font-weight: 650; color: var(--muted); }
 nav a:hover, nav a[aria-current] { background: #e9e5ef; color: var(--ink); }
 #count { display: inline-grid; min-width: 1.4rem; padding: 0 .25rem; place-items: center; border-radius: 12px; font-size: .8rem; color: var(--purple); background: #e5ddf8; }
@@ -154,6 +154,7 @@ select { width: 100%; min-width: 0; min-height: 44px; border-radius: 8px; border
 .meters strong { text-align: right; font-variant-numeric: tabular-nums; }
 .standing .fineprint { margin-top: 16px; font-size: .82rem; }
 .section-title { margin: 6px 0 14px; font-size: 1.45rem; }
+#journal-start { margin-bottom: 24px; }
 section + section .section-title { margin-top: 34px; }
 .locked { background: transparent; border-style: dashed; color: var(--muted); }
 .locked h3 { color: var(--muted); }
@@ -180,6 +181,10 @@ section + section .section-title { margin-top: 34px; }
   .page-title { margin-bottom: 16px; }
   .controls { gap: 16px; }
   .end-actions > * { flex-grow: 1; }
+  .meters li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+  .meters li > span:first-child { overflow-wrap: anywhere; }
+  .meters .bar { grid-column: 1 / -1; grid-row: 2; }
+  .meters strong { grid-column: 2; grid-row: 1; }
 }
 @media (forced-colors: active) {
   .option input:checked + span { outline: 2px solid SelectedItem; outline-offset: -3px; }
