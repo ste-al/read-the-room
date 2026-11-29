@@ -1,13 +1,15 @@
 (() => {
   "use strict";
-  const { tones, meters, baseline, insights, moments, people, exchange, opening, restoreRun, standing } = cafeStory;
+  const { tones, meters, baseline, insights, moments, people, exchange, opening, restoreRun, standing, rating } = cafeStory;
   const main = document.querySelector("main");
   const prefix = "klapne-to.cafe.v1.";
   const notePrefix = prefix + "note.";
   const insightPrefix = prefix + "insight.";
+  const guessPrefix = prefix + "guess.";
   const runs = new Map();
   const saved = new Set();
   const found = new Set();
+  const guesses = new Map();
   let noteStorage;
   let canKeepNotes = true;
 
@@ -35,6 +37,10 @@
       }
       for (const id of Object.keys(insights)) {
         if (noteStorage.getItem(insightPrefix + id) === "1") found.add(id);
+      }
+      for (const person of people) {
+        const record = readGuess(noteStorage.getItem(guessPrefix + person.id));
+        if (record) guesses.set(person.id, record);
       }
     } catch {
       canKeepNotes = false;
@@ -83,6 +89,27 @@
       canKeepNotes = false;
     }
     return true;
+  }
+
+  // The latest guess for each person is kept as "guess:rating", both whole numbers from 1 to 10.
+  function readGuess(value) {
+    const match = /^(10|[1-9]):(10|[1-9])$/.exec(value || "");
+    return match ? { guess: Number(match[1]), actual: Number(match[2]) } : null;
+  }
+
+  function recordGuess(person, guess, actual) {
+    const previous = guesses.get(person.id);
+    if (previous && previous.guess === guess && previous.actual === actual) return;
+    guesses.set(person.id, { guess, actual });
+    try {
+      noteStorage.setItem(guessPrefix + person.id, guess + ":" + actual);
+    } catch {
+      canKeepNotes = false;
+    }
+  }
+
+  function points(count) {
+    return count === 1 ? "bod" : count >= 2 && count <= 4 ? "body" : "bodů";
   }
 
   function updateCount() {
@@ -255,8 +282,71 @@
     return canKeepNotes ? "Uloženo v deníku" : "Uloženo pro tuto návštěvu";
   }
 
+  function verdictPanel(person, run, actual) {
+    const theirs = `<p><span>${person.name}</span><strong>${actual}</strong><span>z 10</span></p>`;
+    if (run.guess === null) {
+      return `<section class="verdict panel" aria-labelledby="verdict-title">
+        <h2 id="verdict-title">Jak večer hodnotí ${person.name}</h2>
+        <div class="scores">${theirs}</div>
+        <p>Příště si nejdřív zkus tipnout, jak to ${person.toName} připadalo. Teprve pak uvidíš, jak dobře čteš lidi.</p>
+      </section>`;
+    }
+    const difference = actual - run.guess;
+    let message = "Skoro trefa, liší se o jeden bod.";
+    if (difference === 0) message = "Přesná trefa.";
+    if (difference >= 2) {
+      message = `${person.name} si večer ${g(person, "užil", "užila")} víc, než ukazoval tvůj odhad. ` +
+        "Lidé po rozhovoru často podceňují, jak moc se druhému líbili. " +
+        `Víc v poznatku <a href="#denik">${insights["liking-gap"].title}</a>.`;
+    }
+    if (difference <= -2) {
+      message = `Tvůj odhad byl o ${-difference} ${points(-difference)} výš. Projdi si chvíle níž a uvidíš, co ${person.toName} chybělo.`;
+    }
+    return `<section class="verdict panel" aria-labelledby="verdict-title">
+      <h2 id="verdict-title">Tvůj odhad a skutečnost</h2>
+      <div class="scores"><p><span>Tvůj odhad</span><strong>${run.guess}</strong><span>z 10</span></p>${theirs}</div>
+      <p>${message}</p>
+    </section>`;
+  }
+
+  function guessPage(person, run, focus) {
+    const scale = Array.from({ length: 10 }, (_, i) =>
+      `<label class="option"><input type="radio" name="guess" value="${i + 1}"><span>${i + 1}</span></label>`).join("");
+    showPage(`<header class="page-title reveal"><p class="eyebrow">Cestou domů · ${person.name}</p>
+      <h1>Než otevřeš Druhou stranu</h1>
+      <p>Tipni si, jak se ${person.toName} večer líbil. Pak uvidíš, jak to bylo doopravdy.</p></header>
+      <form class="panel guess" novalidate>
+        <fieldset><legend>Jak se ${person.toName} večer líbil? <span class="sr-only">1 znamená vůbec, 10 moc.</span></legend>
+          <div class="options scale">${scale}</div>
+          <div class="scale-ends" aria-hidden="true"><span>1 · vůbec</span><span>10 · moc</span></div>
+        </fieldset>
+        <p class="form-error" id="guess-error" role="alert"></p>
+        <div class="guess-actions"><button class="primary" type="submit">Ukázat Druhou stranu <span aria-hidden="true">→</span></button>
+          <button class="secondary" type="button" id="skip-guess">Přeskočit odhad</button></div>
+      </form>`, "Tvůj odhad", focus);
+    const form = main.querySelector("form");
+    function finish(guess) {
+      if (run.moves.length !== moments.length || run.guess !== undefined) return;
+      run.guess = guess;
+      storeRun(person, run);
+      showDate(person);
+    }
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const value = form.elements.guess.value;
+      if (!value) {
+        document.getElementById("guess-error").textContent = "Vyber číslo od 1 do 10, nebo odhad přeskoč.";
+        form.querySelector("input").focus();
+        return;
+      }
+      finish(Number(value));
+    });
+    document.getElementById("skip-guess").addEventListener("click", () => finish(null));
+  }
+
   function recap(person, run, focus) {
     const fresh = [];
+    const actual = rating(person, run.moves);
     const cards = run.moves.map((move, index) => {
       const result = exchange(person, index, move);
       const key = [person.id, index, move.intent, move.tone].join(".");
@@ -276,8 +366,14 @@
         ${comparison(person, index, move)}
       </article>`;
     }).join("");
+    if (typeof run.guess === "number") {
+      recordGuess(person, run.guess, actual);
+      // Underestimating the evening is the liking gap in person.
+      if (actual - run.guess >= 2 && discover("liking-gap")) fresh.push(insights["liking-gap"].title);
+    }
     showPage(`<header class="page-title reveal"><p class="eyebrow">Cestou domů · ${person.name}</p>
       <h1>Druhá strana</h1><p>Vrať se ke třem chvílím u stolu očima svého protějšku.</p></header>
+      ${verdictPanel(person, run, actual)}
       <div class="memories">${cards}</div>
       ${standingPanel(person, run)}
       <div class="end-actions"><a class="primary" href="#kavarna">Vybrat jiné rande</a>
@@ -319,8 +415,9 @@
   function showDate(person, focus = true) {
     const run = getRun(person);
     if (run.showReply) reply(person, run, focus);
-    else if (run.moves.length === moments.length) recap(person, run, focus);
-    else choose(person, run, focus);
+    else if (run.moves.length < moments.length) choose(person, run, focus);
+    else if (run.guess === undefined) guessPage(person, run, focus);
+    else recap(person, run, focus);
   }
 
   function savedMomentCard(item) {
@@ -337,6 +434,27 @@
     return card;
   }
 
+  function amount(value) {
+    const size = Math.abs(value);
+    return Number.isInteger(size) ? `${size} ${points(size)}` : `${size.toLocaleString("cs-CZ")} bodu`;
+  }
+
+  function guessSummary() {
+    const differences = [...guesses.values()].map(({ guess, actual }) => actual - guess);
+    const mean = values => Math.round(values.reduce((sum, value) => sum + value, 0) / values.length * 10) / 10;
+    const average = mean(differences);
+    const spread = mean(differences.map(Math.abs));
+    const lead = differences.length === 1 ? "Odhaduješ" : "V průměru odhaduješ";
+    if (spread < 1) {
+      return differences.length === 1 ? "Tvůj odhad sedí přesně." : "Tvoje odhady zatím sedí. V průměru se od skutečnosti liší méně než o bod.";
+    }
+    if (differences.some(value => value > 0) && differences.some(value => value < 0)) {
+      return `Jednou tipuješ výš, jindy níž. Od skutečnosti se tvůj odhad liší v průměru o ${amount(spread)}.`;
+    }
+    if (average > 0) return `${lead} o ${amount(average)} níž, než jak večer vnímal protějšek. Možná se líbíš víc, než si myslíš.`;
+    return `${lead} o ${amount(average)} výš, než jak večer vnímal protějšek.`;
+  }
+
   function syncJournal() {
     const grid = document.getElementById("journal-insights");
     if (!grid) return;
@@ -346,6 +464,14 @@
     document.getElementById("journal-start").hidden = !empty;
     document.getElementById("saved-section").hidden = empty;
     document.getElementById("no-moments").hidden = saved.size > 0;
+    document.getElementById("guess-section").hidden = guesses.size === 0;
+    if (guesses.size) {
+      document.getElementById("guess-summary").textContent = guessSummary();
+      document.getElementById("guess-list").innerHTML = people.filter(person => guesses.has(person.id)).map(person => {
+        const { guess, actual } = guesses.get(person.id);
+        return `<li><strong>${person.name}</strong><span>tvůj odhad ${guess} · ${person.name} ${actual} z 10</span></li>`;
+      }).join("");
+    }
 
     for (const card of grid.children) {
       const id = card.dataset.insight;
@@ -383,6 +509,8 @@
         <a class="primary" href="#kavarna">Vybrat si rande <span aria-hidden="true">→</span></a></div>
       <section aria-labelledby="insights-title"><h2 class="section-title" id="insights-title">Poznatky</h2>
         <div class="journal" id="journal-insights">${cards}</div></section>
+      <section aria-labelledby="guesses-title" id="guess-section"><h2 class="section-title" id="guesses-title">Tvoje odhady</h2>
+        <p id="guess-summary"></p><ul class="guesses" id="guess-list"></ul></section>
       <section aria-labelledby="moments-title" id="saved-section"><h2 class="section-title" id="moments-title">Uložené chvíle</h2>
         <div class="journal" id="saved-moments"></div>
         <p class="hint" id="no-moments">Zatím tu žádná není. Uložit si ji můžeš na konci rande v Druhé straně.</p></section>`, "Deník poznatků", focus);
@@ -409,6 +537,7 @@
     if (event.key === null) {
       saved.clear();
       found.clear();
+      guesses.clear();
     } else if (event.key.startsWith(notePrefix)) {
       const key = event.key.slice(notePrefix.length);
       if (!catalog.some(item => item.key === key)) return;
@@ -419,6 +548,12 @@
       if (!Object.hasOwn(insights, id)) return;
       if (event.newValue === "1") found.add(id);
       else found.delete(id);
+    } else if (event.key.startsWith(guessPrefix)) {
+      const person = people.find(p => p.id === event.key.slice(guessPrefix.length));
+      if (!person) return;
+      const record = readGuess(event.newValue);
+      if (record) guesses.set(person.id, record);
+      else guesses.delete(person.id);
     } else {
       return;
     }

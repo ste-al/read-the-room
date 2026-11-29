@@ -60,6 +60,26 @@ test("Jana's new topic unlocks the topic-switch card in both tones", () => {
   }
 });
 
+test("when the tones move a meter in opposite directions, the explanation follows the tone", () => {
+  for (const person of people) {
+    for (const [index, scene] of person.scenes.entries()) {
+      for (const intent of Object.keys(scene.answers)) {
+        const warm = exchange(person, index, { intent, tone: "warm" });
+        const playful = exchange(person, index, { intent, tone: "playful" });
+        const opposite = meters.some(({ id }) => {
+          const a = warm.effects[id] || 0;
+          const b = playful.effects[id] || 0;
+          return (a < 0 && b >= 0) || (b < 0 && a >= 0);
+        });
+        if (opposite) {
+          assert.notEqual(warm.note, playful.note, `${person.id} ${index} ${intent}: note`);
+          assert.notEqual(warm.saw, playful.saw, `${person.id} ${index} ${intent}: saw`);
+        }
+      }
+    }
+  }
+});
+
 test("each person weighs the five meters differently", () => {
   const profiles = people.map(person => {
     assert.deepEqual(Object.keys(person.weights).sort(), meterIds);

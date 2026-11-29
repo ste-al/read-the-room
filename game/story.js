@@ -126,7 +126,7 @@ const cafeStory = (() => {
 
   const people = [
     {
-      id: "klara", name: "Klára", withName: "Klárou", gender: "f", age: 31, job: "učitelka",
+      id: "klara", name: "Klára", withName: "Klárou", toName: "Kláře", gender: "f", age: 31, job: "učitelka",
       message: "Já budu ta s kruhy pod očima. A s opravdovou radostí, že tě vidím.",
       weights: { comfort: 3, fun: 2, understanding: 2, spark: 1, trust: 1 },
       values: "Po dlouhém dni Kláře nejvíc záleží na pohodlí a na tom, jestli se může zasmát.",
@@ -167,7 +167,11 @@ const cafeStory = (() => {
               saw: "Že tě zajímá i její život mimo školu. Jen ještě nedomyslela tu předchozí myšlenku.",
               insight: "navazuj",
               warm: reaction("Pěstuju na balkoně rajčata. Mám letos celé dvě. Rajčata, ne rostliny.", "Rajčata mi udělala radost. Jen mi po tom dni trvá najít začátek věty.", { understanding: 6, comfort: -3 }),
-              playful: reaction("Kabinet bez porad. Na dveřích by byl zákaz prezenčních listin.", "Vymýšlet bláznivé názvy je přesně ten druh domácího úkolu, který dnes ještě zvládnu.", { fun: 8, spark: 3 })
+              playful: {
+                ...reaction("Kabinet bez porad. Na dveřích by byl zákaz prezenčních listin.", "Vymýšlet bláznivé názvy je přesně ten druh domácího úkolu, který dnes ještě zvládnu.", { fun: 8, spark: 3 }),
+                saw: "Že ji zveš k vymýšlení názvu pro kavárnu, ne k dalšímu vyprávění.",
+                note: "Hravá otázka Kláru po náročném dni rozesmála. Na vtipný název jí energie ještě zbyla."
+              }
             }
           }
         },
@@ -197,7 +201,7 @@ const cafeStory = (() => {
       ]
     },
     {
-      id: "marek", name: "Marek", withName: "Markem", gender: "m", age: 34, job: "knihař",
+      id: "marek", name: "Marek", withName: "Markem", toName: "Markovi", gender: "m", age: 34, job: "knihař",
       message: "Zabral jsem stůl u okna. Tam je slyšet i člověka naproti.",
       weights: { understanding: 3, comfort: 2, trust: 2, fun: 1, spark: 1 },
       values: "Marek si nejvíc cení porozumění a klidu, ve kterém může domyslet větu.",
@@ -272,7 +276,7 @@ const cafeStory = (() => {
       ]
     },
     {
-      id: "jana", name: "Jana", withName: "Janou", gender: "f", age: 52, job: "vedoucí dílny",
+      id: "jana", name: "Jana", withName: "Janou", toName: "Janě", gender: "f", age: 52, job: "vedoucí dílny",
       message: "Mám novinu. Snažím se ji nenapsat předem, ale jde to těžko.",
       weights: { fun: 3, spark: 2, understanding: 2, comfort: 1, trust: 1 },
       values: "Jana dnes slaví. Nejvíc ji těší zábava a jiskra, a když ji někdo nechá vyprávět.",
@@ -313,7 +317,10 @@ const cafeStory = (() => {
               saw: "Že tě zajímá i její život mimo dílnu.",
               insight: "navazuj",
               warm: reaction("Tancuju swing. A po dnešku asi protancuju i cestu domů.", "O tom se mě v práci nikdo neptá. S chutí vytáhnu i své druhé já.", { understanding: 8, spark: 6 }),
-              playful: reaction("U Rezavého valčíku. Večer tančírna, přes den naolejujeme židle.", "Takhle se moje dílna a tanec ještě nikdy nepotkaly. To jméno fakt někam napíšu.", { fun: 10, spark: 4 })
+              playful: {
+                ...reaction("U Rezavého valčíku. Večer tančírna, přes den naolejujeme židle.", "Takhle se moje dílna a tanec ještě nikdy nepotkaly. To jméno fakt někam napíšu.", { fun: 10, spark: 4 }),
+                saw: "Že ji zveš vymyslet název kavárny."
+              }
             }
           }
         },
@@ -353,7 +360,13 @@ const cafeStory = (() => {
     if (raw && Array.isArray(raw.moves) && raw.moves.length <= moments.length &&
         typeof raw.showReply === "boolean" && (!raw.showReply || raw.moves.length > 0) &&
         Array.from(raw.moves).every((move, index) => validMove(index, move))) {
-      return { moves: raw.moves.map(({ intent, tone }) => ({ intent, tone })), showReply: raw.showReply };
+      const run = { moves: raw.moves.map(({ intent, tone }) => ({ intent, tone })), showReply: raw.showReply };
+      // A guess belongs only to a finished date: a whole number from 1 to 10, or null when skipped.
+      if (run.moves.length === moments.length && !run.showReply &&
+          (raw.guess === null || (Number.isInteger(raw.guess) && raw.guess >= 1 && raw.guess <= 10))) {
+        run.guess = raw.guess;
+      }
+      return run;
     }
     return { moves: [], showReply: false };
   }
@@ -379,7 +392,19 @@ const cafeStory = (() => {
     return totals;
   }
 
-  return { tones, meters, baseline, insights, moments, people, restoreRun, exchange, opening, standing };
+  // How the person would rate the evening out of 10. The meters count by what matters to them.
+  function rating(person, moves) {
+    const values = standing(person, moves);
+    let sum = 0;
+    let weight = 0;
+    for (const meter of meters) {
+      sum += values[meter.id] * person.weights[meter.id];
+      weight += person.weights[meter.id];
+    }
+    return Math.max(1, Math.min(10, Math.round(5 + (sum / weight - baseline) / 3)));
+  }
+
+  return { tones, meters, baseline, insights, moments, people, restoreRun, exchange, opening, standing, rating };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = cafeStory;
