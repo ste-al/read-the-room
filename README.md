@@ -8,7 +8,7 @@ Otevři [kavárnu na GitHub Pages](https://ste-al.github.io/read-the-room/) nebo
 
 Vyber si Kláru, Marka nebo Janu. Ve třech chvílích u stolu volíš záměr a tón, vidíš svou repliku a pak slyšíš odpověď. Cestou domů si nejdřív tipneš, jak se protějšku večer líbil, na stupnici od 1 do 10 (odhad můžeš i přeskočit). Pak otevřeš **Druhou stranu**: vedle svého odhadu uvidíš, jak večer hodnotí protějšek, a u každé chvíle, čeho si všiml, co si myslel a proč. Ukáže se i to, jak se pohnulo pět ukazatelů (pohodlí, jiskra, zábava, porozumění a důvěra) a jaký obecný poznatek z toho plyne, včetně zdroje. Přes **Co kdyby…** porovnáš jinou repliku.
 
-Poznatky se sbírají v **deníku**, celkem jich je osm. Uložit si tam můžeš i konkrétní chvíli z rande. Deník si pamatuje i tvůj poslední odhad u každého protějšku a ukáže, jestli spíš tipuješ níž, nebo výš, než jak večer vnímal protějšek. Rozehrané rande přežije obnovení stejné karty. Deník si prohlížeč pamatuje i po jejím zavření, pokud povoluje místní úložiště.
+Poznatky se sbírají v **deníku**, celkem jich je devět. Uložit si tam můžeš i konkrétní chvíli z rande. Deník si pamatuje i tvůj poslední odhad u každého protějšku a ukáže, jestli spíš tipuješ níž, nebo výš, než jak večer vnímal protějšek. Poznatek o podcenění najdeš jen tehdy, když si tipneš. Rozehrané rande přežije obnovení stejné karty. Deník si prohlížeč pamatuje i po jejím zavření, pokud povoluje místní úložiště.
 
 Kavárna je první hratelná část. Týdenní plán, generátor postav a Situace dne jsou součástí dalšího návrhu.
 
