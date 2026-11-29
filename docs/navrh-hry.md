@@ -377,13 +377,15 @@ O výsledku každé scény rozhoduje deterministické simulační jádro. Jazyko
 | [Doptávání (Huang a kol., 2017)](https://doi.org/10.1037/pspi0000097) | při rychlém seznamování účastníci častěji uvedli, že by se znovu setkali s člověkem, který se víc doptával | tah Zeptat se, karta „Doptávej se“ |
 | [Liking gap (Boothby a kol., 2018)](https://journals.sagepub.com/doi/abs/10.1177/0956797618783714) | po rozhovoru lidé podceňují, jak moc se líbili | tvůj odhad vedle Druhé strany |
 | [Vzájemný zájem (Eastwick a kol., 2007)](https://doi.org/10.1111/j.1467-9280.2007.01897.x) | při rychlém seznamování lidé častěji opětovali zájem, který patřil právě jim; kdo stál o každého, budil zájem méně | tah Navrhnout další setkání, karta „Zájem se vrací“ |
+| [Spotlight efekt (Gilovich a kol., 2000)](https://doi.org/10.1037/0022-3514.78.2.211) | studenti v trapném tričku čekali, že si ho všimne asi polovina lidí v místnosti; říct, kdo je na tričku, dokázala zhruba čtvrtina | Situace dne, karta „Na trapas nesvítí reflektor“ |
+| [Lež a důvěra (Schweitzer a kol., 2006)](https://doi.org/10.1016/j.obhdp.2006.05.005) | v ekonomické hře se důvěra po nespolehlivém chování obnovila, po lži se nevrátila úplně ani po omluvě a slibu | Situace dne, karta „Malá lež váží víc než chyba“ |
 | [Výzvy ke kontaktu (Gottman)](https://www.gottman.com/blog/an-introduction-to-emotional-bids-and-trust/) | novomanželé, kteří spolu po šesti letech zůstali, v laboratoři reagovali na výzvy partnera v 86 % případů, rozvedení ve 33 % | dlouhá hra, každodenní drobnosti |
 | [Podobnost a přitažlivost (Montoya a kol., 2008)](https://doi.org/10.1177/0265407508096700) | podobnost souvisí s přitažlivostí; v trvalých vztazích hlavně ta vnímaná | hodnoty a dlouhodobá shoda |
 | [Podobnost pohlaví (Hyde, 2005)](https://pubmed.ncbi.nlm.nih.gov/16173891/) | přehled 46 metaanalýz: většina psychologických rozdílů mezi pohlavími je nulová nebo malá | žádná pravidla podle pohlaví, jen podle osobnosti |
 | [Jazyky lásky (Impett a kol., 2024)](https://journals.sagepub.com/doi/10.1177/09637214231217663) | hlavní tvrzení teorie výzkum nepotvrzuje | karta Mýty proti vědě |
 | Pět velkých rysů osobnosti | ustálený model osobnosti | temperament postav |
 | Styly vazby u dospělých | jistý, úzkostný a vyhýbavý vzorec v blízkých vztazích | psaní zpráv, blízkost a odstup |
-| Pravidlo vrcholu a konce, spotlight efekt, pratfall efekt | klasické poznatky o paměti a dojmu | váha konce rande, karty po trapasech |
+| Pravidlo vrcholu a konce, pratfall efekt | klasické poznatky o paměti a dojmu | váha konce rande, karty po trapasech |
 
 Řádky bez odkazu jsou učebnicové modely; konkrétní studie k nim doplní odborná rada.
 

@@ -4,13 +4,15 @@ Vtipný simulátor seznamování, ve kterém zažiješ rande a potom se dozvíš
 
 ## Jak si zahrát
 
-Otevři [kavárnu na GitHub Pages](https://ste-al.github.io/read-the-room/) nebo [index.html](index.html) ve staženém repozitáři. Hratelná kavárna funguje offline a bez instalace.
+Otevři [hru na GitHub Pages](https://ste-al.github.io/read-the-room/) nebo [index.html](index.html) ve staženém repozitáři. Funguje offline a bez instalace.
 
 Vyber si Kláru, Marka nebo Janu. Ve třech chvílích u stolu volíš záměr a tón, vidíš svou repliku a pak slyšíš odpověď. Cestou domů si nejdřív tipneš, jak se protějšku večer líbil, na stupnici od 1 do 10 (odhad můžeš i přeskočit). Pak otevřeš **Druhou stranu**: vedle svého odhadu uvidíš, jak večer hodnotí protějšek, a u každé chvíle, čeho si všiml, co si myslel a proč. Ukáže se i to, jak se pohnulo pět ukazatelů (pohodlí, jiskra, zábava, porozumění a důvěra) a jaký obecný poznatek z toho plyne, včetně zdroje. Přes **Co kdyby…** porovnáš jinou repliku.
 
-Poznatky se sbírají v **deníku**, celkem jich je devět. Uložit si tam můžeš i konkrétní chvíli z rande. Deník si pamatuje i tvůj poslední odhad u každého protějšku a ukáže, jestli spíš tipuješ níž, nebo výš, než jak večer vnímal protějšek. Poznatek o podcenění najdeš jen tehdy, když si tipneš. Rozehrané rande přežije obnovení stejné karty. Deník si prohlížeč pamatuje i po jejím zavření, pokud povoluje místní úložiště.
+**Situace dne** je každý den jedna krátká scéna, stejná pro všechny: hlasovka odeslaná do špatného chatu, kamarádka u vedlejšího stolu nebo bývalý v IKEA. Uděláš tři tahy a uvidíš, jak dopadly. Výsledek můžeš sdílet jako tři barevné čtverce, takže kamarádům neprozradíš svoje tahy. Pak si otevřeš Druhou stranu a projdeš všechny tahy očima druhého. Zatím se střídá pět situací, každá nová začíná o půlnoci.
 
-Kavárna je první hratelná část. Týdenní plán, generátor postav a Situace dne jsou součástí dalšího návrhu.
+Poznatky se sbírají v **deníku**, celkem jich je jedenáct. Uložit si tam můžeš i konkrétní chvíli z rande. Deník si pamatuje i tvůj poslední odhad u každého protějšku a ukáže, jestli spíš tipuješ níž, nebo výš, než jak večer vnímal protějšek. Poznatek o podcenění najdeš jen tehdy, když si tipneš. Rozehrané rande přežije obnovení stejné karty. Deník si prohlížeč pamatuje i po jejím zavření, pokud povoluje místní úložiště.
+
+Zatím jsou hratelné kavárna a Situace dne. Týdenní plán a generátor postav jsou součástí dalšího návrhu.
 
 <table>
   <tr>

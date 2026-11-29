@@ -56,12 +56,26 @@ const cafeStory = (() => {
       tip: "Řekni konkrétně, co se ti na společném večeru líbilo. A pak nech druhému čas na odpověď.",
       source: { label: "Eastwick a kol., 2007", url: "https://doi.org/10.1111/j.1467-9280.2007.01897.x" }
     },
+    lez: {
+      category: "Vztahy",
+      title: "Malá lež váží víc než chyba",
+      text: "V ekonomické hře o důvěru se důvěra po nespolehlivém chování dala postupně obnovit. Když se k němu přidala lež, nevrátila se úplně ani po omluvě a slibu.",
+      tip: "Když tě něco zaskočí, řekni pravdu, i když je trapná. Trapas se zapomene dřív než lež.",
+      source: { label: "Schweitzer a kol., 2006", url: "https://doi.org/10.1016/j.obhdp.2006.05.005" }
+    },
     "liking-gap": {
       category: "Ty",
       title: "Líbíš se víc, než si myslíš",
       text: "Po rozhovoru s novým člověkem lidé soustavně podceňují, jak moc se druhému líbili a jak moc si jejich společnost užil. Výzkumníci tomu říkají liking gap.",
       tip: "Nejistota po rande ještě neznamená, že to bylo špatné. Když chceš další setkání, řekni to.",
       source: { label: "Boothby a kol., 2018", url: "https://doi.org/10.1177/0956797618783714" }
+    },
+    reflektor: {
+      category: "Ty",
+      title: "Na trapas nesvítí reflektor",
+      text: "Studenti v trapném tričku čekali, že si ho všimne asi polovina lidí v místnosti. Říct, kdo je na tričku, ale dokázala zhruba čtvrtina. Vlastní trapasy vidíme zvětšené.",
+      tip: "Po trapasu se zasměj a jdi dál. Dlouhým omlouváním na něj jen upozorníš.",
+      source: { label: "Gilovich a kol., 2000", url: "https://doi.org/10.1037/0022-3514.78.2.211" }
     },
     "vrchol-konec": {
       category: "Paměť",
@@ -73,8 +87,8 @@ const cafeStory = (() => {
     ne: {
       category: "Hranice",
       title: "„Ne“ je celá odpověď",
-      text: "Když někdo řekne, že další rande nechce, platí to. Druhá strana ukáže důvody, ale na odpovědi nic nemění.",
-      tip: "Poděkuj za upřímnost a dál nenaléhej.",
+      text: "Když někdo řekne „ne“, třeba že další rande nechce, platí to. Druhá strana ukáže důvody, ale na odpovědi nic nemění.",
+      tip: "Když „ne“ slyšíš, poděkuj za upřímnost a dál nenaléhej. Když ho říkáš ty, stačí ho říct klidně, bez dlouhého omlouvání.",
       source: { label: "Pravidlo hry Klapne to?", url: "https://github.com/ste-al/read-the-room/blob/main/docs/navrh-hry.md#souhlas-a-hranice" }
     }
   };
@@ -395,26 +409,35 @@ const cafeStory = (() => {
     return scene.partings ? scene.partings[moves[index - 1].intent] : scene.opening;
   }
 
-  // Where the five meters ended after the moves that were actually played.
-  function standing(person, moves) {
+  // Where the five meters end after a list of effects, each kept on the 0 to 100 scale.
+  function tally(effectsList) {
     const totals = Object.fromEntries(meters.map(meter => [meter.id, baseline]));
-    moves.forEach((move, index) => {
-      for (const [id, delta] of Object.entries(exchange(person, index, move).effects)) totals[id] += delta;
-    });
+    for (const effects of effectsList) {
+      for (const [id, delta] of Object.entries(effects)) totals[id] += delta;
+    }
     for (const id of Object.keys(totals)) totals[id] = Math.max(0, Math.min(100, totals[id]));
     return totals;
   }
 
-  // How the person would rate the evening out of 10. The meters count by what matters to them.
-  function rating(person, moves) {
-    const values = standing(person, moves);
+  // Where the five meters ended after the moves that were actually played.
+  function standing(person, moves) {
+    return tally(moves.map((move, index) => exchange(person, index, move).effects));
+  }
+
+  // A rating out of 10. The meters count by what matters to the person.
+  function rate(weights, values) {
     let sum = 0;
     let weight = 0;
     for (const meter of meters) {
-      sum += values[meter.id] * person.weights[meter.id];
-      weight += person.weights[meter.id];
+      sum += values[meter.id] * weights[meter.id];
+      weight += weights[meter.id];
     }
     return Math.max(1, Math.min(10, Math.round(5 + (sum / weight - baseline) / 3)));
+  }
+
+  // How the person would rate the evening out of 10.
+  function rating(person, moves) {
+    return rate(person.weights, standing(person, moves));
   }
 
   // The guess next to the person's own rating, and the insight the comparison leads to. Only a guess
@@ -429,7 +452,7 @@ const cafeStory = (() => {
     return { actual, guess, difference, declined, insight };
   }
 
-  return { tones, meters, baseline, insights, moments, people, restoreRun, validGuess, exchange, opening, standing, rating, verdict };
+  return { tones, meters, baseline, insights, moments, people, restoreRun, validGuess, exchange, opening, tally, standing, rate, rating, verdict };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = cafeStory;
