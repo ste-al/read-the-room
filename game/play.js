@@ -1,0 +1,311 @@
+(() => {
+  "use strict";
+  const { tones, moments, people, exchange, opening, restoreRun } = cafeStory;
+  const main = document.querySelector("main");
+  const prefix = "klapne-to.cafe.v1.";
+  const notePrefix = prefix + "note.";
+  const runs = new Map();
+  const saved = new Set();
+  let noteStorage;
+  let canKeepNotes = true;
+
+  // A separate key for each note lets two tabs add different moments independently.
+  const catalog = [];
+  for (const person of people) {
+    for (const [index, moment] of moments.entries()) {
+      for (const intent of Object.keys(moment.intents)) {
+        for (const tone of Object.keys(tones)) {
+          catalog.push({ key: [person.id, index, intent, tone].join("."), person, index, intent, tone });
+        }
+      }
+    }
+  }
+
+  function loadNotes() {
+    try {
+      noteStorage = window.localStorage;
+      for (const item of catalog) {
+        if (noteStorage.getItem(notePrefix + item.key) === "1") saved.add(item.key);
+      }
+    } catch {
+      canKeepNotes = false;
+    }
+  }
+
+  function getRun(person) {
+    if (!runs.has(person.id)) {
+      let data;
+      try {
+        data = JSON.parse(sessionStorage.getItem(prefix + person.id));
+      } catch {
+        // A blocked store or an old, incomplete save starts a fresh conversation.
+      }
+      runs.set(person.id, restoreRun(data));
+    }
+    return runs.get(person.id);
+  }
+
+  function storeRun(person, run) {
+    runs.set(person.id, run);
+    try {
+      sessionStorage.setItem(prefix + person.id, JSON.stringify(run));
+    } catch {
+      // This tab can still play through to the end using the in-memory run.
+    }
+  }
+
+  function saveNote(key) {
+    saved.add(key);
+    try {
+      noteStorage.setItem(notePrefix + key, "1");
+    } catch {
+      canKeepNotes = false;
+    }
+    updateCount();
+  }
+
+  function updateCount() {
+    document.getElementById("count").textContent = saved.size;
+  }
+
+  function showPage(html, title, focus = true) {
+    main.innerHTML = html;
+    document.title = title + " · Klapne to?";
+    if (focus) {
+      const heading = main.querySelector("h1");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function avatar(person) {
+    return `<span class="avatar ${person.id}" aria-hidden="true">${person.name[0]}</span>`;
+  }
+
+  function personLabel(person) {
+    return `<div class="speaker">${avatar(person)}<div><strong>${person.name}, ${person.age}</strong>
+      <span>${person.job}</span></div></div>`;
+  }
+
+  function home(focus) {
+    const cards = people.map(person => {
+      const run = getRun(person);
+      let action = "Přisednout si";
+      if (run.moves.length) action = "Pokračovat v rande";
+      if (run.moves.length === moments.length && !run.showReply) action = "Otevřít Druhou stranu";
+      return `<a class="person-card" href="#rande/${person.id}">
+        ${personLabel(person)}
+        <p>„${person.message}“</p>
+        <span class="card-action">${action}<span aria-hidden="true">→</span></span>
+      </a>`;
+    }).join("");
+    showPage(`<section class="hero">
+      <div class="hero-copy"><p class="eyebrow">Kavárna Lahůdka</p>
+        <h1>S kým si dáš kafe?</h1>
+        <p>Vyber si společnost ke stolu. Po třech replikách zjistíš, jak váš rozhovor prožíval ten druhý.</p>
+      </div>
+      <img src="game/lahudka.svg" width="528" height="300" alt="U okna v podvečerní kavárně čekají dva šálky.">
+    </section>
+    <section aria-label="S kým se můžeš setkat" class="people">${cards}</section>`, "Kavárna Lahůdka", focus);
+  }
+
+  function dateHeader(index) {
+    const progress = moments.map((_, i) => `<i class="${i <= index ? "filled" : ""}"></i>`).join("");
+    return `<header class="page-title">
+      <p class="eyebrow">Kavárna Lahůdka · moment ${index + 1} ze ${moments.length}</p>
+      <h1>${moments[index].title}</h1>
+      <div class="progress" aria-hidden="true">${progress}</div>
+    </header>`;
+  }
+
+  function radios(name, entries) {
+    return entries.map(([value, label], i) =>
+      `<label class="option"><input type="radio" name="${name}" value="${value}" ${i === 0 ? "checked" : ""}>
+        <span>${label}</span></label>`
+    ).join("");
+  }
+
+  function choose(person, run, focus) {
+    const index = run.moves.length;
+    const moment = moments[index];
+    const intentLabels = Object.entries(moment.intents).map(([id, intent]) => [id, intent.label]);
+    showPage(`${dateHeader(index)}<div class="play-grid">
+      <section class="voice" aria-label="U stolu">${personLabel(person)}
+        <blockquote>„${opening(person, index, run.moves)}“</blockquote>
+        <div class="cue"><h2>Čeho si můžeš všimnout</h2><p>${person.scenes[index].signal}</p></div>
+      </section>
+      <form class="panel controls">
+        <fieldset><legend>Co chceš udělat?</legend>
+          <div class="options">${radios("intent", intentLabels)}</div></fieldset>
+        <fieldset><legend>Jak to řekneš?</legend>
+          <div class="options tones">${radios("tone", Object.entries(tones))}</div></fieldset>
+        <div class="line-preview"><span class="label">Tvoje replika</span><p id="line" aria-live="polite"></p></div>
+        <button class="primary" type="submit">Říct <span aria-hidden="true">→</span></button>
+      </form></div>`, moment.title, focus);
+    const form = main.querySelector("form");
+    function choice() {
+      return { intent: form.elements.intent.value, tone: form.elements.tone.value };
+    }
+    function preview() {
+      document.getElementById("line").textContent = "„" + exchange(person, index, choice()).line + "“";
+    }
+    preview();
+    form.addEventListener("change", preview);
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (run.showReply || run.moves.length !== index) return;
+      run.moves.push(choice());
+      run.showReply = true;
+      storeRun(person, run);
+      showDate(person);
+    });
+  }
+
+  function reply(person, run, focus) {
+    const index = run.moves.length - 1;
+    const result = exchange(person, index, run.moves[index]);
+    showPage(`${dateHeader(index)}<div class="conversation">
+      <div class="my-line"><span class="label">Tvoje replika</span><p>„${result.line}“</p></div>
+      <section class="voice">${personLabel(person)}<blockquote>„${result.reply}“</blockquote></section>
+      <button class="primary" id="next" type="button">${index === moments.length - 1 ? "Otevřít Druhou stranu" : "Pokračovat"} <span aria-hidden="true">→</span></button>
+    </div>`, "Odpověď u stolu", focus);
+    document.getElementById("next").addEventListener("click", () => {
+      run.showReply = false;
+      storeRun(person, run);
+      showDate(person);
+    });
+  }
+
+  function comparison(person, index, move) {
+    const alternatives = catalog.filter(item => item.person === person && item.index === index &&
+      (item.intent !== move.intent || item.tone !== move.tone));
+    const options = alternatives.map(item =>
+      `<option value="${item.key}">${moments[index].intents[item.intent].label} · ${tones[item.tone]}</option>`
+    ).join("");
+    return `<details class="compare"><summary>Co kdyby…</summary>
+      <label>Jiná replika <select><option value="">Vyber jinou možnost</option>${options}</select></label>
+      <div class="alternative" aria-live="polite"></div></details>`;
+  }
+
+  function rememberLabel() {
+    return canKeepNotes ? "Uloženo v deníku" : "Uloženo pro tuto návštěvu";
+  }
+
+  function recap(person, run, focus) {
+    const cards = run.moves.map((move, index) => {
+      const result = exchange(person, index, move);
+      const key = [person.id, index, move.intent, move.tone].join(".");
+      const stored = saved.has(key);
+      return `<article class="memory">
+        <h2>${moments[index].title}</h2>
+        <p class="spoken"><strong>Ty</strong> „${result.line}“</p>
+        <p class="spoken"><strong>${person.name}</strong> „${result.reply}“</p>
+        <div class="thought"><span class="label">V duchu</span><blockquote>„${result.thought}“</blockquote></div>
+        <p class="note">${result.note}</p>
+        <div class="recap-actions"><button class="save" data-note="${key}" ${stored ? "disabled" : ""}>
+          ${stored ? rememberLabel() : "Uložit do deníku"}</button></div>
+        ${comparison(person, index, move)}
+      </article>`;
+    }).join("");
+    showPage(`<header class="page-title reveal"><p class="eyebrow">Cestou domů · ${person.name}</p>
+      <h1>Druhá strana</h1><p>Vrať se ke třem chvílím u stolu očima svého protějšku.</p></header>
+      <div class="memories">${cards}</div>
+      <div class="end-actions"><a class="primary" href="#kavarna">Vybrat jiné rande</a>
+        <button type="button" class="secondary" id="replay">Zahrát stejné rande znovu</button></div>`, "Druhá strana", focus);
+    for (const button of main.querySelectorAll("[data-note]")) {
+      button.addEventListener("click", () => {
+        saveNote(button.dataset.note);
+        button.textContent = rememberLabel();
+        button.disabled = true;
+        document.getElementById("notice").textContent = button.closest("article").querySelector("h2").textContent + " · " + rememberLabel();
+      });
+    }
+    for (const details of main.querySelectorAll(".compare")) {
+      const select = details.querySelector("select");
+      select.addEventListener("change", () => {
+        const item = catalog.find(entry => entry.key === select.value);
+        const output = details.querySelector(".alternative");
+        if (!item) {
+          output.replaceChildren();
+          return;
+        }
+        const result = exchange(item.person, item.index, item);
+        output.innerHTML = `<p><strong>Ty</strong> „${result.line}“</p>
+          <p><strong>${person.name}</strong> „${result.reply}“</p><p><strong>V duchu</strong> „${result.thought}“</p>`;
+      });
+    }
+    document.getElementById("replay").addEventListener("click", () => {
+      storeRun(person, restoreRun(null));
+      showDate(person);
+    });
+  }
+
+  function showDate(person, focus = true) {
+    const run = getRun(person);
+    if (run.showReply) reply(person, run, focus);
+    else if (run.moves.length === moments.length) recap(person, run, focus);
+    else choose(person, run, focus);
+  }
+
+  function journal(focus) {
+    const entries = catalog.filter(item => saved.has(item.key));
+    const cards = entries.map(item => {
+      const result = exchange(item.person, item.index, item);
+      return `<article class="journal-card">
+        <p class="eyebrow">${item.person.name} · ${moments[item.index].title}</p>
+        <h2>${moments[item.index].intents[item.intent].label} · ${tones[item.tone]}</h2>
+        <p>${result.note}</p>
+        <details><summary>Připomenout rozhovor</summary>
+          <p><strong>Ty</strong> „${result.line}“</p><p><strong>${item.person.name}</strong> „${result.reply}“</p>
+          <p><strong>V duchu</strong> „${result.thought}“</p></details>
+      </article>`;
+    }).join("");
+    const contents = cards || `<div class="empty"><h2>První stránka je zatím volná.</h2>
+      <p>Po rande si na Druhé straně vyber chvíli, kterou si chceš zapamatovat.</p>
+      <a class="primary" href="#kavarna">Vybrat si rande <span aria-hidden="true">→</span></a></div>`;
+    showPage(`<header class="page-title"><h1>Deník poznatků</h1></header>
+      ${!canKeepNotes ? '<p class="storage-note">Prohlížeč nepovolil trvalé uložení. Deník zůstane dostupný do zavření nebo obnovení stránky.</p>' : ""}
+      <div class="journal">${contents}</div>`, "Deník poznatků", focus);
+  }
+
+  function route(focus = true) {
+    const hash = location.hash;
+    const person = people.find(p => hash === "#rande/" + p.id);
+    for (const link of document.querySelectorAll("nav a")) link.removeAttribute("aria-current");
+    if (hash === "#denik") {
+      document.getElementById("journal-link").setAttribute("aria-current", "page");
+      journal(focus);
+    } else {
+      document.getElementById("cafe-link").setAttribute("aria-current", person ? "location" : "page");
+      if (person) showDate(person, focus);
+      else home(focus);
+    }
+  }
+
+  window.addEventListener("hashchange", () => route());
+  window.addEventListener("storage", event => {
+    if (event.storageArea !== noteStorage) return;
+    if (event.key !== null && !event.key.startsWith(notePrefix)) return;
+    if (event.key === null) saved.clear();
+    else {
+      const key = event.key.slice(notePrefix.length);
+      if (!catalog.some(item => item.key === key)) return;
+      if (event.newValue === "1") saved.add(key);
+      else saved.delete(key);
+    }
+    updateCount();
+    if (location.hash === "#denik") journal(false);
+    for (const button of main.querySelectorAll("[data-note]")) {
+      button.disabled = saved.has(button.dataset.note);
+      button.textContent = button.disabled ? rememberLabel() : "Uložit do deníku";
+    }
+  });
+  document.querySelector(".skip").addEventListener("click", event => {
+    event.preventDefault();
+    main.focus();
+  });
+  loadNotes();
+  updateCount();
+  route(false);
+})();

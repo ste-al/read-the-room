@@ -162,7 +162,7 @@ Každý záměr jde říct vřele, vtipně, upřímně, odvážně nebo opatrně
 ### Souhlas a hranice
 
 - **Každé přiblížení je otázka.** Protějšek odpovídá slovy i signály. Zeptat se nahlas („Můžu tě políbit?“) je plný tah a často ten nejpřitažlivější.
-- **„Ne“ není herní překážka.** Kdo ho přejde, tomu scéna skončí, protějšek odejde a pověst to nese dál. Tady hra nevtipkuje. Přesto nutno zohlednit i situace, kdy protějšek říká protiklad toho, co si doopravdy přeje.
+- **„Ne“ není herní překážka.** Kdo ho přejde, tomu scéna skončí, protějšek odejde a pověst to nese dál. Tady hra nevtipkuje. Při nejasných signálech se můžeš zeptat. Vyslovené „ne“ platí i po odhalení myšlenek v Druhé straně.
 - **Sex je mimo obraz.** Realistické jsou rozhovory okolo: ochrana, testy, očekávání, ráno potom.
 - **Hranice má i hráč.** Protějšek je může zkoušet a hra odmění, když si je ohlídáš. Zvážit, zda povolit v nižších obtížnostech funkci Zpět – vrácení posledního kroku.
 
