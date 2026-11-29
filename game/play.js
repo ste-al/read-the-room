@@ -2,8 +2,7 @@
   "use strict";
   const { tones, meters, baseline, insights, moments, people, exchange, opening, restoreRun, standing } = cafeStory;
   const { prefix, catalog } = cafeJournal;
-  const { landings } = dailyStory;
-  const dailyPrefix = "klapne-to.daily.v1.";
+  const { landings, savePrefix: dailyPrefix } = dailyStory;
   const main = document.querySelector("main");
   const runs = new Map();
   // Today's Situace dne and how far the player got. It is loaded again when the day changes.
@@ -15,6 +14,7 @@
     // A blocked store keeps the journal only for this visit.
   }
   const journal = cafeJournal.open(storage);
+  const dailySaves = dailyStory.openSaves(storage);
   const { saved, found, guesses } = journal;
 
   // The first place in the café where each insight turns up, for the journal's locked cards.
@@ -375,68 +375,43 @@
     return dailyStory.forDay(dailyStory.dayKey());
   }
 
-  // What is saved for a day, with the situation the save was started with. A day without a save
-  // gets its own situation again. Null when storage is blocked; the run in memory counts then.
-  function savedDaily(day) {
-    try {
-      return dailyStory.resolve(dailyStory.forNumber(day.number), JSON.parse(storage.getItem(dailyPrefix + day.key)));
-    } catch {
-      return null;
-    }
-  }
-
-  function memoryDaily(day) {
-    return daily && daily.day.key === day.key ? daily : null;
-  }
-
-  function startedDaily(day) {
-    const found = savedDaily(day) || memoryDaily(day);
-    return Boolean(found && found.run.moves.length);
-  }
-
   // Opens a day's situation as it is saved now and tidies away days that are long gone.
   function openDaily(day) {
-    daily = savedDaily(day) || memoryDaily(day) || { day, run: { moves: [], showReply: false } };
+    daily = dailySaves.read(day);
     try {
       const keys = [];
       for (let i = 0; i < storage.length; i++) {
         const name = storage.key(i);
         if (name && name.startsWith(dailyPrefix)) keys.push(name.slice(dailyPrefix.length));
       }
-      for (const key of dailyStory.older(keys, day.key)) storage.removeItem(dailyPrefix + key);
+      for (const key of dailyStory.older(keys, day.key)) {
+        storage.removeItem(dailyPrefix + key);
+        dailySaves.forget(key);
+      }
     } catch {
       // Without storage there is nothing to tidy up.
     }
     return daily;
   }
 
-  function storeDaily() {
-    try {
-      storage.setItem(dailyPrefix + daily.day.key, JSON.stringify({ situation: daily.day.situation.id, ...daily.run }));
-    } catch {
-      // The run in memory still lets this tab finish the situation.
-    }
-  }
-
-  // A move, or going on from a reply, belongs to the day and the state this page showed.
-  // If another tab has played on meanwhile, its saved state wins and is shown instead.
   function commitDaily(day, shown, option) {
-    const current = savedDaily(day) || memoryDaily(day) || { day, run: shown };
-    const { run, written } = dailyStory.step(current.day.situation, current.run, shown, option);
-    daily = { day: current.day, run };
-    if (written) storeDaily();
-    showDaily(current.day);
+    dailySaves.advance(day, shown, option);
+    route();
   }
 
   function finishedDaily(day, run) {
     return !run.showReply && run.moves.length === day.situation.moments.length;
   }
 
+  function dailyCaption(day) {
+    const current = dailyStory.forNumber(day.number).situation;
+    return `Situace dne č. ${day.number} · ${day.situation === current ? "stejná pro všechny" : "scéna z dřívější verze hry"}`;
+  }
+
   function teaserContent() {
-    const today = todayDaily();
-    const { day, run } = savedDaily(today) || memoryDaily(today) || { day: today, run: { moves: [], showReply: false } };
+    const { day, run } = dailySaves.read(todayDaily());
     const action = finishedDaily(day, run) ? "Dnešní výsledek" : run.moves.length ? "Dohrát situaci" : "Zahrát si";
-    return `<span class="eyebrow">Situace dne č. ${day.number} · stejná pro všechny</span>
+    return `<span class="eyebrow">${dailyCaption(day)}</span>
       <strong>${day.situation.title}</strong>
       <span class="card-action">${action}<span aria-hidden="true">→</span></span>`;
   }
@@ -458,18 +433,17 @@
     return `${date}. ${month}.`;
   }
 
-  // A line under the heading when the page is not today's situation.
+  // Explain a redirected link, a change of day or progress that only lives in this tab.
   function dailyNote(day) {
-    if (dailyRedirect) {
-      const note = dailyRedirect;
-      dailyRedirect = "";
-      return `<p class="daily-note">${note}</p>`;
-    }
     const today = todayDaily();
-    if (day.number >= today.number) return "";
-    // The date ends with a full stop, which also ends the sentence.
-    return `<p class="daily-note">Tohle je Situace dne č. ${day.number} z ${dateLabel(day.key)} Mezitím začala nová.
-      <a href="#situace">Zahrát dnešní situaci č. ${today.number}</a></p>`;
+    let note = dailyRedirect;
+    dailyRedirect = "";
+    if (!note && day.number < today.number) {
+      note = `Tohle je Situace dne č. ${day.number} z ${dateLabel(day.key)} Mezitím začala nová.
+        <a href="#situace">Zahrát dnešní situaci č. ${today.number}</a>`;
+    }
+    const storageNote = daily.temporary ? '<p class="storage-note">Poslední tahy jsou uložené jen v této kartě. Po obnovení nebo zavření stránky o ně můžeš přijít.</p>' : "";
+    return (note ? `<p class="daily-note">${note}</p>` : "") + storageNote;
   }
 
   function dailyHeader(day, index) {
@@ -571,7 +545,7 @@
     const rows = run.moves.map((option, index) => `<li><span class="square ${landed[index]}" aria-hidden="true"></span>
       <span>${situation.moments[index].options[option].label}</span><strong class="${landed[index]}">${words[index]}</strong></li>`).join("");
     const later = day.number < todayDaily().number ? "Dnešní situace už čeká." : "Zítra přijde nová situace.";
-    showPage(`<header class="page-title"><p class="eyebrow">Situace dne č. ${day.number} · stejná pro všechny</p>
+    showPage(`<header class="page-title"><p class="eyebrow">${dailyCaption(day)}</p>
         <h1>${situation.title}</h1></header>${dailyNote(day)}
       <div class="daily-result">
         <p class="panel setting">${situation.setting}</p>
@@ -603,7 +577,7 @@
     const { day, run } = openDaily(asked);
     if (!finishedDaily(day, run)) {
       // The Other Side opens only after the last move.
-      history.replaceState(null, "", `#situace/${day.number}`);
+      history.replaceState(null, "", location.hash.replace("/druha-strana", ""));
       showDaily(day, focus);
       return;
     }
@@ -664,21 +638,25 @@
 
   // #situace is today's situation. A number keeps a shared or unfinished earlier day: that one
   // opens if the player has started it, otherwise today's opens with a note.
-  function dailyRoute(match, focus) {
+  function dailyRoute(match, sharedId, focus) {
     const today = todayDaily();
-    let day = today;
-    let other = Boolean(match[2]);
-    if (match[1]) {
-      const number = Number(match[1]);
-      if (number === today.number || (number >= 1 && number < today.number && startedDaily(dailyStory.forNumber(number)))) {
-        day = dailyStory.forNumber(number);
-      } else {
-        other = false;
-        if (number > today.number) dailyRedirect = `Situace dne č. ${number} u tebe ještě nezačala. Dnes je na řadě č. ${today.number}.`;
-        else if (number >= 1) dailyRedirect = `Situace dne č. ${number} už skončila. Dnes je na řadě č. ${today.number}.`;
-      }
+    const number = match[1] ? Number(match[1]) : today.number;
+    const available = number === today.number || (number >= 1 && number < today.number &&
+      dailySaves.read(dailyStory.forNumber(number)).run.moves.length > 0);
+    const requested = available ? dailyStory.forNumber(number, sharedId) : today;
+    const { day } = dailySaves.read(requested);
+    const shared = available && sharedId === requested.situation.id;
+    const sameScene = day.situation === requested.situation;
+    if (number > today.number) {
+      dailyRedirect = `Situace dne č. ${number} u tebe ještě nezačala. Dnes je na řadě č. ${today.number}.`;
+    } else if (!available && number >= 1) {
+      dailyRedirect = `Situace dne č. ${number} už skončila. Dnes je na řadě č. ${today.number}.`;
+    } else if (shared && !sameScene) {
+      dailyRedirect = `Odkaz vede na scénu „${requested.situation.title}“. Tvoje situace pro tento den je „${day.situation.title}“.`;
     }
-    const path = `#situace/${day.number}${other ? "/druha-strana" : ""}`;
+    const other = available && Boolean(match[2]);
+    const query = shared && sameScene ? "?scena=" + encodeURIComponent(sharedId) : "";
+    const path = `#situace/${day.number}${other ? "/druha-strana" : ""}${query}`;
     if (location.hash !== path) history.replaceState(null, "", path);
     if (other) dailyRecap(day, focus);
     else showDaily(day, focus);
@@ -797,14 +775,15 @@
     const hash = location.hash;
     const person = people.find(p => hash === "#rande/" + p.id);
     const entry = hash.startsWith("#denik/") ? hash.slice("#denik/".length) : null;
-    const situation = /^#situace(?:\/(\d+))?(\/druha-strana)?$/.exec(hash);
+    const [dailyPath, query] = hash.split("?");
+    const situation = /^#situace(?:\/(\d+))?(\/druha-strana)?$/.exec(dailyPath);
     for (const link of document.querySelectorAll("nav a")) link.removeAttribute("aria-current");
     if (hash === "#denik" || entry !== null) {
       document.getElementById("journal-link").setAttribute("aria-current", "page");
       journalPage(focus, entry && Object.hasOwn(insights, entry) ? entry : null);
     } else if (situation) {
       document.getElementById("daily-link").setAttribute("aria-current", "page");
-      dailyRoute(situation, focus);
+      dailyRoute(situation, new URLSearchParams(query).get("scena"), focus);
     } else {
       document.getElementById("cafe-link").setAttribute("aria-current", person ? "location" : "page");
       if (person) showDate(person, focus);
@@ -817,6 +796,7 @@
     if (!storage || event.storageArea !== storage) return;
     // Another tab played a situation further, or the storage was cleared.
     if (event.key === null || event.key.startsWith(dailyPrefix)) {
+      if (event.newValue === null) dailySaves.forget(event.key === null ? null : event.key.slice(dailyPrefix.length));
       const teaser = main.querySelector(".daily-teaser");
       if (teaser) teaser.innerHTML = teaserContent();
       if (daily && (event.key === null || event.key === dailyPrefix + daily.day.key) && location.hash.startsWith("#situace")) {
