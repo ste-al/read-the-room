@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { people, moments, tones, meters, baseline, insights, exchange, standing, verdict } = require("../game/story.js");
+const { situations } = require("../game/daily.js");
 
 const meterIds = meters.map(meter => meter.id).sort();
 const choices = moments.map(moment => Object.keys(moment.intents).flatMap(intent =>
@@ -28,14 +29,19 @@ test("every reaction says what the person noticed, how the meters moved and what
   }
 });
 
-test("every insight can be found in the café or on the way home and says where it comes from", () => {
+test("every insight can be found in the café, in Situace dne or on the way home and says where it comes from", () => {
   const used = new Set();
   for (const person of people) {
     for (const scene of person.scenes) {
       for (const answer of Object.values(scene.answers)) used.add(answer.insight);
     }
   }
-  // The liking gap needs the player's own guess, so no moment at the table hands it out.
+  for (const situation of situations) {
+    for (const moment of situation.moments) {
+      for (const option of Object.values(moment.options)) used.add(option.insight);
+    }
+  }
+  // The liking gap needs the player's own guess, so no moment hands it out.
   assert.ok(!used.has("liking-gap"));
   const klara = people.find(person => person.id === "klara");
   const quiet = [{ intent: "ask", tone: "warm" }, { intent: "pause", tone: "warm" }, { intent: "invite", tone: "warm" }];
