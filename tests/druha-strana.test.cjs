@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { people, moments, tones, meters, baseline, insights, exchange, standing, verdict } = require("../game/story.js");
 const { situations } = require("../game/daily.js");
+const week = require("../game/week.js");
 
 const meterIds = meters.map(meter => meter.id).sort();
 const choices = moments.map(moment => Object.keys(moment.intents).flatMap(intent =>
@@ -29,7 +30,7 @@ test("every reaction says what the person noticed, how the meters moved and what
   }
 });
 
-test("every insight can be found in the café, in Situace dne or on the way home and says where it comes from", () => {
+test("every insight can be found in the café, in Situace dne, in the week or on the way home and says where it comes from", () => {
   const used = new Set();
   for (const person of people) {
     for (const scene of person.scenes) {
@@ -46,6 +47,11 @@ test("every insight can be found in the café, in Situace dne or on the way home
   const klara = people.find(person => person.id === "klara");
   const quiet = [{ intent: "ask", tone: "warm" }, { intent: "pause", tone: "warm" }, { intent: "invite", tone: "warm" }];
   used.add(verdict(klara, { moves: quiet, showReply: false, guess: 5 }).insight);
+  // A lived week hands out one card: a calm week one, an overloaded week the other.
+  for (const plan of [["sam", "lezeni", "spanek", null, "deskovky", null, "sam"],
+    ["lezeni", "deskovky", "keramika", null, "deskovky", null, "lezeni"]]) {
+    used.add(week.outcome({ style: "jakkdy", person: "klara", plan, lived: true }).insight);
+  }
   assert.deepEqual([...used].sort(), Object.keys(insights).sort());
   for (const item of Object.values(insights)) {
     for (const field of ["category", "title", "text", "tip"]) assert.ok(item[field].trim(), field);

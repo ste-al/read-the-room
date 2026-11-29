@@ -10,9 +10,11 @@ Vyber si Kláru, Marka nebo Janu. Ve třech chvílích u stolu volíš záměr a
 
 **Situace dne** je každý den jedna krátká scéna, stejná pro všechny: hlasovka odeslaná do špatného chatu, špenát mezi zuby, svatba kamarádky nebo poslední tramvaj. Uděláš tři tahy a uvidíš, jak dopadly. Výsledek můžeš sdílet jako tři barevné čtverce, takže kamarádům neprozradíš svoje tahy. Pak si otevřeš Druhou stranu a projdeš všechny tahy očima druhého. Zatím se střídá deset situací s lidmi od 24 do 61 let, každá nová začíná o půlnoci.
 
-Poznatky se sbírají v **deníku**, celkem jich je dvanáct. Uložit si tam můžeš i konkrétní chvíli z rande. Deník si pamatuje i tvůj poslední odhad u každého protějšku a ukáže, jestli spíš tipuješ níž, nebo výš, než jak večer vnímal protějšek. Poznatek o podcenění najdeš jen tehdy, když si tipneš. Rozehrané rande přežije obnovení stejné karty. Deník si prohlížeč pamatuje i po jejím zavření, pokud povoluje místní úložiště.
+**Týden** je plán sedmi večerů. Ve čtvrtek máš rande s Klárou, Markem nebo Janou, v sobotu svatbu kamarádky. Zbylých pět večerů naplánuješ: večer jen pro sebe, lezení, deskovky, kurz keramiky nebo přesčas. Na začátku řekneš, jestli se dobíjíš spíš o samotě, nebo mezi lidmi. Podle toho tě společnost stojí víc nebo míň sociální baterky. U každého večera vidíš, kolik baterky ti zbude a kolik to stojí. Když týden prožiješ, dozvíš se, jak dopadl, co ti řekli Klára, Lucie nebo kamarádi, a dostaneš poznatek do deníku.
 
-Zatím jsou hratelné kavárna a Situace dne. Týdenní plán a generátor postav jsou součástí dalšího návrhu.
+Poznatky se sbírají v **deníku**, celkem jich je čtrnáct. Uložit si tam můžeš i konkrétní chvíli z rande. Deník si pamatuje i tvůj poslední odhad u každého protějšku a ukáže, jestli spíš tipuješ níž, nebo výš, než jak večer vnímal protějšek. Poznatek o podcenění najdeš jen tehdy, když si tipneš. Rozehrané rande přežije obnovení stejné karty. Deník si prohlížeč pamatuje i po jejím zavření, pokud povoluje místní úložiště.
+
+Zatím jsou hratelné kavárna, Týden a Situace dne. Město, seznamka a generátor postav jsou součástí dalšího návrhu.
 
 <table>
   <tr>
@@ -41,7 +43,7 @@ Zatím jsou hratelné kavárna a Situace dne. Týdenní plán a generátor posta
 
 | Cesta | Obsah |
 | --- | --- |
-| [index.html](index.html) a [game/](game/) | Hratelná kavárna, rozhovory tří postav a deník. |
+| [index.html](index.html) a [game/](game/) | Hratelná kavárna s rozhovory tří postav, Týden, Situace dne a deník. |
 | [docs/navrh-hry.md](docs/navrh-hry.md) | Celý návrh hry: postava, protějšky, herní smyčka, Druhá strana, humor, UI a UX, virální mechaniky, technologie, monetizace, roadmapa a rizika. |
 | [docs/playboy-1994-rozbor.md](docs/playboy-1994-rozbor.md) | Rozbor původní hry Playboy: jak fungovala, datový model postav a výherní strategie. |
 | [design/](design/) | Návrh šesti hlavních obrazovek: klikací prototyp v HTML, obrázky a zdroj pro Claude Design. |
@@ -59,4 +61,4 @@ Odkazy otevře jen ten, s kým je autor nasdílí. Soubory v repozitáři jsou e
 
 ## English summary
 
-*Read the Room* is a playable prototype for a funny but realistic dating sim. After every date you see what the other person was actually thinking and why, explained with findings from psychology, so players learn to read people better in real life. The full design envisions players of any gender, age group (18 to 65+) and orientation meeting procedurally generated partners with their own personality, mood and history. The idea updates the 1994 Czech DOS game *Playboy*, swapping its "collect them all" goal for understanding people. Open `index.html` to play the offline café prototype in Czech. Three different dates respond to your choices and remember the conversation. After each date you can explore another reply and keep moments in a local journal. The repository also includes the design documents and the original six screen mockups.
+*Read the Room* is a playable prototype for a funny but realistic dating sim. After every date you see what the other person was actually thinking and why, explained with findings from psychology, so players learn to read people better in real life. The full design envisions players of any gender, age group (18 to 65+) and orientation meeting procedurally generated partners with their own personality, mood and history. The idea updates the 1994 Czech DOS game *Playboy*, swapping its "collect them all" goal for understanding people. Open `index.html` to play the offline café prototype in Czech. Three different dates respond to your choices and remember the conversation. After each date you can explore another reply and keep moments in a local journal. A week planner lets you spend seven evenings around a date and a wedding, with a social battery that drains faster for people who recharge alone. The repository also includes the design documents and the original six screen mockups.
