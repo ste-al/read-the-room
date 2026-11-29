@@ -4,6 +4,8 @@ const dailyStory = (() => {
   const story = typeof cafeStory === "undefined" ? require("./story.js") : cafeStory;
   const { meters, insights, tally, rate } = story;
   const first = "2026-11-29";
+  const firstRound = 5;
+  const savePrefix = "klapne-to.daily.v1.";
   const site = "https://ste-al.github.io/read-the-room/";
   const landings = {
     good: { word: "zabralo", square: "🟩" },
@@ -1344,10 +1346,13 @@ const dailyStory = (() => {
   }
 
   // Situace dne č. 1 is the first day, and every later day has the next number.
-  function forNumber(number) {
+  function forNumber(number, sharedId) {
     const date = new Date((dayCount(first) + number - 1) * 86400000);
     const key = [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()].map(part => String(part).padStart(2, "0")).join("-");
-    return { key, number, situation: situations[(number - 1) % situations.length] };
+    // A shared link may come from the original five-situation rotation.
+    const previous = situations[(number - 1) % firstRound];
+    const situation = previous && previous.id === sharedId ? previous : situations[(number - 1) % situations.length];
+    return { key, number, situation };
   }
 
   // Days before the first one, from a wrong clock, still show the first situation.
@@ -1364,8 +1369,6 @@ const dailyStory = (() => {
 
   // A saved day is played with the situation it was started with, even if the turns have changed
   // since. Saves name their situation; older ones come from the time when five situations took turns.
-  const firstRound = 5;
-
   function resolve(day, raw) {
     const named = raw && typeof raw.situation === "string" ? situations.find(situation => situation.id === raw.situation) : null;
     const earlier = raw && raw.situation === undefined ? situations[(day.number - 1) % firstRound] : null;
@@ -1417,6 +1420,63 @@ const dailyStory = (() => {
     return { run: { moves: [...saved.moves, option], showReply: true }, written: true };
   }
 
+  function openSaves(storage) {
+    const memory = new Map();
+
+    function read(day) {
+      const cached = memory.get(day.key);
+      let raw = null;
+      try {
+        raw = storage?.getItem(savePrefix + day.key) ?? null;
+      } catch {
+        if (cached) return cached;
+      }
+      // Keep unsaved moves while the value on disk is still the one this tab played from.
+      if (cached && cached.raw === raw) return cached;
+      let data = null;
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        // An unreadable save starts this day's scene again.
+      }
+      const state = { ...resolve(day, data), raw, temporary: false };
+      if (state.run.moves.length) memory.set(day.key, state);
+      else memory.delete(day.key);
+      return state;
+    }
+
+    function advance(day, shown, option) {
+      const current = read(day);
+      if (current.day.situation !== day.situation) return;
+      const { run, written } = step(day.situation, current.run, shown, option);
+      if (!written) return;
+      const next = { ...current, run };
+      const value = JSON.stringify({ situation: day.situation.id, ...run });
+      try {
+        storage.setItem(savePrefix + day.key, value);
+        next.raw = value;
+        next.temporary = false;
+      } catch {
+        next.temporary = true;
+      }
+      memory.set(day.key, next);
+    }
+
+    function forget(key) {
+      for (const dayKey of key === null ? memory.keys() : [key]) {
+        // A queued removal may arrive after another tab has already saved here again.
+        try {
+          if (storage.getItem(savePrefix + dayKey) !== null) continue;
+        } catch {
+          // The tab still received a removal even if it can no longer read the store.
+        }
+        memory.delete(dayKey);
+      }
+    }
+
+    return { read, advance, forget };
+  }
+
   function standing(situation, moves) {
     return tally(moves.map((option, index) => exchange(situation, index, option).effects));
   }
@@ -1457,9 +1517,9 @@ const dailyStory = (() => {
     return `${outcome(situation, moves)}. ${good ? "Zvládneš to taky?" : "Zvládneš to líp?"}`;
   }
 
-  // The link keeps the number, so friends can tell whether they got the same situation.
+  // A shared result identifies the scene even when the sender started it in an older rotation.
   function link(day) {
-    return `${site}#situace/${day.number}`;
+    return `${site}#situace/${day.number}?scena=${encodeURIComponent(day.situation.id)}`;
   }
 
   // The shared result shows how each move landed, never which move it was.
@@ -1478,7 +1538,7 @@ const dailyStory = (() => {
   }
 
   return {
-    first, landings, situations, dayKey, forDay, forNumber, older, resolve, exchange, order, restore, same, step,
+    first, savePrefix, landings, situations, dayKey, forDay, forNumber, older, resolve, exchange, order, restore, same, step, openSaves,
     standing, rating, landing, ending, outcome, shareLine, link, shareText
   };
 })();
