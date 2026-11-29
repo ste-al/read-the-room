@@ -13,7 +13,7 @@
 
 ## Jak prototyp otevřít
 
-Stáhni repozitář a v prohlížeči otevři [`screens/index.html`](screens/index.html). Obrazovky jsou propojené odkazy, jak je hráč prochází: Týden → Scéna → Druhá strana → Karta. Na scéně rande jde přepínat záměr a tón. Písma se načítají z Google Fonts; bez internetu se použije systémové písmo.
+Online na [ste-al.github.io/read-the-room/design/screens](https://ste-al.github.io/read-the-room/design/screens/), nebo si stáhni repozitář a v prohlížeči otevři [`screens/index.html`](screens/index.html). Obrazovky jsou propojené odkazy, jak je hráč prochází: Týden → Scéna → Druhá strana → Karta. Na scéně rande jde přepínat záměr a tón. Písma se načítají z Google Fonts; bez internetu se použije systémové písmo.
 
 ## Vizuální styl
 

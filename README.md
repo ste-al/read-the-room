@@ -35,7 +35,7 @@ Vtipný simulátor seznamování, ve kterém zažiješ rande a potom se dozvíš
 | [docs/playboy-1994-rozbor.md](docs/playboy-1994-rozbor.md) | Rozbor původní hry Playboy: jak fungovala, datový model postav a výherní strategie. |
 | [design/](design/) | Návrh šesti hlavních obrazovek: klikací prototyp v HTML, obrázky a zdroj pro Claude Design. |
 
-Klikací prototyp otevřeš tak, že si repozitář stáhneš a v prohlížeči spustíš [`design/screens/index.html`](design/screens/index.html).
+Klikací prototyp běží online na **[ste-al.github.io/read-the-room/design/screens](https://ste-al.github.io/read-the-room/design/screens/)**. Bez internetu ho otevřeš přes [`design/screens/index.html`](design/screens/index.html) ve staženém repozitáři.
 
 ## Živé verze
 
