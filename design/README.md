@@ -5,7 +5,7 @@
 | # | Obrazovka | Co ukazuje | HTML | Obrázek |
 | ---: | --- | --- | --- | --- |
 | 1 | Týden | plán týdne se sociální baterkou, penězi a pohodou; ve čtvrtek rande | [tyden.html](screens/tyden.html) | [1-tyden.png](png/1-tyden.png) |
-| 2 | Scéna: rande | kavárna, Klářina replika, signály, výběr záměru a tónu | [scena.html](screens/scena.html) | [2-scena.png](png/2-scena.png) |
+| 2 | Scéna: rande | kavárna, Klářina replika, signály, výběr záměru a tónu | [ukazka-sceny.html](screens/ukazka-sceny.html) | [2-scena.png](png/2-scena.png) |
 | 3 | Druhá strana | co si Klára myslela, proč to zabralo a poznatek do deníku | [druha-strana.html](screens/druha-strana.html) | [3-druha-strana.png](png/3-druha-strana.png) |
 | 4 | Karta protějšku | co o Kláře víš, jak jistě, ukazatele vztahu a co si pamatuje | [karta.html](screens/karta.html) | [4-karta.png](png/4-karta.png) |
 | 5 | Deník poznatků | sbírka karet s principy a zdroji, 12 z 60 | [denik.html](screens/denik.html) | [5-denik.png](png/5-denik.png) |
@@ -13,7 +13,9 @@
 
 ## Jak prototyp otevřít
 
-Online na [ste-al.github.io/read-the-room/design/screens](https://ste-al.github.io/read-the-room/design/screens/), nebo si stáhni repozitář a v prohlížeči otevři [`screens/index.html`](screens/index.html). Obrazovky jsou propojené odkazy, jak je hráč prochází: Týden → Scéna → Druhá strana → Karta. Na scéně rande jde přepínat záměr a tón. Písma se načítají z Google Fonts; bez internetu se použije systémové písmo.
+[Hratelnou kavárnu](../index.html) otevřeš přímo v prohlížeči. Z týdenního plánu vede čtvrteční schůzka rovnou do hry s Klárou.
+
+Původních šest návrhů si prohlédneš v [galerii online](https://ste-al.github.io/read-the-room/design/screens/) nebo přes [rozcestník ve staženém repozitáři](screens/index.html). Ukazují vzorová data jednoho týdne. Písma v galerii se načítají z Google Fonts, offline se použije systémové písmo.
 
 ## Vizuální styl
 

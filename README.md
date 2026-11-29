@@ -2,7 +2,13 @@
 
 Vtipný simulátor seznamování, ve kterém zažiješ rande a potom se dozvíš, co si o tobě protějšek doopravdy myslel. Moderní pokračování myšlenky české DOSové hry Playboy (1994): místo sbírání „úlovků“ se učíš rozumět lidem.
 
-> **Stav:** koncept a návrh obrazovek. Kód hry zatím neexistuje.
+## Jak si zahrát
+
+Otevři [kavárnu na GitHub Pages](https://ste-al.github.io/read-the-room/) nebo [index.html](index.html) ve staženém repozitáři. Hratelná kavárna funguje offline a bez instalace.
+
+Vyber si Kláru, Marka nebo Janu. Ve třech chvílích u stolu volíš záměr a tón, vidíš svou repliku a pak slyšíš odpověď. Až cestou domů otevřeš **Druhou stranu**, můžeš porovnat jinou repliku přes **Co kdyby…** a uložit si konkrétní moment do deníku. Rozehrané rande přežije obnovení stejné karty. Deník si prohlížeč pamatuje i po jejím zavření, pokud povoluje místní úložiště.
+
+Kavárna je první hratelná část. Týdenní plán, generátor postav a Situace dne jsou součástí dalšího návrhu.
 
 <table>
   <tr>
@@ -17,7 +23,7 @@ Vtipný simulátor seznamování, ve kterém zažiješ rande a potom se dozvíš
   </tr>
 </table>
 
-## Hra v kostce
+## Celý návrh hry v kostce
 
 - **Kdo hraješ:** volíš pohlaví, věkovou kategorii od 18 do 65+, orientaci a to, co hledáš. Podle toho se mění protějšky i situace.
 - **Protějšky:** každý má vlastní povahu, náladu a minulost a pamatuje si, co jsi řekl. Generátor hlídá, aby kombinace dávaly smysl.
@@ -31,11 +37,14 @@ Vtipný simulátor seznamování, ve kterém zažiješ rande a potom se dozvíš
 
 | Cesta | Obsah |
 | --- | --- |
+| [index.html](index.html) a [game/](game/) | Hratelná kavárna, rozhovory tří postav a deník. |
 | [docs/navrh-hry.md](docs/navrh-hry.md) | Celý návrh hry: postava, protějšky, herní smyčka, Druhá strana, humor, UI a UX, virální mechaniky, technologie, monetizace, roadmapa a rizika. |
 | [docs/playboy-1994-rozbor.md](docs/playboy-1994-rozbor.md) | Rozbor původní hry Playboy: jak fungovala, datový model postav a výherní strategie. |
 | [design/](design/) | Návrh šesti hlavních obrazovek: klikací prototyp v HTML, obrázky a zdroj pro Claude Design. |
 
-Klikací prototyp běží online na **[ste-al.github.io/read-the-room/design/screens](https://ste-al.github.io/read-the-room/design/screens/)**. Bez internetu ho otevřeš přes [`design/screens/index.html`](design/screens/index.html) ve staženém repozitáři.
+Galerie původních návrhů běží online na **[ste-al.github.io/read-the-room/design/screens](https://ste-al.github.io/read-the-room/design/screens/)**. Bez internetu ji otevřeš přes [`design/screens/index.html`](design/screens/index.html) ve staženém repozitáři.
+
+Testy herních voleb spustíš z kořene repozitáře příkazem `node --test` (Node.js 18+).
 
 ## Živé verze
 
@@ -46,4 +55,4 @@ Odkazy otevře jen ten, s kým je autor nasdílí. Soubory v repozitáři jsou e
 
 ## English summary
 
-*Read the Room* is a concept for a funny but realistic dating sim. After every date you see what the other person was actually thinking and why, explained with findings from psychology, so players learn to read people better in real life. Players of any gender, age group (18 to 65+) and orientation meet procedurally generated partners with their own personality, mood and history. The idea updates the 1994 Czech DOS game *Playboy*, swapping its "collect them all" goal for understanding people. This repository holds the game design document and an analysis of the original game (both in Czech), plus clickable mockups of the six main screens.
+*Read the Room* is a playable prototype for a funny but realistic dating sim. After every date you see what the other person was actually thinking and why, explained with findings from psychology, so players learn to read people better in real life. The full design envisions players of any gender, age group (18 to 65+) and orientation meeting procedurally generated partners with their own personality, mood and history. The idea updates the 1994 Czech DOS game *Playboy*, swapping its "collect them all" goal for understanding people. Open `index.html` to play the offline café prototype in Czech. Three different dates respond to your choices and remember the conversation. After each date you can explore another reply and keep moments in a local journal. The repository also includes the design documents and the original six screen mockups.

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 528 300" fill="none">
+  <!-- Arched window, pendant and evening palette from the original café mockup. -->
+  <rect width="528" height="300" fill="#302C55"/>
+  <path d="M48 213V113a82 82 0 0 1 164 0v100z" fill="#756FA6"/>
+  <path d="M60 202v-89a70 70 0 0 1 140 0v89z" fill="#44426E"/>
+  <circle cx="158" cy="83" r="14" fill="#F9CEA0"/>
+  <path d="M60 153l26-15 20 4v-12l27-19 33 28 12-4 22 13v54H60z" fill="#333454"/>
+  <path d="M60 167l29-12 28 8v-9l24-9 24 8 17-5 18 7v47H60z" fill="#292A49"/>
+  <path d="M85 166v6m9-9v6m47-12v6m11-4v6m34-7v5" stroke="#EAB77D" stroke-width="3"/>
+  <path d="M131 41v163M59 124h142" stroke="#756FA6" stroke-width="6"/>
+  <rect x="39" y="203" width="182" height="10" rx="4" fill="#9082AD"/>
+  <path d="M0 231h528v69H0z" fill="#26233F"/>
+  <circle cx="366" cy="84" r="71" fill="#F6C177" opacity=".06"/>
+  <circle cx="366" cy="84" r="46" fill="#F6C177" opacity=".09"/>
+  <path d="M366 0v53" stroke="#B7A8BC" stroke-width="3"/>
+  <path d="M335 78c4-18 15-27 31-27s27 9 31 27z" fill="#E6A964"/>
+  <ellipse cx="366" cy="78" rx="31" ry="5" fill="#FFDF9D"/>
+  <path d="M189 300l-14-71c-2-10-8-16-17-16h-29c-9 0-12 6-9 15l20 72z" fill="#87739F"/>
+  <path d="M433 300l15-77c2-10 8-16 17-16h25c8 0 12 6 10 14l-16 79z" fill="#8B739A"/>
+  <path d="M207 260h199l-5 29H213z" fill="#62434E"/>
+  <path d="M232 266l-5 34m151-34 5 34" stroke="#88635E" stroke-width="8"/>
+  <ellipse cx="303" cy="250" rx="139" ry="29" fill="#A97668"/>
+  <ellipse cx="303" cy="246" rx="139" ry="26" fill="#DBA38A"/>
+  <ellipse cx="255" cy="244" rx="28" ry="5" fill="#B77D6F"/>
+  <path d="M263 226h9c9 0 9 12-2 12h-5" stroke="#F8E0C5" stroke-width="4"/>
+  <path d="M238 224h29l-2 14c-1 6-5 7-12 7s-12-2-13-7z" fill="#F8E0C5"/>
+  <ellipse cx="252.5" cy="224" rx="14.5" ry="3" fill="#825C54"/>
+  <ellipse cx="352" cy="237" rx="24" ry="4.5" fill="#BA8372"/>
+  <path d="M344 221h-7c-8 0-8 10 1 10h5" stroke="#F3CE9A" stroke-width="3.8"/>
+  <path d="M340 219h25l-2 12c-1 5-4 6-10 6s-10-1-11-6z" fill="#F3CE9A"/>
+  <ellipse cx="352.5" cy="219" rx="12.5" ry="2.5" fill="#81594F"/>
+  <path d="M249 214c-8-9 8-12 2-23m102 19c-6-6 6-10 1-17" stroke="#DDC7C7" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+</svg>

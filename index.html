@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4f8">
+  <title>Klapne to? · Kavárna Lahůdka</title>
+  <link rel="stylesheet" href="game/style.css">
+  <script defer src="game/story.js"></script>
+  <script defer src="game/play.js"></script>
+</head>
+<body>
+  <a class="skip" href="#obsah">Přejít na obsah</a>
+  <header class="masthead">
+    <a class="wordmark" href="#kavarna">
+      <span class="mark" aria-hidden="true">?</span>Klapne to?
+    </a>
+    <nav aria-label="Hlavní navigace">
+      <a href="#kavarna" id="cafe-link">Kavárna</a>
+      <a href="#denik" id="journal-link">Deník <span id="count">0</span></a>
+    </nav>
+  </header>
+  <main id="obsah" tabindex="-1">
+    <noscript>
+      <h1>Kavárna Lahůdka</h1>
+      <p>Pro hraní zapni JavaScript. <a href="design/screens/index.html">Prohlédnout návrhy obrazovek</a></p>
+    </noscript>
+  </main>
+  <p class="sr-only" id="notice" role="status"></p>
+  <footer><a href="design/screens/index.html">Původní návrhy obrazovek</a></footer>
+</body>
+</html>
