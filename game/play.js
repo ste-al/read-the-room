@@ -375,28 +375,28 @@
     return dailyStory.forDay(dailyStory.dayKey());
   }
 
-  // What is saved for a day. Null when storage is blocked; the run in memory counts then.
+  // What is saved for a day, with the situation the save was started with. A day without a save
+  // gets its own situation again. Null when storage is blocked; the run in memory counts then.
   function savedDaily(day) {
     try {
-      return dailyStory.restore(day.situation, JSON.parse(storage.getItem(dailyPrefix + day.key)));
+      return dailyStory.resolve(dailyStory.forNumber(day.number), JSON.parse(storage.getItem(dailyPrefix + day.key)));
     } catch {
       return null;
     }
   }
 
   function memoryDaily(day) {
-    return daily && daily.day.key === day.key ? daily.run : null;
+    return daily && daily.day.key === day.key ? daily : null;
   }
 
   function startedDaily(day) {
-    const run = savedDaily(day) || memoryDaily(day);
-    return Boolean(run && run.moves.length);
+    const found = savedDaily(day) || memoryDaily(day);
+    return Boolean(found && found.run.moves.length);
   }
 
-  // Opens a day's situation as it is saved now. Saved days older than this one can go;
-  // newer ones stay, in case the clock or the time zone went back.
+  // Opens a day's situation as it is saved now and tidies away days that are long gone.
   function openDaily(day) {
-    daily = { day, run: savedDaily(day) || memoryDaily(day) || { moves: [], showReply: false } };
+    daily = savedDaily(day) || memoryDaily(day) || { day, run: { moves: [], showReply: false } };
     try {
       const keys = [];
       for (let i = 0; i < storage.length; i++) {
@@ -412,7 +412,7 @@
 
   function storeDaily() {
     try {
-      storage.setItem(dailyPrefix + daily.day.key, JSON.stringify(daily.run));
+      storage.setItem(dailyPrefix + daily.day.key, JSON.stringify({ situation: daily.day.situation.id, ...daily.run }));
     } catch {
       // The run in memory still lets this tab finish the situation.
     }
@@ -421,11 +421,11 @@
   // A move, or going on from a reply, belongs to the day and the state this page showed.
   // If another tab has played on meanwhile, its saved state wins and is shown instead.
   function commitDaily(day, shown, option) {
-    const saved = savedDaily(day) || memoryDaily(day) || shown;
-    const { run, written } = dailyStory.step(day.situation, saved, shown, option);
-    daily = { day, run };
+    const current = savedDaily(day) || memoryDaily(day) || { day, run: shown };
+    const { run, written } = dailyStory.step(current.day.situation, current.run, shown, option);
+    daily = { day: current.day, run };
     if (written) storeDaily();
-    showDaily(day);
+    showDaily(current.day);
   }
 
   function finishedDaily(day, run) {
@@ -433,8 +433,8 @@
   }
 
   function teaserContent() {
-    const day = todayDaily();
-    const run = savedDaily(day) || memoryDaily(day) || { moves: [], showReply: false };
+    const today = todayDaily();
+    const { day, run } = savedDaily(today) || memoryDaily(today) || { day: today, run: { moves: [], showReply: false } };
     const action = finishedDaily(day, run) ? "Dnešní výsledek" : run.moves.length ? "Dohrát situaci" : "Zahrát si";
     return `<span class="eyebrow">Situace dne č. ${day.number} · stejná pro všechny</span>
       <strong>${day.situation.title}</strong>
@@ -599,8 +599,8 @@
       <div class="alternative" aria-live="polite"></div></details>`;
   }
 
-  function dailyRecap(day, focus) {
-    const { run } = openDaily(day);
+  function dailyRecap(asked, focus) {
+    const { day, run } = openDaily(asked);
     if (!finishedDaily(day, run)) {
       // The Other Side opens only after the last move.
       history.replaceState(null, "", `#situace/${day.number}`);
@@ -655,8 +655,8 @@
     }
   }
 
-  function showDaily(day, focus = true) {
-    const { run } = openDaily(day);
+  function showDaily(asked, focus = true) {
+    const { day, run } = openDaily(asked);
     if (run.showReply) dailyReply(day, run, focus);
     else if (run.moves.length < day.situation.moments.length) dailyChoose(day, run, focus);
     else dailyResult(day, run, focus);

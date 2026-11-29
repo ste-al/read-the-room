@@ -182,6 +182,11 @@ section + section .section-title { margin-top: 34px; }
 .martina { color: #6a3550; background: #f1d6e3; }
 .lukas { color: #36593a; background: #d9ecd4; }
 .hana { color: #5a3f7a; background: #e3dbf3; }
+.eva { color: #2f5a52; background: #d3ebe5; }
+.filip { color: #6b3f1f; background: #f3dcc8; }
+.vera { color: #6a3a5c; background: #efd7e8; }
+.adam { color: #2e4a74; background: #d9e4f5; }
+.radek { color: #5a4a22; background: #ece2c4; }
 .avatar.side { color: #4a4458; background: #e4e1ea; }
 .daily-teaser { display: grid; gap: 6px; margin-top: 16px; padding: 20px 22px; border: 1px solid var(--rule); border-radius: 20px; background: white; text-decoration: none; }
 .daily-teaser:hover { border-color: var(--purple); }
