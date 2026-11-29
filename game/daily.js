@@ -675,6 +675,661 @@ const dailyStory = (() => {
           }
         }
       ]
+    },
+    {
+      id: "spenat",
+      title: "Špenát mezi zuby",
+      setting: "Na druhém rande s Evou v bistru si všimneš, že má mezi zuby kousek špenátu. Ona zrovna nadšeně vypráví o knížce, která ji dojala.",
+      person: {
+        id: "eva", name: "Eva", gender: "f", age: 39, job: "knihkupkyně",
+        weights: { understanding: 3, trust: 3, fun: 1, comfort: 1, spark: 1 },
+        values: "Eva ráda vypráví o knížkách a pozná, když ji druhý doopravdy poslouchá. Upřímnost má radši než zdvořilé mlčení."
+      },
+      outcomes: {
+        agreed: "Eva čeká, až jí knížku vrátíš",
+        high: "Eva by šla na třetí rande",
+        mid: "Eva si třetí rande ještě rozmyslí",
+        low: "Eva třetí rande nechce"
+      },
+      moments: [
+        {
+          title: "Zelený detail",
+          opening: "…a ten konec! Já u toho v obchodě nahlas vzlykla. Zákazník myslel, že mi je zle.",
+          signal: "Usmívá se od ucha k uchu. Zelený lísteček je při tom vidět ještě víc.",
+          options: {
+            rict: {
+              label: "Říct jí to tiše a hned",
+              line: "Počkej, než budeš pokračovat. Máš mezi zuby kousek špenátu. Vpravo nahoře.",
+              reply: "Ježiš! … Už je to pryč? Díky, že to říkáš hned.",
+              thought: "Trapné, ale aspoň vím, že mi to tady někdo řekne. Radši tohle než celý večer se špenátem.",
+              saw: "Že jí to řekneš hned, potichu a bez okolků.",
+              note: "Eva má radši upřímnost než zdvořilé mlčení. Malý trapas jí byl milejší než pocit, že by jí to nikdo neřekl.",
+              insight: "lez",
+              effects: { trust: 6, comfort: 2, understanding: 2 }
+            },
+            mlcet: {
+              label: "Nic neříct a ptát se dál",
+              line: "A co se v té knížce stalo pak?",
+              reply: "Pak jsem si ji koupila sama sobě. Jako odměnu za ten pláč.",
+              thought: "Ptá se, co bylo dál! Konečně někdo, kdo nečeká, až domluvím.",
+              saw: "Že se doptáš na knížku. Špenát nezmíníš.",
+              note: "Otázka na knížku Evu potěšila. Špenát pak ale objevila v zrcadle na toaletě a došlo jí, že ho bylo vidět celou dobu.",
+              insight: "doptavani",
+              effects: { understanding: 4, trust: -4, comfort: -2 }
+            },
+            vtip: {
+              label: "Upozornit na to vtipem nahlas",
+              line: "Vidím, že si od nich bereš i salát na doma!",
+              reply: "Cože? … Aha.",
+              thought: "Otočil se celý vedlejší stůl. Radši bych to slyšela potichu.",
+              saw: "Že na špenát upozorníš vtipem, který slyší i vedlejší stůl.",
+              note: "Eva se ráda směje, jen ne sama sobě před cizími lidmi. Vtip nahlas udělal z drobnosti představení.",
+              insight: "reflektor",
+              effects: { comfort: -6, trust: -3, fun: 1 }
+            }
+          }
+        },
+        {
+          title: "Otázka pro tebe",
+          opening: "Ale dost o mně. Co dojalo naposledy tebe? Knížka, film, cokoli.",
+          signal: "Odloží vidličku a opře si bradu o dlaň.",
+          options: {
+            sdilet: {
+              label: "Říct něco upřímného o sobě",
+              line: "Minulý týden mi soused vrátil vrtačku a přidal k ní bábovku. Úplně mě to rozložilo.",
+              reply: "Bábovka s vrtačkou! To je nejhezčí věc, co jsem tento týden slyšela.",
+              thought: "Taková malá věc a stojí za vyprávění. Tohle mám u lidí ráda.",
+              saw: "Že odpovíš upřímně a drobností z vlastního života.",
+              note: "Eva se ptala, protože chtěla poznat i druhou stranu. Upřímná drobnost jí ukázala, že sdílení nejde jen jedním směrem.",
+              insight: "sdileni",
+              effects: { understanding: 5, spark: 4, trust: 3 }
+            },
+            vratit: {
+              label: "Odbýt to a vrátit řeč k ní",
+              line: "Mě nic moc nedojímá. Ale řekni mi ještě o té knížce.",
+              reply: "Hm. Tak dobře… V té knížce…",
+              thought: "Zeptala jsem se na něco osobního a dostala zpátky svou otázku. Zase vyprávím jen já.",
+              saw: "Že se dojetí vyhneš a vrátíš řeč k ní.",
+              note: "Eva chtěla, aby sdílení šlo oběma směry. Vrácená otázka v ní nechala pocit, že se svěřuje jen ona.",
+              insight: "sdileni",
+              effects: { understanding: -3, spark: -3, trust: -1 }
+            },
+            vtip: {
+              label: "Zavtipkovat",
+              line: "Mě naposledy dojal účet za elektřinu. Do slz.",
+              reply: "Ha! To zná každý. Ale teď vážně?",
+              thought: "Vtipné. Jen jsem se fakt ptala vážně.",
+              saw: "Že na vážnou otázku odpovíš vtipem.",
+              note: "Vtip Evu pobavil, ale na vážnou otázku pořád čekala odpověď.",
+              insight: "sdileni",
+              effects: { fun: 4, understanding: -2 }
+            }
+          }
+        },
+        {
+          title: "Knížka v tašce",
+          opening: "Mimochodem, tu knížku mám v tašce. Půjčím ti ji, jestli o ni stojíš.",
+          signal: "Vytahuje z tašky ohmatanou knihu se záložkou z jízdenky.",
+          options: {
+            pujcit: {
+              label: "Půjčit si ji a vrátit osobně",
+              line: "Stojím. Vrátím ti ji osobně, a pak mi povíš, kde přesně jsi u ní vzlykla.",
+              reply: "Platí. Jen počítej s tím, že tě z ní pak vyzkouším.",
+              thought: "Půjčená knížka znamená, že se uvidíme. A vrácení osobně, to se mi líbí.",
+              saw: "Že si knížku půjčíš a rovnou slíbíš, že ji vrátíš osobně.",
+              note: "Pro Evu je půjčená knížka malý závazek. Slib vrátit ji osobně z ní udělal pozvání, které patřilo jen jí.",
+              insight: "zajem",
+              agrees: true,
+              effects: { spark: 6, understanding: 3, trust: 2 }
+            },
+            odmitnout: {
+              label: "Zdvořile odmítnout",
+              line: "To je milé, ale mám rozečtené tři knížky.",
+              reply: "Jasně, chápu. Tak třeba někdy.",
+              thought: "Nabídla jsem kus sebe a vrátil se mi zpátky do tašky. No, nevadí.",
+              saw: "Že knížku zdvořile odmítneš.",
+              note: "Knížka byla pro Evu výzva ke kontaktu. Zdvořilé odmítnutí si vyložila tak, že o další setkání nestojíš.",
+              insight: "vyzvy",
+              effects: { spark: -4, understanding: -2, trust: 1 }
+            },
+            koupit: {
+              label: "Vyfotit si obálku a koupit si vlastní",
+              line: "Vyfotím si obálku a koupím si vlastní. Ať ti tvoje nechybí.",
+              reply: "Taky dobře. Doufám, že tě dojme.",
+              thought: "Rozumné. Jen jsem ji chtěla půjčit, ne prodat.",
+              saw: "Že si obálku vyfotíš a knížku si koupíš.",
+              note: "Eva ocenila zájem o knížku. Půjčení by ale znamenalo další setkání a o to přišla.",
+              insight: "zajem",
+              effects: { understanding: 2, spark: -2 }
+            }
+          }
+        }
+      ]
+    },
+    {
+      id: "svatba",
+      title: "Svatba kamarádky",
+      setting: "Na svatbě kamarádky tě posadili ke stolu s lidmi, které neznáš. Vedle tebe sedí Filip, bratranec ženicha, a zrovna zápasí s kravatou.",
+      person: {
+        id: "filip", name: "Filip", gender: "m", age: 29, job: "zvukař v divadle",
+        weights: { fun: 3, spark: 3, comfort: 1, understanding: 1, trust: 1 },
+        values: "Filip přišel na svatbu hlavně tancovat. Nejvíc ho baví lidi, kteří se nebojí trochu ztrapnit."
+      },
+      outcomes: {
+        agreed: "Filip čeká, až mu napíšeš",
+        high: "Filip by tě rád viděl i po svatbě",
+        mid: "Filip si tě pamatuje jako fajn společnost u stolu",
+        low: "Filip si ze svatby pamatuje hlavně dort"
+      },
+      moments: [
+        {
+          title: "Kravata",
+          opening: "Promiň, umíš uvázat kravatu? Já to naposledy zvládl na maturitě.",
+          signal: "Drží kravatu jako mrtvou rybu a směje se sám sobě.",
+          options: {
+            pomoct: {
+              label: "Pomoct mu a přiznat, že to taky neumíš",
+              line: "Neumím, ale návod na internetu to umí. Dej sem, zkusíme to spolu.",
+              reply: "Spolu, to je plán. Když to dopadne špatně, budeme se smát oba.",
+              thought: "Taky to neumí a nedělá z toho vědu. S tímhle se ten večer dá přežít.",
+              saw: "Že nic nepředstíráš a pustíš se do toho s ním.",
+              note: "Filipa baví lidi, kteří se nebojí ztrapnit. Společný boj s kravatou ho naladil líp než jakákoli dokonalost.",
+              insight: "sdileni",
+              effects: { fun: 6, comfort: 4, spark: 2 }
+            },
+            poradit: {
+              label: "Poradit mu, ať ji vynechá",
+              line: "Sundej ji. Za hodinu ji tu stejně budou mít všichni kolem hlavy.",
+              reply: "Ha, to je pravda. … Jenže máma by mě zabila.",
+              thought: "Dobrý vtip, ale pořád tu sedím s kravatou v ruce.",
+              saw: "Že mu poradíš kravatu vynechat.",
+              note: "Rada Filipa pobavila, s kravatou mu ale nepomohla. Prosbu o pomoc obešla vtipem.",
+              insight: "vyzvy",
+              effects: { fun: 3, comfort: -2 }
+            },
+            prejit: {
+              label: "Dělat, že to neslyšíš",
+              line: "Hm, kde mám jmenovku…",
+              reply: "Aha. Tak nic.",
+              thought: "Zeptal jsem se na pomoc a dostal jsem záda. Tak to bude dlouhý večer.",
+              saw: "Že jeho prosbu přejdeš.",
+              note: "Otázka na kravatu byla pro Filipa výzva ke kontaktu. Přejitá prosba mu dala najevo, že o rozhovor nestojíš.",
+              insight: "vyzvy",
+              effects: { fun: -3, spark: -3, comfort: -2 }
+            }
+          }
+        },
+        {
+          title: "Ploužák",
+          scene: "DJ pustí ploužák. Páry se zvedají od stolů.",
+          opening: "Tak co, zatancuješ si? Klidně jen tak ze srandy.",
+          signal: "Natahuje ruku, ale napůl se směje, jako by počítal i s odmítnutím.",
+          options: {
+            tancit: {
+              label: "Jít tancovat",
+              line: "Jasně. Jen upozorňuju, že tancuju jako skládací metr.",
+              reply: "Já jako žehlicí prkno. Budeme ladit.",
+              thought: "Skládací metr! Tohle bude nejlepší ploužák večera.",
+              saw: "Že pozvání přijmeš a ještě si z vlastního tance uděláš legraci.",
+              note: "Filip přišel tancovat a nejvíc ho baví lidi, kteří se umí ztrapnit s úsměvem. Pochybnosti o vlastním tanci nikdo kolem neřešil.",
+              insight: "reflektor",
+              effects: { fun: 6, spark: 6 }
+            },
+            ne: {
+              label: "Říct, že tancovat nechceš",
+              line: "Díky, ale netancuju. Klidně ti tu ale pohlídám místo.",
+              reply: "Jasně, žádný problém. Dojdu si pro dort a vrátím se.",
+              thought: "Netancuje, to je v pohodě. Aspoň to zaznělo na rovinu a s úsměvem.",
+              saw: "Že řekneš na rovinu, že netancuješ, a nabídneš mu místo u stolu.",
+              note: "Filip má rád tanec, ale ještě radši ví, na čem je. Jasné „ne“ s úsměvem mu nevadilo.",
+              insight: "ne",
+              effects: { trust: 4, spark: -2, comfort: 2 }
+            },
+            koleno: {
+              label: "Vymluvit se na bolavé koleno",
+              line: "Bolí mě koleno. Starý fotbalový úraz.",
+              reply: "Aha… Tak to je škoda.",
+              thought: "Bolavé koleno… Tak jo. Asi o tanec se mnou nestojí.",
+              saw: "Že tanec odmítneš kvůli koleni.",
+              note: "Za půl hodiny Filip viděl, jak u další písničky skáčeš s nevěstou. Výmluva ho zamrzela víc, než by ho zamrzelo obyčejné ne.",
+              insight: "lez",
+              effects: { trust: -5, spark: -3 }
+            }
+          }
+        },
+        {
+          title: "Poslední autobus",
+          opening: "Za chvíli jede poslední autobus do města. Jedeš taky?",
+          signal: "Přehodí si sako přes rameno a čeká u dveří sálu.",
+          options: {
+            autobus: {
+              label: "Jet s ním a cestou si povídat",
+              line: "Jedu. A cestou mi povíš, proč tě máma nutí do kravaty.",
+              reply: "To je na dlouho. Naštěstí autobus jede přes všechny vesnice.",
+              thought: "Ještě hodina povídání. Ani jsem nedoufal, že to takhle skončí.",
+              saw: "Že pojedeš s ním a navážeš na kravatu z večera.",
+              note: "Filip si ze svatby odnesl hlavně cestu domů. Návrat ke kravatě z úvodu dal večeru hezký konec.",
+              insight: "vrchol-konec",
+              effects: { spark: 5, fun: 3, comfort: 2 }
+            },
+            cislo: {
+              label: "Požádat ho o číslo",
+              line: "Já ještě zůstanu. Dáš mi na sebe číslo? Ať víme, jak dopadne ta kravata.",
+              reply: "Kravata dopadne v pračce. Tady máš číslo, napiš, ať vím, že jsi to ty.",
+              thought: "Chce moje číslo. To je nejlepší konec svatby, co si pamatuju.",
+              saw: "Že si řekneš o číslo a navážeš na kravatu.",
+              note: "Filipa potěšilo, že o něj stojíš přímo. Žádost o číslo s odkazem na společný večer patřila jen jemu.",
+              insight: "zajem",
+              agrees: true,
+              effects: { spark: 6, fun: 3, trust: 2 }
+            },
+            odejit: {
+              label: "Odejít s krátkým ahoj",
+              line: "Já už půjdu. Ahoj.",
+              reply: "Ahoj…?",
+              thought: "Celý večer spolu u stolu a pak jen „ahoj“. Asi jsem si to celé vysnil.",
+              saw: "Že odejdeš rychle a bez rozloučení.",
+              note: "Filip si ze svatby zapamatoval hlavně konec. Rychlé „ahoj“ přebilo i to, co bylo předtím fajn.",
+              insight: "vrchol-konec",
+              effects: { spark: -4, comfort: -3 }
+            }
+          }
+        }
+      ]
+    },
+    {
+      id: "poletech",
+      title: "První rande po letech",
+      setting: "Věra ti na seznamce pro lidi nad padesát napsala jako první. Teď sedíte v kavárně a ona nervózně míchá čaj, i když do něj nedala cukr.",
+      person: {
+        id: "vera", name: "Věra", gender: "f", age: 61, job: "zdravotní sestra v důchodu",
+        weights: { comfort: 3, understanding: 3, trust: 1, fun: 1, spark: 1 },
+        values: "Věra je po letech zase na rande a je nervózní. Nejvíc jí pomůže klid a člověk, který ji nechá mluvit i o tom, co bolí."
+      },
+      outcomes: {
+        agreed: "Věra se těší na čtvrteční čaj",
+        high: "Věra by šla na druhé rande",
+        mid: "Věra si druhé rande ještě rozmyslí",
+        low: "Věra další rande nechce"
+      },
+      moments: [
+        {
+          title: "Nervozita",
+          opening: "Promiň, já jsem naposledy byla na rande, když se ještě platilo korunami československými.",
+          signal: "Míchá čaj už třetí minutu a dívá se do hrnku.",
+          options: {
+            priznat: {
+              label: "Přiznat vlastní nervozitu",
+              line: "Nervozita je tu na obou stranách stolu. Ráno se mi třikrát nepovedlo zavázat boty.",
+              reply: "Třikrát boty! Tak to se mi hned uleví. Já ráno zapomněla brýle v lednici.",
+              thought: "Nejsem v tom sama. Najednou se mi dýchá líp.",
+              saw: "Že přiznáš vlastní nervozitu a přidáš k ní historku.",
+              note: "Věru uklidnilo, že nervózní není sama. Svěřená drobnost jí dala odvahu přidat vlastní.",
+              insight: "sdileni",
+              effects: { comfort: 6, understanding: 3, fun: 2 }
+            },
+            uklidnit: {
+              label: "Říct jí, ať nic neřeší",
+              line: "Nemusíš být vůbec nervózní. Je to jen kafe.",
+              reply: "No jo. Jen kafe.",
+              thought: "Jen kafe… Pro mě je to první rande po čtyřiceti letech.",
+              saw: "Že její nervozitu zlehčíš.",
+              note: "Věra to myslela vážně. Rada, ať nic neřeší, jí vzala chuť o tom mluvit. Víc by jí pomohla otázka, jak se cítí.",
+              insight: "doptavani",
+              effects: { comfort: -2, understanding: -3 }
+            },
+            koruny: {
+              label: "Zavtipkovat o korunách",
+              line: "Československé koruny? Tak tohle kafe platím já, ať to nemusíš přepočítávat.",
+              reply: "Ha! To je od tebe hezké. Ale platit budu já, jsem staromódní.",
+              thought: "Vtipné, zasmála jsem se. Nervózní jsem ale pořád.",
+              saw: "Že na její přiznání odpovíš vtipem.",
+              note: "Přiznaná nervozita byla pro Věru výzva ke kontaktu. Vtip ji rozesmál, ale o nervozitě samotné už nikdo nepromluvil.",
+              insight: "vyzvy",
+              effects: { fun: 4, comfort: 1, understanding: -1 }
+            }
+          }
+        },
+        {
+          title: "Jarda",
+          opening: "Můj Jarda by se teď smál, jak se tu třesu. Bylo mu šedesát, když umřel.",
+          signal: "Na chvíli se odmlčí a otáčí prstenem, který nosí na řetízku.",
+          options: {
+            zeptat: {
+              label: "Jemně se na Jardu zeptat",
+              line: "Jaký byl? Klidně mi o něm povídej.",
+              reply: "Tvrdohlavý. A uměl spravit cokoli kromě vlastních bot.",
+              thought: "Na Jardu se mě už dlouho nikdo nezeptal. Tohle je hezčí než jakákoli lichotka.",
+              saw: "Že se zeptáš na Jardu a necháš ji mluvit.",
+              note: "Věra nechtěla, aby se její minulost obcházela. Otázka na Jardu jí ukázala, že může být na rande celá.",
+              insight: "doptavani",
+              effects: { understanding: 7, trust: 3, comfort: 2 }
+            },
+            tema: {
+              label: "Rychle změnit téma",
+              line: "To je mi líto. Hele, a máš ráda kremrole?",
+              reply: "Kremrole? … Jo, mám.",
+              thought: "Řekla jsem o Jardovi jednu větu a hned jsme u kremrolí. Asi se o tom nemá mluvit.",
+              saw: "Že po zmínce o Jardovi rychle přejdeš jinam.",
+              note: "Věra chtěla o Jardovi říct víc. Rychlé nové téma jí naznačilo, že tohle téma tu nemá místo.",
+              insight: "navazuj",
+              effects: { understanding: -4, comfort: -2 }
+            },
+            ticho: {
+              label: "Chvíli nic neříkat",
+              line: "…",
+              reply: "Promiň. Asi jsem to neměla říkat.",
+              thought: "Ticho. Nevím, jestli jsem tím rande nezkazila.",
+              saw: "Že po zmínce o Jardovi chvíli mlčíš.",
+              note: "Ticho mělo být ohleduplné, Věra ho ale vzala jako rozpaky. Stačilo říct, že klidně může pokračovat.",
+              insight: "ticho",
+              effects: { understanding: 1, comfort: -3 }
+            }
+          }
+        },
+        {
+          title: "Mourek",
+          opening: "Musím domů. Mourek má večeři v šest a je přesný jako vlak. Teda jako vlaky dřív.",
+          signal: "Pomalu si zapíná kabát a ještě jednou se na tebe podívá.",
+          options: {
+            ctvrtek: {
+              label: "Navrhnout konkrétní další schůzku",
+              line: "Co takhle příští čtvrtek? Stejná kavárna. A vezmi fotku Jardy i Mourka.",
+              reply: "Čtvrtek platí. Fotky přinesu, jen Mourek je na nich vždycky zamračený.",
+              thought: "Chce vidět i Jardu. Tohle už není jen kafe.",
+              saw: "Že navrhneš konkrétní den a navážeš na to, co ti svěřila.",
+              note: "Věru potěšil konkrétní návrh. Pozvání, ve kterém bylo místo i pro Jardu, patřilo jen jí.",
+              insight: "zajem",
+              agrees: true,
+              effects: { spark: 4, comfort: 4, understanding: 3 }
+            },
+            doprovodit: {
+              label: "Doprovodit ji na tramvaj",
+              line: "Doprovodím tě na tramvaj. Mourek přece nesmí čekat.",
+              reply: "To je od tebe milé. Kdo dneska ještě doprovází na tramvaj?",
+              thought: "Doprovod na tramvaj, jako za mlada. Tak tohle jsem nečekala.",
+              saw: "Že ji doprovodíš a pamatuješ si, že spěchá kvůli Mourkovi.",
+              note: "Věra si odnesla hlavně konec večera. Doprovod na tramvaj jí připomněl, jak se kdysi chodilo na rande.",
+              insight: "vrchol-konec",
+              effects: { comfort: 5, spark: 3 }
+            },
+            nechat: {
+              label: "Nechat další krok na ní",
+              line: "Tak ať se Mourek nezlobí. Ozvi se, kdybys chtěla.",
+              reply: "Jo… Tak ahoj.",
+              thought: "„Kdybys chtěla.“ Takže to celé zůstává na mně.",
+              saw: "Že rozhodnutí o další schůzce necháš na ní.",
+              note: "Věra je po letech na rande nejistá. Věta „ozvi se, kdybys chtěla“ přehodila celé rozhodnutí na ni.",
+              insight: "zajem",
+              effects: { spark: -3, comfort: -2, trust: 1 }
+            }
+          }
+        }
+      ]
+    },
+    {
+      id: "pise",
+      title: "Píše… a zmizí",
+      setting: "Den po prvním rande s Adamem ti v telefonu naskočí „Adam píše…“. Pak zmizí. Pak zase naskočí. Pak zmizí.",
+      person: {
+        id: "adam", name: "Adam", gender: "m", age: 24, job: "student medicíny",
+        weights: { comfort: 3, spark: 2, trust: 2, understanding: 1, fun: 1 },
+        values: "Adam je po prvním rande nervózní a každou zprávu píše třikrát. Nejvíc mu pomůže, když ví, na čem je."
+      },
+      outcomes: {
+        agreed: "Adam se těší na páteční pivo",
+        high: "Adam by šel na druhé rande",
+        mid: "Adam si druhé rande ještě rozmyslí",
+        low: "Adam další rande nechce"
+      },
+      moments: [
+        {
+          title: "Píše…",
+          scene: "„Píše…“ naskočí potřetí. Po deseti minutách přijde jediné slovo:",
+          opening: "Ahoj 🙂",
+          signal: "Na zprávu, kterou psal deset minut, je dost krátká.",
+          options: {
+            vtip: {
+              label: "Vlídně si z toho udělat legraci",
+              line: "Ahoj! Tohle „ahoj“ vypadalo podle „píše…“ na román. Dalo to práci?",
+              reply: "😅 Takže to bylo vidět. Přepisoval jsem to asi pětkrát.",
+              thought: "Trapné… ale vlastně se mi ulevilo. Teď už nemusím dělat, že jsem v klidu.",
+              saw: "Že si všimneš jeho váhání a vlídně si z něj uděláš legraci.",
+              note: "Adam se bál, že jeho váhání bude vidět. Vlídný vtip mu ukázal, že to nevadí a že může psát normálně.",
+              insight: "reflektor",
+              effects: { comfort: 5, fun: 3, trust: 2 }
+            },
+            kratce: {
+              label: "Odpovědět stejně krátce",
+              line: "Ahoj.",
+              reply: "Jak se máš?",
+              thought: "Jedno slovo zpátky. Asi to včera nebylo tak dobré, jak jsem myslel.",
+              saw: "Že odpovíš stejně krátce jako on.",
+              note: "Adam čekal, jestli se konverzace chytí. Krátká odpověď mu přidala nejistotu.",
+              insight: "ticho",
+              effects: { comfort: -4, spark: -2 }
+            },
+            vrele: {
+              label: "Napsat, co se ti na rande líbilo",
+              line: "Ahoj! Včera to bylo fajn. Pořád se směju té historce s kostlivcem z anatomie.",
+              reply: "Fakt? Já se bál, že jsem to s tou anatomií přehnal.",
+              thought: "Pamatuje si i kostlivce! Tak to jsem asi nemusel přepisovat zprávu pětkrát.",
+              saw: "Že napíšeš, co se ti líbilo, a připomeneš konkrétní chvíli.",
+              note: "Adam si celou noc přehrával, jestli rande nezkazil. Konkrétní vzpomínka mu vzala nejistotu.",
+              insight: "zajem",
+              effects: { comfort: 6, spark: 4, trust: 2 }
+            }
+          }
+        },
+        {
+          title: "Tři odstavce",
+          scene: "Adam pošle dlouhou zprávu. Píše, že se před rande bál, že bude mluvit jen o škole.",
+          opening: "…takže jestli jsem byl včera moc ukecaný, tak sorry. Mám zkouškové a nemyslím na nic jiného.",
+          signal: "Zpráva má tři odstavce a na konci smajlík s kapkou potu.",
+          options: {
+            sdilet: {
+              label: "Svěřit se s vlastní nervozitou",
+              line: "Vůbec ne. Upřímně, nervozita seděla na obou stranách stolu. Mně se cestou třásly ruce.",
+              reply: "Fakt? Tak to se mi hned líp dýchá.",
+              thought: "Nebyl jsem v tom sám. Teď už vím, že můžu psát normálně.",
+              saw: "Že mu na upřímnost odpovíš vlastní upřímností.",
+              note: "Adam se svěřil s obavou a čekal, jestli to nevyzní hloupě. Upřímná odpověď z druhé strany mu dodala odvahu.",
+              insight: "sdileni",
+              effects: { comfort: 5, trust: 4, spark: 2 }
+            },
+            rada: {
+              label: "Poradit mu, jak se učit",
+              line: "To dáš! Zkus učení po pětadvaceti minutách s pauzou, mně to hrozně pomohlo.",
+              reply: "Jo, díky… Zkusím to.",
+              thought: "Rada na učení. Já jsem ale psal hlavně o včerejšku.",
+              saw: "Že na jeho zprávu odpovíš radou ke zkouškovému.",
+              note: "Adam nepsal kvůli učení, ale kvůli rande. Rada minula, na co se doopravdy ptal.",
+              insight: "vyzvy",
+              effects: { understanding: -2, comfort: -2, fun: 1 }
+            },
+            palec: {
+              label: "Poslat palec nahoru",
+              line: "👍",
+              reply: "Ok.",
+              thought: "Tři odstavce a palec. Asi jsem to fakt přehnal.",
+              saw: "Že na tři odstavce pošleš jen palec.",
+              note: "Pro Adama byla ta zpráva odvážná. Palec nahoru si vyložil tak, že ji na druhé straně nikdo nečetl.",
+              insight: "vyzvy",
+              effects: { comfort: -5, trust: -2, spark: -2 }
+            }
+          }
+        },
+        {
+          title: "Pátek",
+          opening: "V pátek mi končí zkouškové. Konečně budu zase člověk.",
+          signal: "Zpráva visí bez otazníku, jako by čekal, co s ní uděláš.",
+          options: {
+            patek: {
+              label: "Navrhnout oslavu v pátek",
+              line: "Tak v pátek slavíme konec zkouškového? Já zvu na první pivo, ty vybereš místo.",
+              reply: "Beru! Znám podnik, kde se točí pivo a nikdo nemluví o anatomii.",
+              thought: "Pátek, pivo a žádná anatomie. Tohle si dám do kalendáře hned.",
+              saw: "Že navrhneš konkrétní den a navážeš na to, co mu končí.",
+              note: "Adam nevěděl, jestli smí další setkání navrhnout sám. Konkrétní návrh s jeho pátkem to rozhodl za něj.",
+              insight: "zajem",
+              agrees: true,
+              effects: { spark: 6, comfort: 3, trust: 2 }
+            },
+            stesti: {
+              label: "Popřát mu hodně štěstí",
+              line: "Tak hodně štěstí u zkoušky! Držím palce.",
+              reply: "Díky! 🙏",
+              thought: "Hodně štěstí… Takže o pátku nic. Asi jsem to napsal moc nenápadně.",
+              saw: "Že popřeješ štěstí a na pátek nenavážeš.",
+              note: "Zmínka o pátku byla pro Adama výzva ke kontaktu. Přání štěstí bylo milé, ale pozvání se nedočkal.",
+              insight: "vyzvy",
+              effects: { trust: 1, spark: -3 }
+            },
+            dnes: {
+              label: "Navrhnout, ať se sejdete ještě dnes",
+              line: "Proč čekat do pátku? Pojď dneska na kafe!",
+              reply: "Dneska? Mám zítra zkoušku. Nezlob se, ale ne.",
+              thought: "Dneska? Zítra mám patologii. Je to milé, ale tlačí to.",
+              saw: "Že navrhneš setkání hned, i když má zítra zkoušku.",
+              note: "Adam měl zítra zkoušku a návrh na dnešek ho dostal do úzkých. Odmítnout mu bylo nepříjemné.",
+              insight: "ne",
+              effects: { comfort: -4, spark: 1, trust: -1 }
+            }
+          }
+        }
+      ]
+    },
+    {
+      id: "tramvaj",
+      title: "Poslední tramvaj",
+      setting: "Druhé rande s Radkem se protáhlo. Je půl dvanácté, poslední tramvaj ti jede za čtyři minuty a Radek tě doprovází na zastávku.",
+      person: {
+        id: "radek", name: "Radek", gender: "m", age: 52, job: "truhlář",
+        weights: { trust: 3, comfort: 2, spark: 2, understanding: 1, fun: 1 },
+        values: "Radek je rozvedený a na rande chodí opatrně. Nejvíc si cení, když se na druhého může spolehnout a nic se nežene."
+      },
+      outcomes: {
+        agreed: "Radek tě v sobotu čeká v dílně",
+        high: "Radek by šel na třetí rande",
+        mid: "Radek si třetí rande ještě rozmyslí",
+        low: "Radek třetí rande nechce"
+      },
+      moments: [
+        {
+          title: "Cestou na zastávku",
+          opening: "Víš, co jsem dneska dodělal? Kolébku pro vnučku. Zeť chtěl koupit nějakou z IKEA, tak jsem se urazil.",
+          signal: "Mluví rychleji než celý večer a rukama ukazuje, jak je kolébka velká.",
+          options: {
+            doptat: {
+              label: "Doptat se na kolébku",
+              line: "Počkej, z jakého dřeva? A bude se houpat, nebo se jen tvářit?",
+              reply: "Z třešně! A houpat se bude, to si piš. Ukážu ti fotku.",
+              thought: "Ptá se na dřevo! Na to se mě nikdo nezeptal od vyučení.",
+              saw: "Že se doptáš na detaily jeho práce.",
+              note: "Radek o práci mluví rád, ale málokdo se doptá. Otázka na dřevo mu ukázala, že ho posloucháš doopravdy.",
+              insight: "doptavani",
+              effects: { understanding: 5, trust: 4, comfort: 2 }
+            },
+            spech: {
+              label: "Upozornit, že ti ujede tramvaj",
+              line: "To zní krásně, ale musíme přidat. Za čtyři minuty mi to jede.",
+              reply: "Jasně, jasně. Pospíšíme.",
+              thought: "Zrovna jsem se rozpovídal. Ale tramvaj nepočká, to je pravda.",
+              saw: "Že ho kvůli tramvaji přerušíš.",
+              note: "Radek pochopil, že tramvaj nepočká. Jen ho mrzelo, že kolébka skončila uprostřed věty.",
+              insight: "navazuj",
+              effects: { comfort: -1, understanding: -2, trust: 1 }
+            },
+            ikea: {
+              label: "Zavtipkovat o IKEA",
+              line: "V IKEA mají kolébku za tisícovku a k ní imbusový klíč zdarma.",
+              reply: "No právě! Imbusový klíč. To je přesně ten problém.",
+              thought: "Vtipné. Jen nevím, jestli si nemyslí, že je celá ta kolébka zbytečná.",
+              saw: "Že na jeho kolébku odpovíš vtipem o IKEA.",
+              note: "Kolébka byla pro Radka výzva ke kontaktu. Vtip ho pobavil, ale nevěděl, jestli jeho práci nebereš na lehkou váhu.",
+              insight: "vyzvy",
+              effects: { fun: 3, trust: -2, understanding: -1 }
+            }
+          }
+        },
+        {
+          title: "Na zastávce",
+          scene: "Tramvaj už je vidět na konci ulice.",
+          opening: "Můžu tě obejmout na rozloučenou?",
+          signal: "Ruce drží u těla a čeká na odpověď.",
+          options: {
+            ano: {
+              label: "Říct ano a obejmout ho",
+              line: "Jasně, pojď sem.",
+              reply: "Tohle bylo dobré objetí. Na takové se nezapomíná.",
+              thought: "Zeptal jsem se a bylo to správně. Teď to objetí znamená víc.",
+              saw: "Že na jeho otázku odpovíš jasným ano.",
+              note: "Radek se ptá, protože chce mít jistotu. Jasné ano mu dalo objetí, kvůli kterému se nemusel bát.",
+              insight: "souhlas",
+              effects: { trust: 4, spark: 4, comfort: 3 }
+            },
+            ne: {
+              label: "Říct, že radši ne",
+              line: "Radši ne, ale díky, že se ptáš. Mávnu ti z tramvaje.",
+              reply: "Jasně. Mávni, budu čekat.",
+              thought: "„Ne“ s úsměvem a s mávnutím. To beru, takhle je to v pohodě.",
+              saw: "Že řekneš ne a poděkuješ za otázku.",
+              note: "Radek se ptal, aby si byl jistý. Klidné ne s poděkováním mu nevadilo, protože věděl, na čem je.",
+              insight: "ne",
+              effects: { trust: 5, spark: -2, comfort: 1 }
+            },
+            vahat: {
+              label: "Zaváhat a nic neříct",
+              line: "…",
+              reply: "Promiň, to byla hloupá otázka. Tvoje tramvaj.",
+              thought: "Ticho. Asi jsem to přehnal. Radši bych slyšel ne než nic.",
+              saw: "Že na jeho otázku chvíli neodpovíš.",
+              note: "Radek nevěděl, co ticho znamená, a vzal ho jako odmítnutí. Jasné ano nebo ne by mu pomohlo víc.",
+              insight: "ticho",
+              effects: { comfort: -4, trust: -2, spark: -2 }
+            }
+          }
+        },
+        {
+          title: "Ráno",
+          scene: "Ráno ti pípne zpráva.",
+          opening: "Dobré ráno. Včera jsem ti zapomněl říct, že to byl nejhezčí večer za dlouho.",
+          signal: "Zprávu poslal v 6.12. Truhláři vstávají brzo.",
+          options: {
+            dilna: {
+              label: "Odepsat, že taky, a chtít vidět kolébku",
+              line: "Pro mě taky. Ukážeš mi tu kolébku, až bude hotová?",
+              reply: "Rád. V sobotu ji brousím, přijď se podívat do dílny.",
+              thought: "Chce vidět kolébku. Tohle je víc než zdvořilost.",
+              saw: "Že odpovíš stejně upřímně a navážeš na jeho kolébku.",
+              note: "Radek se o druhé rád stará, ale sám si řekne o málo. Zájem o jeho práci mu ukázal, že o něj stojíš doopravdy.",
+              insight: "zajem",
+              agrees: true,
+              effects: { spark: 5, trust: 4, comfort: 2 }
+            },
+            srdce: {
+              label: "Poslat srdíčko",
+              line: "❤️",
+              reply: "🙂",
+              thought: "Srdíčko je hezké. Jen nevím, jestli znamená „taky“, nebo „díky, ahoj“.",
+              saw: "Že na jeho zprávu pošleš jen srdíčko.",
+              note: "Radka ta zpráva stála odvahu. Srdíčko bylo milé, ale nechalo ho hádat.",
+              insight: "vyzvy",
+              effects: { comfort: 1, trust: -1, spark: 1 }
+            },
+            vecer: {
+              label: "Odepsat až večer",
+              line: "Ahoj, promiň, celý den v jednom kole. Taky to bylo fajn!",
+              reply: "Jasně, chápu. Hezký večer.",
+              thought: "Celý den nic. Už jsem si říkal, že jsem to ráno psal zbytečně.",
+              saw: "Že odepíšeš až večer.",
+              note: "Radek čekal celý den a ticho si vyložil jako odmítnutí. Pozdní odpověď ho uklidnila jen napůl.",
+              insight: "ticho",
+              effects: { comfort: -3, trust: -2, spark: -1 }
+            }
+          }
+        }
+      ]
     }
   ];
 

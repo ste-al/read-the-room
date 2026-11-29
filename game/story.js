@@ -90,6 +90,13 @@ const cafeStory = (() => {
       text: "Když někdo řekne „ne“, třeba že další rande nechce, platí to. Druhá strana ukáže důvody, ale na odpovědi nic nemění.",
       tip: "Když „ne“ slyšíš, poděkuj za upřímnost a dál nenaléhej. Když ho říkáš ty, stačí ho říct klidně, bez dlouhého omlouvání.",
       source: { label: "Pravidlo hry Klapne to?", url: "https://github.com/ste-al/read-the-room/blob/main/docs/navrh-hry.md#souhlas-a-hranice" }
+    },
+    souhlas: {
+      category: "Hranice",
+      title: "Přiblížení je otázka",
+      text: "Každé přiblížení, od objetí po polibek, je otázka. Odpověď přichází slovy i signály a platí jen na to, na co se kdo ptal.",
+      tip: "Zeptej se nahlas, třeba „Můžu tě obejmout?“. Jasné ano i jasné ne jsou dobrá odpověď.",
+      source: { label: "Pravidlo hry Klapne to?", url: "https://github.com/ste-al/read-the-room/blob/main/docs/navrh-hry.md#souhlas-a-hranice" }
     }
   };
 

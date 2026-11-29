@@ -99,8 +99,10 @@ test("a meeting the person has just agreed to is how the situation ends", () => 
       assert.equal(daily.shareLine(situation, moves), `${situation.outcomes.agreed}. Zvládneš to taky?`);
     }
   }
-  // Tereza's farm and Martina's third date, nine ways each.
-  assert.equal(agreed, 18);
+  // Each agreeing last move ends that way whichever two moves came before it.
+  const agreeing = situations.flatMap(situation => Object.values(situation.moments[2].options)).filter(option => option.agrees);
+  assert.ok(agreeing.length > 0);
+  assert.equal(agreed, agreeing.length * 9);
 });
 
 test("each day has one situation for everyone, and the situations take turns", () => {
