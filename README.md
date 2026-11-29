@@ -6,7 +6,9 @@ Vtipný simulátor seznamování, ve kterém zažiješ rande a potom se dozvíš
 
 Otevři [kavárnu na GitHub Pages](https://ste-al.github.io/read-the-room/) nebo [index.html](index.html) ve staženém repozitáři. Hratelná kavárna funguje offline a bez instalace.
 
-Vyber si Kláru, Marka nebo Janu. Ve třech chvílích u stolu volíš záměr a tón, vidíš svou repliku a pak slyšíš odpověď. Až cestou domů otevřeš **Druhou stranu**, můžeš porovnat jinou repliku přes **Co kdyby…** a uložit si konkrétní moment do deníku. Rozehrané rande přežije obnovení stejné karty. Deník si prohlížeč pamatuje i po jejím zavření, pokud povoluje místní úložiště.
+Vyber si Kláru, Marka nebo Janu. Ve třech chvílích u stolu volíš záměr a tón, vidíš svou repliku a pak slyšíš odpověď. Až cestou domů otevřeš **Druhou stranu**, uvidíš u každé chvíle, čeho si protějšek všiml, co si myslel a proč. Ukáže se i to, jak se pohnulo pět ukazatelů (pohodlí, jiskra, zábava, porozumění a důvěra) a jaký obecný poznatek z toho plyne, včetně zdroje. Přes **Co kdyby…** porovnáš jinou repliku.
+
+Poznatky se sbírají v **deníku**, celkem jich je osm. Uložit si tam můžeš i konkrétní chvíli z rande. Rozehrané rande přežije obnovení stejné karty. Deník si prohlížeč pamatuje i po jejím zavření, pokud povoluje místní úložiště.
 
 Kavárna je první hratelná část. Týdenní plán, generátor postav a Situace dne jsou součástí dalšího návrhu.
 

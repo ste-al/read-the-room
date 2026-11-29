@@ -1,19 +1,25 @@
 (() => {
   "use strict";
-  const { tones, moments, people, exchange, opening, restoreRun } = cafeStory;
+  const { tones, meters, baseline, insights, moments, people, exchange, opening, restoreRun, standing } = cafeStory;
   const main = document.querySelector("main");
   const prefix = "klapne-to.cafe.v1.";
   const notePrefix = prefix + "note.";
+  const insightPrefix = prefix + "insight.";
   const runs = new Map();
   const saved = new Set();
+  const found = new Set();
   let noteStorage;
   let canKeepNotes = true;
 
   // A separate key for each note lets two tabs add different moments independently.
   const catalog = [];
+  // The first place in the café where each insight turns up, for the journal's locked cards.
+  const places = {};
   for (const person of people) {
     for (const [index, moment] of moments.entries()) {
       for (const intent of Object.keys(moment.intents)) {
+        const insight = person.scenes[index].answers[intent].insight;
+        if (!places[insight]) places[insight] = { person, index };
         for (const tone of Object.keys(tones)) {
           catalog.push({ key: [person.id, index, intent, tone].join("."), person, index, intent, tone });
         }
@@ -26,6 +32,9 @@
       noteStorage = window.localStorage;
       for (const item of catalog) {
         if (noteStorage.getItem(notePrefix + item.key) === "1") saved.add(item.key);
+      }
+      for (const id of Object.keys(insights)) {
+        if (noteStorage.getItem(insightPrefix + id) === "1") found.add(id);
       }
     } catch {
       canKeepNotes = false;
@@ -64,8 +73,20 @@
     updateCount();
   }
 
+  // Seeing an insight in the Other Side adds it to the journal. Returns true the first time.
+  function discover(id) {
+    if (found.has(id)) return false;
+    found.add(id);
+    try {
+      noteStorage.setItem(insightPrefix + id, "1");
+    } catch {
+      canKeepNotes = false;
+    }
+    return true;
+  }
+
   function updateCount() {
-    document.getElementById("count").textContent = saved.size;
+    document.getElementById("count").textContent = saved.size + found.size;
   }
 
   function showPage(html, title, focus = true) {
@@ -79,6 +100,11 @@
     }
   }
 
+  // Czech past tense follows the person's grammatical gender.
+  function g(person, masculine, feminine) {
+    return person.gender === "f" ? feminine : masculine;
+  }
+
   function avatar(person) {
     return `<span class="avatar ${person.id}" aria-hidden="true">${person.name[0]}</span>`;
   }
@@ -86,6 +112,43 @@
   function personLabel(person) {
     return `<div class="speaker">${avatar(person)}<div><strong>${person.name}, ${person.age}</strong>
       <span>${person.job}</span></div></div>`;
+  }
+
+  function shiftList(effects) {
+    const items = meters.filter(meter => effects[meter.id]).map(meter => {
+      const delta = effects[meter.id];
+      return `<li class="${delta > 0 ? "up" : "down"}">${meter.label} ${delta > 0 ? "+" : "−"}${Math.abs(delta)}</li>`;
+    }).join("");
+    return `<ul class="shifts" aria-label="Jak se pohnuly ukazatele">${items}</ul>`;
+  }
+
+  function insightBody(id, level, fresh = false) {
+    const item = insights[id];
+    const source = item.source.url
+      ? `<a href="${item.source.url}" target="_blank" rel="noopener noreferrer">${item.source.label}<span class="sr-only"> (otevře se v novém okně)</span></a>`
+      : item.source.label;
+    return `<p class="eyebrow">Poznatek · ${item.category}${fresh ? ' <span class="new">Nový v deníku</span>' : ""}</p>
+      <h${level}>${item.title}</h${level}>
+      <p>${item.text}</p>
+      <p class="tip"><strong>Do života:</strong> ${item.tip}</p>
+      <p class="source">Zdroj: ${source}</p>`;
+  }
+
+  function standingPanel(person, run) {
+    const values = standing(person, run.moves);
+    const top = Math.max(...Object.values(person.weights));
+    const rows = meters.map(meter => {
+      const key = person.weights[meter.id] === top;
+      return `<li${key ? ' class="key"' : ""}><span>${meter.label}${key ? " <small>nejdůležitější</small>" : ""}</span>
+        <span class="bar" aria-hidden="true"><i style="width: ${values[meter.id]}%"></i></span>
+        <strong>${values[meter.id]}</strong></li>`;
+    }).join("");
+    return `<section class="standing panel" aria-labelledby="standing-title">
+      <h2 id="standing-title">Jak večer ${g(person, "vnímal", "vnímala")} ${person.name}</h2>
+      <p>${person.values}</p>
+      <ul class="meters">${rows}</ul>
+      <p class="fineprint">Všech pět ukazatelů začínalo na ${baseline} ze 100. U stolu je nevidíš, stejně jako v životě.</p>
+    </section>`;
   }
 
   function home(focus) {
@@ -193,26 +256,37 @@
   }
 
   function recap(person, run, focus) {
+    const fresh = [];
     const cards = run.moves.map((move, index) => {
       const result = exchange(person, index, move);
       const key = [person.id, index, move.intent, move.tone].join(".");
       const stored = saved.has(key);
+      const isNew = discover(result.insight);
+      if (isNew) fresh.push(insights[result.insight].title);
       return `<article class="memory">
         <h2>${moments[index].title}</h2>
         <p class="spoken"><strong>Ty</strong> „${result.line}“</p>
         <p class="spoken"><strong>${person.name}</strong> „${result.reply}“</p>
+        <div class="noticed"><span class="label">${person.name} si ${g(person, "všiml", "všimla")}</span><p>${result.saw}</p></div>
         <div class="thought"><span class="label">V duchu</span><blockquote>„${result.thought}“</blockquote></div>
-        <p class="note">${result.note}</p>
+        <div class="why"><span class="label">Proč</span><p class="note">${result.note}</p>${shiftList(result.effects)}</div>
+        <div class="insight">${insightBody(result.insight, 3, isNew)}</div>
         <div class="recap-actions"><button class="save" data-note="${key}" ${stored ? "disabled" : ""}>
-          ${stored ? rememberLabel() : "Uložit do deníku"}</button></div>
+          ${stored ? rememberLabel() : "Uložit chvíli do deníku"}</button></div>
         ${comparison(person, index, move)}
       </article>`;
     }).join("");
     showPage(`<header class="page-title reveal"><p class="eyebrow">Cestou domů · ${person.name}</p>
       <h1>Druhá strana</h1><p>Vrať se ke třem chvílím u stolu očima svého protějšku.</p></header>
       <div class="memories">${cards}</div>
+      ${standingPanel(person, run)}
       <div class="end-actions"><a class="primary" href="#kavarna">Vybrat jiné rande</a>
         <button type="button" class="secondary" id="replay">Zahrát stejné rande znovu</button></div>`, "Druhá strana", focus);
+    updateCount();
+    if (fresh.length) {
+      document.getElementById("notice").textContent =
+        (fresh.length === 1 ? "Nový poznatek v deníku: " : "Nové poznatky v deníku: ") + fresh.join(", ");
+    }
     for (const button of main.querySelectorAll("[data-note]")) {
       button.addEventListener("click", () => {
         saveNote(button.dataset.note);
@@ -232,7 +306,8 @@
         }
         const result = exchange(item.person, item.index, item);
         output.innerHTML = `<p><strong>Ty</strong> „${result.line}“</p>
-          <p><strong>${person.name}</strong> „${result.reply}“</p><p><strong>V duchu</strong> „${result.thought}“</p>`;
+          <p><strong>${person.name}</strong> „${result.reply}“</p><p><strong>V duchu</strong> „${result.thought}“</p>
+          ${shiftList(result.effects)}`;
       });
     }
     document.getElementById("replay").addEventListener("click", () => {
@@ -249,24 +324,37 @@
   }
 
   function journal(focus) {
+    const ids = Object.keys(insights);
+    const insightCards = ids.map(id => {
+      if (found.has(id)) return `<article class="journal-card insight-entry">${insightBody(id, 3)}</article>`;
+      const place = places[id];
+      return `<article class="journal-card locked"><p class="eyebrow">${insights[id].category}</p>
+        <h3>Zatím neobjeveno</h3>
+        <p>Najdeš ho na rande s ${place.person.withName} ve chvíli „${moments[place.index].title}“.</p></article>`;
+    }).join("");
     const entries = catalog.filter(item => saved.has(item.key));
-    const cards = entries.map(item => {
+    const momentCards = entries.map(item => {
       const result = exchange(item.person, item.index, item);
       return `<article class="journal-card">
         <p class="eyebrow">${item.person.name} · ${moments[item.index].title}</p>
-        <h2>${moments[item.index].intents[item.intent].label} · ${tones[item.tone]}</h2>
+        <h3>${moments[item.index].intents[item.intent].label} · ${tones[item.tone]}</h3>
         <p>${result.note}</p>
         <details><summary>Připomenout rozhovor</summary>
           <p><strong>Ty</strong> „${result.line}“</p><p><strong>${item.person.name}</strong> „${result.reply}“</p>
           <p><strong>V duchu</strong> „${result.thought}“</p></details>
       </article>`;
     }).join("");
-    const contents = cards || `<div class="empty"><h2>První stránka je zatím volná.</h2>
-      <p>Po rande si na Druhé straně vyber chvíli, kterou si chceš zapamatovat.</p>
-      <a class="primary" href="#kavarna">Vybrat si rande <span aria-hidden="true">→</span></a></div>`;
-    showPage(`<header class="page-title"><h1>Deník poznatků</h1></header>
+    const contents = !found.size && !entries.length
+      ? `<div class="empty"><h2>První stránka je zatím volná.</h2>
+        <p>Po prvním rande sem přibudou poznatky z Druhé strany a chvíle, které si uložíš.</p>
+        <a class="primary" href="#kavarna">Vybrat si rande <span aria-hidden="true">→</span></a></div>`
+      : `<section aria-labelledby="insights-title"><h2 class="section-title" id="insights-title">Poznatky</h2>
+          <div class="journal">${insightCards}</div></section>
+        <section aria-labelledby="moments-title"><h2 class="section-title" id="moments-title">Uložené chvíle</h2>
+          ${momentCards ? `<div class="journal">${momentCards}</div>` : '<p class="hint">Zatím tu žádná není. Uložit si ji můžeš na konci rande v Druhé straně.</p>'}</section>`;
+    showPage(`<header class="page-title"><h1>Deník poznatků</h1><p>${found.size} z ${ids.length} poznatků</p></header>
       ${!canKeepNotes ? '<p class="storage-note">Prohlížeč nepovolil trvalé uložení. Deník zůstane dostupný do zavření nebo obnovení stránky.</p>' : ""}
-      <div class="journal">${contents}</div>`, "Deník poznatků", focus);
+      ${contents}`, "Deník poznatků", focus);
   }
 
   function route(focus = true) {
@@ -286,19 +374,27 @@
   window.addEventListener("hashchange", () => route());
   window.addEventListener("storage", event => {
     if (event.storageArea !== noteStorage) return;
-    if (event.key !== null && !event.key.startsWith(notePrefix)) return;
-    if (event.key === null) saved.clear();
-    else {
+    if (event.key === null) {
+      saved.clear();
+      found.clear();
+    } else if (event.key.startsWith(notePrefix)) {
       const key = event.key.slice(notePrefix.length);
       if (!catalog.some(item => item.key === key)) return;
       if (event.newValue === "1") saved.add(key);
       else saved.delete(key);
+    } else if (event.key.startsWith(insightPrefix)) {
+      const id = event.key.slice(insightPrefix.length);
+      if (!Object.hasOwn(insights, id)) return;
+      if (event.newValue === "1") found.add(id);
+      else found.delete(id);
+    } else {
+      return;
     }
     updateCount();
     if (location.hash === "#denik") journal(false);
     for (const button of main.querySelectorAll("[data-note]")) {
       button.disabled = saved.has(button.dataset.note);
-      button.textContent = button.disabled ? rememberLabel() : "Uložit do deníku";
+      button.textContent = button.disabled ? rememberLabel() : "Uložit chvíli do deníku";
     }
   });
   document.querySelector(".skip").addEventListener("click", event => {

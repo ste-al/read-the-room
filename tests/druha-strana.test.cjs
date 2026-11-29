@@ -1,0 +1,87 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { people, moments, tones, meters, baseline, insights, exchange, standing } = require("../game/story.js");
+
+const meterIds = meters.map(meter => meter.id).sort();
+const choices = moments.map(moment => Object.keys(moment.intents).flatMap(intent =>
+  Object.keys(tones).map(tone => ({ intent, tone }))
+));
+
+test("every reaction says what the person noticed, how the meters moved and what it teaches", () => {
+  for (const person of people) {
+    assert.ok(["f", "m"].includes(person.gender));
+    assert.ok(person.withName.trim() && person.values.trim());
+    for (const [index, moves] of choices.entries()) {
+      for (const move of moves) {
+        const result = exchange(person, index, move);
+        assert.equal(typeof result.saw, "string");
+        assert.ok(result.saw.trim());
+        assert.ok(Object.hasOwn(insights, result.insight), result.insight);
+        const shifts = Object.entries(result.effects);
+        assert.ok(shifts.length > 0);
+        for (const [id, delta] of shifts) {
+          assert.ok(meterIds.includes(id), id);
+          assert.ok(Number.isInteger(delta) && delta !== 0 && Math.abs(delta) <= 15, `${id} ${delta}`);
+        }
+      }
+    }
+  }
+});
+
+test("every insight can be found in the café and says where it comes from", () => {
+  const used = new Set();
+  for (const person of people) {
+    for (const scene of person.scenes) {
+      for (const answer of Object.values(scene.answers)) used.add(answer.insight);
+    }
+  }
+  assert.deepEqual([...used].sort(), Object.keys(insights).sort());
+  for (const item of Object.values(insights)) {
+    for (const field of ["category", "title", "text", "tip"]) assert.ok(item[field].trim(), field);
+    assert.ok(item.source.label.trim());
+    if (item.source.url) assert.match(item.source.url, /^https:\/\//);
+  }
+});
+
+test("each person weighs the five meters differently", () => {
+  const profiles = people.map(person => {
+    assert.deepEqual(Object.keys(person.weights).sort(), meterIds);
+    return JSON.stringify(meters.map(meter => person.weights[meter.id]));
+  });
+  assert.equal(new Set(profiles).size, people.length);
+});
+
+test("the meters stay on the 0 to 100 scale for every possible date", () => {
+  for (const person of people) {
+    assert.deepEqual(standing(person, []), Object.fromEntries(meterIds.map(id => [id, baseline])));
+    for (const first of choices[0]) {
+      for (const second of choices[1]) {
+        for (const third of choices[2]) {
+          const values = standing(person, [first, second, third]);
+          assert.deepEqual(Object.keys(values).sort(), meterIds);
+          for (const value of Object.values(values)) assert.ok(value >= 0 && value <= 100);
+        }
+      }
+    }
+  }
+});
+
+test("the meters add up the moments that were actually played", () => {
+  const klara = people.find(person => person.id === "klara");
+  const moves = [{ intent: "ask", tone: "warm" }, { intent: "pause", tone: "warm" }];
+  const values = standing(klara, moves);
+  assert.equal(values.comfort, baseline + 6 + 12);
+  assert.equal(values.understanding, baseline + 8);
+  assert.equal(values.trust, baseline + 4);
+  assert.equal(values.fun, baseline);
+});
+
+test("a spoken no stays a no in the Other Side", () => {
+  const jana = people.find(person => person.id === "jana");
+  for (const tone of Object.keys(tones)) {
+    const result = exchange(jana, 2, { intent: "invite", tone });
+    assert.equal(result.insight, "ne");
+    assert.match(result.reply, /nechci|nepřeju/);
+    assert.doesNotMatch(result.thought, /vlastně chci|možná příště/i);
+  }
+});
