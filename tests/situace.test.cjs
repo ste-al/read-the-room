@@ -153,7 +153,7 @@ test("the shared result shows how the moves landed, not which moves they were", 
       assert.match(lines[1], /^(🟩|🟨|🟥){3}$/u);
       const dare = ["agreed", "high"].includes(daily.ending(situation, moves)) ? "Zvládneš to taky?" : "Zvládneš to líp?";
       assert.equal(lines[2], `${daily.outcome(situation, moves)}. ${dare}`);
-      assert.equal(lines[3], `https://ste-al.github.io/read-the-room/#situace/${number}`);
+      assert.equal(lines[3], `https://ste-al.github.io/read-the-room/#situace/${number}?scena=${situation.id}`);
       for (const moment of situation.moments) {
         for (const option of Object.values(moment.options)) {
           assert.ok(!text.includes(option.label) && !text.includes(option.line), option.label);
@@ -213,4 +213,90 @@ test("saved days stay for a week, so another tab can still finish one after midn
   assert.deepEqual(daily.older(["2026-11-30"], "2026-11-29"), []);
   // The week counts across the end of a month.
   assert.deepEqual(daily.older(["2026-11-30", "2026-12-01"], "2026-12-08"), ["2026-11-30"]);
+});
+
+// Reads still succeed when the browser has no space for another write.
+function limitedStorage() {
+  const values = new Map();
+  return {
+    full: false,
+    getItem: key => values.get(key) ?? null,
+    clear: () => values.clear(),
+    setItem(key, value) {
+      if (this.full) throw new Error("QuotaExceededError");
+      values.set(key, value);
+    }
+  };
+}
+
+test("a full store lets a tab play on and save every move when space returns", () => {
+  const day = daily.forNumber(1);
+  const storage = limitedStorage();
+  const tab = daily.openSaves(storage);
+  const reload = () => daily.openSaves(storage).read(day).run;
+  storage.full = true;
+  tab.advance(day, tab.read(day).run, "priznat");
+  assert.ok(tab.read(day).temporary);
+  assert.deepEqual(tab.read(day).run, { moves: ["priznat"], showReply: true });
+  assert.deepEqual(reload().moves, []);
+  storage.full = false;
+  tab.advance(day, tab.read(day).run);
+  assert.equal(tab.read(day).temporary, false);
+  assert.deepEqual(reload(), { moves: ["priznat"], showReply: false });
+
+  storage.full = true;
+  tab.advance(day, tab.read(day).run, "predstavit");
+  tab.read(daily.forNumber(2));
+  tab.advance(day, tab.read(day).run);
+  tab.advance(day, tab.read(day).run, "prochazka");
+  assert.deepEqual(reload().moves, ["priznat"]);
+  storage.full = false;
+  tab.advance(day, tab.read(day).run);
+  assert.deepEqual(reload(), { moves: ["priznat", "predstavit", "prochazka"], showReply: false });
+});
+
+test("a tab with unsaved moves respects a peer's new save and a cleared store", () => {
+  const day = daily.forNumber(1);
+  const storage = limitedStorage();
+  const a = daily.openSaves(storage), b = daily.openSaves(storage);
+  storage.full = true;
+  a.advance(day, a.read(day).run, "priznat");
+  const unsaved = a.read(day).run;
+  storage.full = false;
+  b.advance(day, b.read(day).run, "zapirat");
+  a.advance(day, unsaved);
+  assert.deepEqual(a.read(day).run, { moves: ["zapirat"], showReply: true });
+  assert.equal(a.read(day).temporary, false);
+  assert.deepEqual(b.read(day).run, a.read(day).run);
+
+  // An earlier removal arrives after the peer's save and this tab's next move.
+  storage.full = true;
+  a.advance(day, a.read(day).run);
+  a.forget(day.key);
+  assert.deepEqual(a.read(day).run, { moves: ["zapirat"], showReply: false });
+
+  const tomorrow = daily.forNumber(2);
+  a.advance(tomorrow, a.read(tomorrow).run, "priznat");
+  storage.clear();
+  a.forget(null);
+  assert.deepEqual(a.read(day).run.moves, []);
+  assert.deepEqual(a.read(tomorrow).run.moves, []);
+});
+
+test("a shared number can open its original scene and preserves a recipient's existing game", () => {
+  const today = daily.forNumber(6);
+  const original = daily.forNumber(6, "kamaradka");
+  assert.equal(original.situation.person.name, "Ondřej");
+  assert.equal(today.situation.person.name, "Eva");
+  assert.equal(daily.forNumber(6, "svatba").situation, today.situation);
+  assert.equal(daily.forNumber(6, "unknown").situation, today.situation);
+  assert.match(daily.shareText(original, ["priznat", "predstavit", "prochazka"]), /#situace\/6\?scena=kamaradka$/);
+  const tab = daily.openSaves(limitedStorage());
+  assert.equal(tab.read(original).day.situation, original.situation);
+  assert.equal(tab.read(today).day.situation, today.situation);
+  tab.advance(today, tab.read(today).run, "rict");
+  assert.equal(tab.read(original).day.situation, today.situation);
+  assert.deepEqual(tab.read(original).run, { moves: ["rict"], showReply: true });
+  tab.advance(original, tab.read(original).run);
+  assert.ok(tab.read(today).run.showReply);
 });
