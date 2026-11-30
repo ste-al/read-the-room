@@ -83,7 +83,8 @@ const weekStory = (() => {
   };
 
   // Every week has a date in Lahůdka on Thursday and one more agreed evening, which changes from week
-  // to week. Each agreed evening has a host who says how the player looked. An evening with friends
+  // to week. Once the person said yes to a second date, the page shows that Thursday as a walk; the week
+  // counts it the same. Each agreed evening has a host who says how the player looked. An evening with friends
   // counts as seeing them; the two weeks without one come first, so a second week without friends
   // can follow soon.
   const date = { id: "rande", detail: "Lahůdka · 18:00", tag: "rande", kind: "social", battery: -25, money: -380, mood: 6 };
@@ -333,7 +334,7 @@ const weekStory = (() => {
       low: "Klíží se ti oči. Dlouhý týden, viď?"
     },
     marek: {
-      good: "Vypadáš odpočatě. Zabral jsem stůl u okna, tam se dobře povídá.",
+      good: "Vypadáš odpočatě. Těšil jsem se, že si v klidu popovídáme.",
       mid: "Vypadáš, že tě něco tíží. Nemusíš hned mluvit.",
       low: "Vypadáš unaveně. Klidně si chvíli jen sedni."
     },
