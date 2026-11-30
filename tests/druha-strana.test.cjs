@@ -1,19 +1,21 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { people, moments, tones, meters, baseline, insights, exchange, standing, verdict } = require("../game/story.js");
+const { people, seconds, moments, momentsOf, tones, meters, baseline, insights, exchange, standing, verdict } = require("../game/story.js");
 const { situations } = require("../game/daily.js");
 const week = require("../game/week.js");
 
 const meterIds = meters.map(meter => meter.id).sort();
-const choices = moments.map(moment => Object.keys(moment.intents).flatMap(intent =>
+const choicesOf = person => momentsOf(person).map(moment => Object.keys(moment.intents).flatMap(intent =>
   Object.keys(tones).map(tone => ({ intent, tone }))
 ));
+const choices = choicesOf(people[0]);
 
 test("every reaction says what the person noticed, how the meters moved and what it teaches", () => {
-  for (const person of people) {
+  // The café with everyone, and the walk with whoever has one.
+  for (const person of [...people, ...seconds]) {
     assert.ok(["f", "m"].includes(person.gender));
     assert.ok(person.withName.trim() && person.values.trim());
-    for (const [index, moves] of choices.entries()) {
+    for (const [index, moves] of choicesOf(person).entries()) {
       for (const move of moves) {
         const result = exchange(person, index, move);
         assert.equal(typeof result.saw, "string");
@@ -30,9 +32,9 @@ test("every reaction says what the person noticed, how the meters moved and what
   }
 });
 
-test("every insight can be found in the café, in Situace dne, in the week or on the way home and says where it comes from", () => {
+test("every insight can be found on a date, in Situace dne, in the week or on the way home and says where it comes from", () => {
   const used = new Set();
-  for (const person of people) {
+  for (const person of [...people, ...seconds]) {
     for (const scene of person.scenes) {
       for (const answer of Object.values(scene.answers)) used.add(answer.insight);
       // Admitting tiredness on a date that starts from a tired week.

@@ -190,7 +190,8 @@ test("a damaged save keeps what is valid and starts the rest again", () => {
   }
   const raw = { style: "samota", person: "marek", plan: ["sam", "__proto__", 3, "keramika", "constructor", "beh", "nic"], lived: true };
   assert.deepEqual(week.restore(raw), {
-    id: 1, round: 1, carry: null, style: "samota", person: "marek", plan: ["sam", null, null, null, null, null, null], lived: false
+    id: 1, round: 1, carry: null, style: "samota", person: "marek", plan: ["sam", null, null, null, null, null, null], lived: false,
+    thursday: null
   });
   // A later week keeps a valid carry only; the plan follows that week's agreed evenings.
   const carry = { battery: 30, money: -210, mood: 41, lonely: true };
@@ -639,4 +640,40 @@ test("a mood carried low from last week is not blamed on an empty battery", () =
   assert.equal(result.verdict.title, "Baterka vydržela, pohoda ne");
   assert.match(result.verdict.lead, /od pondělí/);
   assert.doesNotMatch(result.verdict.lead, /Baterka došla/);
+});
+
+test("the date a Thursday became is kept with its week and its person in every tab", () => {
+  const storage = memoryStorage();
+  const one = week.openPlan(storage);
+  const two = week.openPlan(storage);
+  one.update(state => week.choose(state, "jakkdy", "klara"));
+  calm.forEach((id, index) => { if (id) one.update(state => week.assign(state, index, id)); });
+  one.update(week.live);
+  // Nobody started the date yet.
+  assert.equal(two.read().state.thursday, null);
+  one.update(state => week.setThursday(state, "prvni"));
+  assert.equal(storage.getItem(week.savePrefix + "thursday"), "1:klara:prvni");
+  assert.equal(two.read().state.thursday, "prvni");
+  // Starting it again with the same kind writes nothing, and a lived week stays lived.
+  storage.writes.length = 0;
+  const same = one.update(state => week.setThursday(state, "prvni")).state;
+  assert.deepEqual(storage.writes, []);
+  assert.equal(same.lived, true);
+  assert.equal(week.setThursday(same, "kavarna"), same);
+  assert.equal(week.setThursday(week.empty(), "prvni").thursday, null);
+  // The next week, another person or starting over leave it behind, without writing the old key again.
+  storage.writes.length = 0;
+  const next = one.update(week.nextWeek).state;
+  assert.deepEqual([next.thursday, storage.writes], [null, [week.savePrefix + "week"]]);
+  one.update(state => week.setThursday(state, "druhe"));
+  assert.equal(storage.getItem(week.savePrefix + "thursday"), "2:klara:druhe");
+  // Choosing someone else for Thursday forgets which date the old one became.
+  assert.equal(one.update(state => week.setPerson(state, "marek")).state.thursday, null);
+  assert.equal(two.read().state.thursday, null);
+  one.update(state => week.setPerson(state, "klara"));
+  assert.equal(two.read().state.thursday, null);
+  assert.equal(one.update(week.restart).state.thursday, null);
+  for (const raw of ["2:klara:jinde", "2:jana:druhe", "1:klara:druhe", 7]) {
+    assert.equal(week.restore({ id: 2, person: "klara", thursday: raw }).thursday, null);
+  }
 });

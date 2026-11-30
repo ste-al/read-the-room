@@ -1,7 +1,10 @@
 (() => {
   "use strict";
-  const { tones, meters, baseline, insights, moments, people, exchange, opening, restoreRun, standing, tiredness, intentsAt } = cafeStory;
-  const { prefix, catalog } = cafeJournal;
+  const {
+    tones, meters, baseline, insights, people, seconds, exchange, opening, restoreRun, standing, tiredness, intentsAt,
+    secondOf, isSecond, momentsOf, admitOf, dateKey
+  } = cafeStory;
+  const { prefix, partners, catalog } = cafeJournal;
   const { landings, savePrefix: dailyPrefix } = dailyStory;
   const main = document.querySelector("main");
   const runs = new Map();
@@ -15,12 +18,15 @@
   }
   const journal = cafeJournal.open(storage);
   const dailySaves = dailyStory.openSaves(storage);
-  const { saved, found, guesses } = journal;
+  const { saved, found, guesses, accepted } = journal;
+  // Shown once on a date page that a link to a walk led to before the walk was open.
+  let dateNote = "";
 
-  // The first place in the café where each insight turns up, for the journal's locked cards.
+  // The first place on a date where each insight turns up, for the journal's locked cards. The café
+  // comes before the walks.
   const places = {};
-  for (const person of people) {
-    for (const [index, moment] of moments.entries()) {
+  for (const person of partners) {
+    for (const [index, moment] of momentsOf(person).entries()) {
       for (const intent of Object.keys(moment.intents)) {
         const insight = person.scenes[index].answers[intent].insight;
         if (!places[insight]) places[insight] = { person, index };
@@ -30,28 +36,40 @@
   const dailyInsights = new Set(dailyStory.situations.flatMap(situation =>
     situation.moments.flatMap(moment => Object.values(moment.options).map(option => option.insight))));
   // Cards that only a date started from the week with a tired battery hands out.
-  const arrivalInsights = new Set(people.map(person => person.scenes[0].admit.insight));
+  const arrivalInsights = new Set(partners.map(person => person.scenes[0].admit.insight));
 
+  // Each date is kept on its own: the café with a person, and the walk with them.
   function getRun(person) {
-    if (!runs.has(person.id)) {
+    const key = dateKey(person);
+    if (!runs.has(key)) {
       let data;
       try {
-        data = JSON.parse(sessionStorage.getItem(prefix + person.id));
+        data = JSON.parse(sessionStorage.getItem(prefix + key));
       } catch {
         // A blocked store or an old, incomplete save starts a fresh conversation.
       }
-      runs.set(person.id, restoreRun(data));
+      runs.set(key, restoreRun(data, person));
     }
-    return runs.get(person.id);
+    return runs.get(key);
   }
 
   function storeRun(person, run) {
-    runs.set(person.id, run);
+    const key = dateKey(person);
+    runs.set(key, run);
     try {
-      sessionStorage.setItem(prefix + person.id, JSON.stringify(run));
+      sessionStorage.setItem(prefix + key, JSON.stringify(run));
     } catch {
       // This tab can still play through to the end using the in-memory run.
     }
+  }
+
+  function routeOf(person) {
+    return `#rande/${person.id}${isSecond(person) ? "/druhe" : ""}`;
+  }
+
+  // The walks someone said yes to.
+  function openWalks() {
+    return seconds.filter(person => accepted.has(person.id));
   }
 
   function points(count) {
@@ -123,18 +141,56 @@
     </section>`;
   }
 
-  function home(focus) {
-    const cards = people.map(person => {
-      const run = getRun(person);
-      let action = "Přisednout si";
-      if (run.moves.length || run.arrival !== undefined) action = run.week ? `Pokračovat v rande z ${run.week.round}. týdne` : "Pokračovat v rande";
-      if (run.moves.length === moments.length && !run.showReply) action = "Otevřít Druhou stranu";
-      return `<a class="person-card" href="#rande/${person.id}">
+  function dateCard(person, start) {
+    const run = getRun(person);
+    let action = start;
+    if (run.moves.length || run.arrival !== undefined) action = run.week ? `Pokračovat v rande z ${run.week.round}. týdne` : "Pokračovat v rande";
+    if (run.moves.length === momentsOf(person).length && !run.showReply) action = "Otevřít Druhou stranu";
+    return `<a class="person-card" href="${routeOf(person)}">
         ${personLabel(person)}
         <p>„${person.message}“</p>
         <span class="card-action">${action}<span aria-hidden="true">→</span></span>
       </a>`;
-    }).join("");
+  }
+
+  // Brings the café's invitations up to date. Cards are added and removed one by one, so the card the
+  // player is on stays where it is.
+  function syncWalks() {
+    const section = document.getElementById("walks");
+    if (!section) return;
+    const inside = section.contains(document.activeElement);
+    const walks = openWalks();
+    const list = section.querySelector(".people");
+    if (!walks.length || !list) {
+      section.innerHTML = walksContent();
+    } else {
+      for (const card of Array.from(list.children)) {
+        if (!walks.some(walk => routeOf(walk) === card.getAttribute("href"))) card.remove();
+      }
+      walks.forEach((walk, index) => {
+        if (list.querySelector(`[href="${routeOf(walk)}"]`)) return;
+        const holder = document.createElement("div");
+        holder.innerHTML = dateCard(walk, `Vyrazit · ${walk.place}`);
+        list.insertBefore(holder.firstElementChild, list.children.item(index));
+      });
+    }
+    section.hidden = !walks.length;
+    if (inside && !section.contains(document.activeElement)) {
+      const heading = main.querySelector("h1");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }
+
+  // Invitations to a walk, from whoever said yes at the door.
+  function walksContent() {
+    const walks = openWalks();
+    return walks.length ? `<h2 class="section-title" id="walks-title">Pozvání na druhé rande</h2>
+      <div class="people">${walks.map(person => dateCard(person, `Vyrazit · ${person.place}`)).join("")}</div>` : "";
+  }
+
+  function home(focus) {
+    const cards = people.map(person => dateCard(person, "Přisednout si")).join("");
     showPage(`<section class="hero">
       <div class="hero-copy"><p class="eyebrow">Kavárna Lahůdka</p>
         <h1>S kým si dáš kafe?</h1>
@@ -143,11 +199,18 @@
       <img src="game/lahudka.svg" width="528" height="300" alt="U okna v podvečerní kavárně čekají dva šálky.">
     </section>
     <section aria-label="S kým se můžeš setkat" class="people">${cards}</section>
+    <section class="walks" id="walks" aria-labelledby="walks-title"${openWalks().length ? "" : " hidden"}>${walksContent()}</section>
     <div class="teasers">${dailyTeaser()}${weekTeaser()}</div>`, "Kavárna Lahůdka", focus);
   }
 
-  function intentLabel(index, intent) {
-    return intent === "admit" ? cafeStory.admit.label : moments[index].intents[intent].label;
+  function intentLabel(person, index, intent) {
+    return intent === "admit" ? admitOf(person).label : momentsOf(person)[index].intents[intent].label;
+  }
+
+  function takeDateNote() {
+    const note = dateNote;
+    dateNote = "";
+    return note ? `<p class="daily-note">${note}</p>` : "";
   }
 
   // How the player arrives from the week, and what the person reads from it.
@@ -167,13 +230,15 @@
     return `<div class="fatigue"><span class="label">Únava z týdne</span><p>Baterka na začátku rande: ${arrival} %. ${read}</p>${shiftList(result.fatigue)}</div>`;
   }
 
-  function dateHeader(index, run) {
-    const progress = moments.map((_, i) => `<i class="${i <= index ? "filled" : ""}"></i>`).join("");
+  function dateHeader(person, index, run) {
+    const steps = momentsOf(person);
+    const progress = steps.map((_, i) => `<i class="${i <= index ? "filled" : ""}"></i>`).join("");
+    const where = isSecond(person) ? `Druhé rande · ${person.place}` : "Kavárna Lahůdka";
     return `<header class="page-title">
-      <p class="eyebrow">Kavárna Lahůdka${run.week ? ` · rande z ${run.week.round}. týdne` : ""} · moment ${index + 1} ze ${moments.length}</p>
-      <h1>${moments[index].title}</h1>
+      <p class="eyebrow">${where}${run.week ? ` · rande z ${run.week.round}. týdne` : ""} · moment ${index + 1} ze ${steps.length}</p>
+      <h1>${steps[index].title}</h1>
       <div class="progress" aria-hidden="true">${progress}</div>
-    </header>`;
+    </header>${takeDateNote()}`;
   }
 
   // The first option starts selected unless checked says otherwise; -1 leaves the choice open.
@@ -186,10 +251,10 @@
 
   function choose(person, run, focus) {
     const index = run.moves.length;
-    const moment = moments[index];
-    const intentLabels = Object.entries(intentsAt(index, run.arrival)).map(([id, intent]) => [id, intent.label]);
-    showPage(`${dateHeader(index, run)}<div class="play-grid">
-      <section class="voice" aria-label="U stolu">${personLabel(person)}
+    const moment = momentsOf(person)[index];
+    const intentLabels = Object.entries(intentsAt(index, run.arrival, person)).map(([id, intent]) => [id, intent.label]);
+    showPage(`${dateHeader(person, index, run)}<div class="play-grid">
+      <section class="voice" aria-label="${isSecond(person) ? "Na procházce" : "U stolu"}">${personLabel(person)}
         <blockquote>„${opening(person, index, run.moves)}“</blockquote>
         <div class="cue"><h2>Čeho si můžeš všimnout</h2><p>${person.scenes[index].signal}</p></div>
         ${index === 0 && run.arrival !== undefined ? arrivalCue(person, run.arrival) : ""}
@@ -224,16 +289,19 @@
   function reply(person, run, focus) {
     const index = run.moves.length - 1;
     const result = exchange(person, index, run.moves[index], run.arrival);
-    showPage(`${dateHeader(index, run)}<div class="conversation">
+    const last = index === momentsOf(person).length - 1;
+    // A yes at the door counts from the moment it is heard, even if the player leaves before the guess.
+    if (last) journal.recordYes(person, run);
+    showPage(`${dateHeader(person, index, run)}<div class="conversation">
       <div class="my-line"><span class="label">Tvoje replika</span><p>„${result.line}“</p></div>
       <section class="voice">${personLabel(person)}<blockquote>„${result.reply}“</blockquote></section>
-      <button class="primary" id="next" type="button">${index === moments.length - 1 ? "Otevřít Druhou stranu" : "Pokračovat"} <span aria-hidden="true">→</span></button>
-    </div>`, "Odpověď u stolu", focus);
+      <button class="primary" id="next" type="button">${last ? "Otevřít Druhou stranu" : "Pokračovat"} <span aria-hidden="true">→</span></button>
+    </div>`, isSecond(person) ? "Odpověď na procházce" : "Odpověď u stolu", focus);
     document.getElementById("next").addEventListener("click", () => {
       if (!run.showReply) return;
       run.showReply = false;
       // After the last answer the date waits for the player's guess before the Other Side opens.
-      if (run.moves.length === moments.length) run.guessing = true;
+      if (run.moves.length === momentsOf(person).length) run.guessing = true;
       storeRun(person, run);
       showDate(person);
     });
@@ -241,11 +309,11 @@
 
   // Admitting tiredness is an alternative only after a tired arrival, and the tiredness counts there too.
   function comparison(person, index, move, arrival) {
-    const open = intentsAt(index, arrival);
+    const open = intentsAt(index, arrival, person);
     const alternatives = catalog.filter(item => item.person === person && item.index === index && !item.tired &&
       Object.hasOwn(open, item.intent) && (item.intent !== move.intent || item.tone !== move.tone));
     const options = alternatives.map(item =>
-      `<option value="${item.key}">${intentLabel(index, item.intent)} · ${tones[item.tone]}</option>`
+      `<option value="${item.key}">${intentLabel(person, index, item.intent)} · ${tones[item.tone]}</option>`
     ).join("");
     return `<details class="compare"><summary>Co kdyby…</summary>
       <label>Jiná replika <select><option value="">Vyber jinou možnost</option>${options}</select></label>
@@ -293,6 +361,7 @@
     showPage(`<header class="page-title reveal"><p class="eyebrow">Cestou domů · ${person.name}</p>
       <h1>Než otevřeš Druhou stranu</h1>
       <p>Tipni si, jak se ${person.toName} večer líbil. Pak uvidíš, jak to bylo doopravdy.</p></header>
+      ${takeDateNote()}
       <form class="panel guess" novalidate>
         <fieldset><legend>Jak se ${person.toName} večer líbil? <span class="sr-only">1 znamená vůbec, 10 moc.</span></legend>
           <div class="options scale">${scale}</div>
@@ -326,13 +395,15 @@
   }
 
   function recap(person, run, focus) {
-    const { results, outcome, fresh } = journal.openRecap(person, run);
+    const { results, outcome, fresh, agreed } = journal.openRecap(person, run);
+    const steps = momentsOf(person);
+    const walk = isSecond(person);
     const cards = results.map((result, index) => {
       const move = run.moves[index];
-      const key = [person.id, index, move.intent, move.tone].join(".") + (result.fatigue ? "." + tiredness(run.arrival) : "");
+      const key = [dateKey(person), index, move.intent, move.tone].join(".") + (result.fatigue ? "." + tiredness(run.arrival) : "");
       const stored = saved.has(key);
       return `<article class="memory">
-        <h2>${moments[index].title}</h2>
+        <h2>${steps[index].title}</h2>
         <p class="spoken"><strong>Ty</strong> „${result.line}“</p>
         <p class="spoken"><strong>${person.name}</strong> „${result.reply}“</p>
         <div class="noticed"><span class="label">${person.name} si ${g(person, "všiml", "všimla")}</span><p>${result.saw}</p></div>
@@ -347,13 +418,20 @@
     }).join("");
     // A card that one of the moments already shows is not marked new a second time.
     const verdictIsNew = fresh.has(outcome.insight) && !results.some(result => result.insight === outcome.insight);
-    showPage(`<header class="page-title reveal"><p class="eyebrow">Cestou domů · ${person.name}</p>
-      <h1>Druhá strana</h1><p>Vrať se ke třem chvílím u stolu očima svého protějšku.</p></header>
+    // A yes at the door is followed by a message with the invitation to a walk.
+    const invitation = agreed ? secondOf(person) : null;
+    showPage(`<header class="page-title reveal"><p class="eyebrow">Cestou domů · ${person.name}${walk ? " · druhé rande" : ""}</p>
+      <h1>Druhá strana</h1><p>Vrať se ke třem chvílím ${walk ? "z procházky" : "u stolu"} očima svého protějšku.</p></header>
+      ${takeDateNote()}
       ${verdictPanel(person, outcome, verdictIsNew)}
       <div class="memories">${cards}</div>
       ${standingPanel(person, standing(person, run.moves, run.arrival), `Jak večer ${g(person, "vnímal", "vnímala")} ${person.name}`,
-        "U stolu je nevidíš, stejně jako v životě.")}
-      <div class="end-actions"><a class="primary" href="#kavarna">Vybrat jiné rande</a>
+        walk ? "Na procházce je nevidíš, stejně jako v životě." : "U stolu je nevidíš, stejně jako v životě.")}
+      ${invitation ? `<section class="panel invitation" aria-labelledby="invitation-title">
+        <h2 id="invitation-title">Pozvání na druhé rande</h2>
+        <p>${person.name} ti ${g(person, "napsal", "napsala")}: „${invitation.message}“</p>
+        <div class="end-actions">${walkActions(invitation)}</div></section>` : ""}
+      <div class="end-actions"><a class="${invitation ? "secondary" : "primary"}" href="#kavarna">Vybrat jiné rande</a>
         <button type="button" class="secondary" id="replay">Zahrát stejné rande znovu</button>
         ${tiredness(run.arrival) ? '<button type="button" class="secondary" id="replay-rested">Zahrát rande bez únavy</button>' : ""}</div>`, "Druhá strana", focus);
     updateCount();
@@ -387,20 +465,37 @@
     }
     document.getElementById("replay").addEventListener("click", () => {
       // The same date from the week starts again with the same battery.
-      storeRun(person, restoreRun({ moves: [], showReply: false, arrival: run.arrival, week: run.week }));
+      storeRun(person, restoreRun({ moves: [], showReply: false, arrival: run.arrival, week: run.week }, person));
       showDate(person);
     });
-    // Or as an ordinary date in the café, without the week behind it.
+    // Or as an ordinary date, without the week behind it.
     document.getElementById("replay-rested")?.addEventListener("click", () => {
-      storeRun(person, restoreRun(null));
+      storeRun(person, restoreRun(null, person));
       showDate(person);
     });
+    // A walk already played is opened again or played again, never started over without asking.
+    document.getElementById("walk-again")?.addEventListener("click", () => {
+      storeRun(invitation, restoreRun(null, invitation));
+      location.hash = routeOf(invitation);
+    });
+  }
+
+  // What an invitation offers: the walk, the rest of it, or its Other Side and a new walk.
+  function walkActions(walk) {
+    const run = getRun(walk);
+    const done = run.moves.length === momentsOf(walk).length && !run.showReply && !run.guessing;
+    if (done) {
+      return `<button class="primary" type="button" id="walk-again">Zahrát druhé rande znovu <span aria-hidden="true">→</span></button>
+        <a class="secondary" href="${routeOf(walk)}">Druhá strana procházky</a>`;
+    }
+    const going = run.moves.length > 0 || run.arrival !== undefined;
+    return `<a class="primary" href="${routeOf(walk)}">${going ? "Pokračovat v druhém rande" : "Vyrazit na druhé rande"} <span aria-hidden="true">→</span></a>`;
   }
 
   function showDate(person, focus = true) {
     const run = getRun(person);
     if (run.showReply) reply(person, run, focus);
-    else if (run.moves.length < moments.length) choose(person, run, focus);
+    else if (run.moves.length < momentsOf(person).length) choose(person, run, focus);
     else if (run.guessing) guessPage(person, run, focus);
     else recap(person, run, focus);
   }
@@ -931,8 +1026,8 @@
       `<label class="option"><input type="radio" name="person" value="${person.id}"${state.person === person.id ? " checked" : ""}>
         <span>${person.name}, ${person.age}</span></label>`).join("");
     const lead = again
-      ? `Ve čtvrtek máš rande v Lahůdce a ${event.phrase}. Tady změníš, s kým na rande půjdeš, a můžeš znovu udělat kvíz.`
-      : `Ve čtvrtek máš rande v Lahůdce a ${event.phrase}. Zbývá vybrat, s kým na rande půjdeš.`;
+      ? `Ve čtvrtek máš rande a ${event.phrase}. Tady změníš, s kým na rande půjdeš, a můžeš znovu udělat kvíz.`
+      : `Ve čtvrtek máš rande a ${event.phrase}. Zbývá vybrat, s kým na rande půjdeš.`;
     showPage(`<header class="page-title"><p class="eyebrow">Týden · plán večerů</p><h1>${again ? "Nastavení týdne" : weekTitle(state)}</h1>
         <p>${lead}</p></header>
       ${weekStorageNote(temporary)}
@@ -941,7 +1036,7 @@
       <form class="panel controls week-setup" novalidate>
         <div class="week-style"><p><span class="label">Jak se dobíjíš</span> <strong>${weekStory.styles[state.style].result}</strong></p>
           <button class="secondary small" type="button" id="quiz-again">Udělat kvíz znovu</button></div>
-        <fieldset><legend>S kým máš ve čtvrtek rande v Lahůdce?</legend><div class="options">${personOptions}</div></fieldset>
+        <fieldset><legend>S kým máš ve čtvrtek rande?</legend><div class="options">${personOptions}</div></fieldset>
         <p class="form-error" id="setup-error" role="alert"></p>
         <div class="guess-actions"><button class="primary" type="submit">${again ? "Uložit" : "Naplánovat týden"} <span aria-hidden="true">→</span></button>
           ${again ? '<button class="secondary" type="button" id="setup-back">Zpět k plánu</button>' : ""}</div>
@@ -1025,8 +1120,15 @@
     let body = toggle(`+ Naplánovat večer<span class="sr-only"> ${day.at}</span>`, "plan-slot");
     if (activity) {
       const agreed = index === weekStory.dateDay || index === event.day;
+      // A Thursday that is a walk says where the walk is. It costs the week the same as a date in the café.
+      let { title, detail } = activity;
+      const thursday = index === weekStory.dateDay ? thursdayDate(state) : null;
+      if (thursday && isSecond(thursday)) {
+        title = `Druhé rande s ${thursday.withName}`;
+        detail = detail.replace("Lahůdka", thursday.place);
+      }
       body = `<div class="evening ${activity.tag}${agreed ? " agreed" : ""}">
-        <div class="evening-head"><div><p class="evening-title">${activity.title}</p><p class="evening-detail">${activity.detail}</p></div>
+        <div class="evening-head"><div><p class="evening-title">${title}</p><p class="evening-detail">${detail}</p></div>
           <p class="evening-side"><span class="tag ${activity.tag}">${weekStory.tags[activity.tag]}</span>
             <span class="evening-charge"><span class="sr-only">Baterka </span>${percent(item.delta)}</span></p></div>
         <p class="evening-forecast">Baterka z ${item.before} % na ${item.after} %${activity.money ? ` · ${koruny(activity.money, true)}` : ""}</p>
@@ -1036,6 +1138,21 @@
     }
     return `<li class="day"><h2 class="day-name"><span aria-hidden="true">${day.short}</span><span class="sr-only">${cap(day.name)}</span></h2>
       <div class="day-body">${body}${open ? weekPickerPanel(state, index) : ""}</div></li>`;
+  }
+
+  // The date on this week's Thursday: one already started from this week, or else the next one with the
+  // person, which is the walk once they said yes to it.
+  function thursdayDate(state) {
+    const person = weekStory.partner(state);
+    if (!person) return null;
+    // Once this Thursday's date was started, the week says which one it is, in every tab.
+    if (state.thursday === "druhe" && secondOf(person)) return secondOf(person);
+    if (state.thursday === "prvni") return person;
+    const id = weekStory.idOf(state);
+    const walk = secondOf(person) && accepted.has(person.id) ? secondOf(person) : null;
+    if (walk && getRun(walk).week?.id === id) return walk;
+    if (getRun(person).week?.id === id) return person;
+    return walk || person;
   }
 
   // A week after the first one goes on from where the last one ended. A week with an evening among
@@ -1062,7 +1179,7 @@
     const note = weekRedirect || (state.lived ? "Tenhle týden už máš prožitý. Když plán změníš, prožiješ ho znovu." : "");
     weekRedirect = "";
     showPage(`<header class="page-title"><p class="eyebrow">Týden · plán večerů</p><h1>${weekTitle(state)}</h1>
-        <p>Ve čtvrtek máš rande s ${person.withName} a ${event.phrase}. Zbylé večery naplánuj tak, aby ti na obojí zbyla síla.</p></header>
+        <p>Ve čtvrtek máš ${isSecond(thursdayDate(state)) ? "druhé rande" : "rande"} s ${person.withName} a ${event.phrase}. Zbylé večery naplánuj tak, aby ti na obojí zbyla síla.</p></header>
       ${weekStorageNote(temporary)}
       ${note ? `<p class="daily-note">${note}${state.lived ? ' <a href="#tyden/vysledek">Jak týden dopadl</a>' : ""}</p>` : ""}
       ${weekCarry(state)}
@@ -1151,23 +1268,26 @@
     }).join("");
     const voices = result.voices.map(voice => `<li><strong>${voice.who}</strong><p>„${voice.text}“</p></li>`).join("");
     // Every week has its own Thursday. A date of this week that is under way keeps its own battery, also
-    // before its first line. A date from another week or from the café can still be finished, but a new
-    // one starts with this Thursday's battery and takes its place.
-    const run = getRun(person);
+    // before its first line. Otherwise this Thursday is the next date with the person: the walk once they
+    // said yes to it, the café before that. A date from another week or from outside the week can still
+    // be finished, but a new one starts with this Thursday's battery and takes its place.
     const week = { id: weekStory.idOf(state), round: weekStory.roundOf(state) };
+    const date = thursdayDate(state);
+    const run = getRun(date);
+    const kind = isSecond(date) ? "druhé rande" : "rande";
     const ours = run.week?.id === week.id;
-    const finished = run.moves.length === moments.length && !run.showReply && !run.guessing;
+    const finished = run.moves.length === momentsOf(date).length && !run.showReply && !run.guessing;
     const going = !finished && (run.moves.length > 0 || run.arrival !== undefined);
     const arrival = result.evenings[weekStory.dateDay].before;
-    let dateAction = `<button class="primary" type="button" id="date-start">Zahrát rande s ${person.withName}${finished && ours ? " znovu" : ""} <span aria-hidden="true">→</span></button>`;
-    let arrivalNote = `Na rande dorazíš s ${arrival} % baterky.` + (tiredness(arrival) ? " Únava se ukáže hned v první chvíli u stolu." : "");
+    let dateAction = `<button class="primary" type="button" id="date-start">Zahrát ${kind} s ${person.withName}${finished && ours ? " znovu" : ""} <span aria-hidden="true">→</span></button>`;
+    let arrivalNote = `Na ${kind} dorazíš s ${arrival} % baterky.` + (tiredness(arrival) ? " Únava se ukáže hned v první chvíli." : "");
     if (going && ours) {
-      dateAction = `<a class="primary" href="#rande/${person.id}">Pokračovat v rande s ${person.withName} <span aria-hidden="true">→</span></a>`;
+      dateAction = `<a class="primary" href="${routeOf(date)}">Pokračovat v ${isSecond(date) ? "druhém rande" : "rande"} s ${person.withName} <span aria-hidden="true">→</span></a>`;
       arrivalNote = `Rande už běží. Začalo s ${run.arrival} % baterky.`;
     } else if (going) {
-      const from = run.week ? `z ${run.week.round}. týdne` : "z kavárny";
-      arrivalNote += ` Rozehrané rande ${from} můžeš ještě dohrát. Nové ho nahradí.`;
-      dateAction += `<a class="secondary" href="#rande/${person.id}">Dohrát rande ${from}</a>`;
+      const from = run.week ? `z ${run.week.round}. týdne` : isSecond(date) ? "mimo Týden" : "z kavárny";
+      arrivalNote += ` Rozehrané ${kind} ${from} můžeš ještě dohrát. Nové ho nahradí.`;
+      dateAction += `<a class="secondary" href="${routeOf(date)}">Dohrát ${kind} ${from}</a>`;
     }
     const next = weekStory.eventOf(weekStory.roundOf(state) + 1);
     const lonely = result.friends || next.tag === "kamaradi" ? "" : " Kamarádi tě tenhle týden neviděli. Když je neuvidíš ani příští, pohoda klesne víc.";
@@ -1202,8 +1322,10 @@
       location.hash = "#tyden";
     });
     document.getElementById("date-start")?.addEventListener("click", () => {
-      storeRun(person, restoreRun({ moves: [], showReply: false, arrival, week }));
-      location.hash = "#rande/" + person.id;
+      storeRun(date, restoreRun({ moves: [], showReply: false, arrival, week }, date));
+      // The week remembers which date its Thursday became, for every tab.
+      weekPlan.update(current => weekStory.idOf(current) === week.id ? weekStory.setThursday(current, isSecond(date) ? "druhe" : "prvni") : current);
+      location.hash = routeOf(date);
     });
   }
 
@@ -1233,8 +1355,9 @@
     const card = document.createElement("article");
     card.className = "journal-card";
     card.dataset.moment = item.key;
-    card.innerHTML = `<p class="eyebrow">${item.person.name} · ${moments[item.index].title}${item.tired ? " · z Týdne" : ""}</p>
-      <h3>${intentLabel(item.index, item.intent)} · ${tones[item.tone]}</h3>
+    const date = isSecond(item.person) ? " · druhé rande" : "";
+    card.innerHTML = `<p class="eyebrow">${item.person.name}${date} · ${momentsOf(item.person)[item.index].title}${item.tired ? " · z Týdne" : ""}</p>
+      <h3>${intentLabel(item.person, item.index, item.intent)} · ${tones[item.tone]}</h3>
       <p>${result.note}</p>
       <details><summary>Připomenout rozhovor</summary>
         <p><strong>Ty</strong> „${result.line}“</p><p><strong>${item.person.name}</strong> „${result.reply}“</p>
@@ -1276,9 +1399,9 @@
     document.getElementById("guess-section").hidden = guesses.size === 0;
     if (guesses.size) {
       document.getElementById("guess-summary").textContent = guessSummary();
-      document.getElementById("guess-list").innerHTML = people.filter(person => guesses.has(person.id)).map(person => {
-        const { guess, actual } = guesses.get(person.id);
-        return `<li><strong>${person.name}</strong><span>tvůj odhad ${guess} · ${person.name} ${actual} z 10</span></li>`;
+      document.getElementById("guess-list").innerHTML = partners.filter(person => guesses.has(dateKey(person))).map(person => {
+        const { guess, actual } = guesses.get(dateKey(person));
+        return `<li><strong>${person.name}${isSecond(person) ? " · druhé rande" : ""}</strong><span>tvůj odhad ${guess} · ${person.name} ${actual} z 10</span></li>`;
       }).join("");
     }
 
@@ -1291,8 +1414,13 @@
       // The liking gap belongs to the guess on the way home, not to a moment at the table.
       const place = places[id];
       let hint = "Najdeš ho cestou domů, když si tipneš, jak se protějšku večer líbil.";
-      if (place) hint = `Najdeš ho na rande s ${place.person.withName} ve chvíli „${moments[place.index].title}“.`;
+      const title = place && momentsOf(place.person)[place.index].title;
+      if (place && !isSecond(place.person)) hint = `Najdeš ho na rande s ${place.person.withName} ve chvíli „${title}“.`;
       else if (dailyInsights.has(id)) hint = "Najdeš ho v Situaci dne.";
+      else if (place) {
+        hint = `Najdeš ho na druhém rande s ${place.person.withName} ve chvíli „${title}“. ` +
+          `Na druhé rande se jde, když na konci prvního navrhneš další setkání a ${place.person.name} souhlasí.`;
+      }
       else if (id === "vikend") hint = "Najdeš ho v dalším Týdnu, když začne s vybitou baterkou.";
       else if (weekInsights.has(id)) hint = "Najdeš ho v Týdnu, až ho prožiješ.";
       else if (arrivalInsights.has(id)) hint = "Najdeš ho na rande, na které přijdeš z Týdne s vybitou baterkou.";
@@ -1341,9 +1469,24 @@
     }
   }
 
+  // The person on a date link. A link to a walk that is not open leads to the first date and says why.
+  function datePerson(hash) {
+    const match = /^#rande\/([a-z]+)(\/druhe)?$/.exec(hash);
+    const person = match && people.find(candidate => candidate.id === match[1]);
+    if (!person || !match[2]) return person || null;
+    journal.recordYes(person, getRun(person));
+    const walk = secondOf(person);
+    if (walk && accepted.has(person.id)) return walk;
+    dateNote = walk
+      ? `Druhé rande s ${person.withName} se otevře, až na konci prvního navrhneš další setkání a ${person.name} souhlasí.`
+      : `Druhé rande s ${person.withName} hra zatím nemá.`;
+    history.replaceState(null, "", routeOf(person));
+    return person;
+  }
+
   function route(focus = true) {
+    const person = datePerson(location.hash);
     const hash = location.hash;
-    const person = people.find(p => hash === "#rande/" + p.id);
     const entry = hash.startsWith("#denik/") ? hash.slice("#denik/".length) : null;
     const [dailyPath, query] = hash.split("?");
     const situation = /^#situace(?:\/(\d+))?(\/druha-strana)?$/.exec(dailyPath);
@@ -1403,6 +1546,11 @@
     if (!journal.receive(event.key, event.newValue)) return;
     updateCount();
     syncJournal();
+    // A yes in another tab opens the walk here too: in the café and on the week's Thursday.
+    if (event.key === null || event.key.startsWith(prefix + "second.")) {
+      syncWalks();
+      if (location.hash.startsWith("#tyden") && !main.querySelector("form.week-setup, form.week-quiz, .quiz-result")) redrawWeek();
+    }
     for (const button of main.querySelectorAll("[data-note]")) {
       button.disabled = saved.has(button.dataset.note);
       button.textContent = button.disabled ? rememberLabel() : "Uložit chvíli do deníku";
@@ -1412,6 +1560,8 @@
     event.preventDefault();
     main.focus();
   });
+  // A first date this tab played before walks existed may already hold a yes.
+  for (const person of people) journal.recordYes(person, getRun(person));
   updateCount();
   route(false);
 })();
