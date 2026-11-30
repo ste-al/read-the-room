@@ -5,9 +5,15 @@
 const weekStory = (() => {
   const story = typeof cafeStory === "undefined" ? require("./story.js") : cafeStory;
   const { people } = story;
-  // Each answer and each evening has its own key, so two tabs that plan different evenings at the
-  // same moment never overwrite each other.
-  const savePrefix = "klapne-to.week.v1.";
+  // Each answer, each evening and the week itself have their own key, so two tabs that plan different
+  // evenings at the same moment never overwrite each other. The week key holds the week's number and
+  // what it carried over, so moving to another week is one write: if it fails, the last saved week
+  // stays whole. Evenings and the lived mark name the week they belong to; a value left from another
+  // week reads as empty.
+  const savePrefix = "klapne-to.week.v2.";
+  // The previous version kept a single week under these keys and may still be open in another tab.
+  // Its keys are read once, to move that week over, and never written.
+  const legacyPrefix = "klapne-to.week.v1.";
   const site = "https://ste-al.github.io/read-the-room/";
   const cap = text => text[0].toUpperCase() + text.slice(1);
 
@@ -33,16 +39,17 @@ const weekStory = (() => {
   // Everyone tires after company, only the amount differs.
   const styles = {
     samota: {
-      label: "Dobíjím se o samotě", hint: "Společnost tě unaví rychleji, klid tě nabije víc.", short: "klid",
-      result: "Dobíjíš se o samotě", about: "Po lidech potřebuješ chvíli klidu.", share: "Dobíjím se o samotě.", social: 1.3, alone: 1.3
+      label: "Dobíjím se o samotě", short: "klid", result: "Dobíjíš se o samotě",
+      about: "Ve společnosti se ve hře unavíš rychleji, zato klid tě nabije víc.", share: "Dobíjím se o samotě.", social: 1.3, alone: 1.3
     },
     lide: {
-      label: "Dobíjím se mezi lidmi", hint: "Společnost tě unaví pomaleji, klid tě nabije míň.", short: "lidi",
-      result: "Dobíjíš se mezi lidmi", about: "Společnost ti energii spíš dodává.", share: "Dobíjím se mezi lidmi.", social: 0.7, alone: 0.7
+      label: "Dobíjím se mezi lidmi", short: "lidi", result: "Dobíjíš se mezi lidmi",
+      about: "Ve společnosti se ve hře unavíš pomaleji, zato klid tě nabije méně.", share: "Dobíjím se mezi lidmi.", social: 0.7, alone: 0.7
     },
     jakkdy: {
-      label: "Jak kdy", hint: "Někdy klid, jindy lidi.", short: "jak kdy",
-      result: "Někdy klid, jindy lidi", about: "Záleží na tom, co máš za sebou.", share: "Dobíjím se jak kdy: někdy klidem, jindy mezi lidmi.", social: 1, alone: 1
+      label: "Jak kdy", short: "jak kdy", result: "Někdy klid, jindy lidi",
+      about: "Ve hře tě společnost neunaví rychleji ani pomaleji a klid tě nenabije víc ani méně.",
+      share: "Dobíjím se jak kdy: někdy klidem, jindy mezi lidmi.", social: 1, alone: 1
     }
   };
 
@@ -139,9 +146,16 @@ const weekStory = (() => {
     return days.map((_, index) => index).filter(index => !fixed[index]);
   }
 
+  const counter = value => Number.isSafeInteger(value) && value >= 1;
+
   // A state without a week number is the first week.
   function roundOf(state) {
-    return Number.isInteger(state.round) && state.round >= 1 ? state.round : 1;
+    return counter(state.round) ? state.round : 1;
+  }
+
+  // Which stored week this is. Unlike the round it never repeats, even after starting again.
+  function idOf(state) {
+    return counter(state.id) ? state.id : 1;
   }
 
   // The first week, as the tests and older code know it.
@@ -150,7 +164,7 @@ const weekStory = (() => {
   const free = freeDays(1);
 
   function empty() {
-    return { round: 1, carry: null, style: null, person: null, plan: days.map(() => null), lived: false };
+    return { id: 1, round: 1, carry: null, style: null, person: null, plan: days.map(() => null), lived: false };
   }
 
   function partner(state) {
@@ -195,14 +209,15 @@ const weekStory = (() => {
     return !!carry && typeof carry === "object" &&
       Number.isInteger(carry.battery) && carry.battery >= 0 && carry.battery <= 100 &&
       Number.isInteger(carry.mood) && carry.mood >= 0 && carry.mood <= 100 &&
-      Number.isInteger(carry.money) && Math.abs(carry.money) <= 1000000 && typeof carry.lonely === "boolean";
+      Number.isSafeInteger(carry.money) && typeof carry.lonely === "boolean";
   }
 
   // Saves are checked one field at a time; anything unknown starts that part again.
   function restore(raw) {
     const state = empty();
     if (!raw || typeof raw !== "object") return state;
-    if (Number.isInteger(raw.round) && raw.round >= 1 && raw.round <= 1000) state.round = raw.round;
+    if (counter(raw.id)) state.id = raw.id;
+    if (counter(raw.round)) state.round = raw.round;
     if (state.round > 1 && validCarry(raw.carry)) {
       const { battery, money, mood, lonely } = raw.carry;
       state.carry = { battery, money, mood, lonely };
@@ -335,18 +350,34 @@ const weekStory = (() => {
     return "low";
   }
 
+  // Why the mood ended low, from what really happened that week.
+  function moodReason(state, week, threshold) {
+    if (week.start.mood < threshold) return "Pohoda byla nízko už od pondělí a týden ji dost nezvedl.";
+    if (week.broke) return "Pohodu ubral účet v mínusu.";
+    if (state.plan.filter(id => id === "prescas").length >= 2) return "Pohodu ubraly přesčasy.";
+    if (week.lonely) return "Pohodu ubraly dva týdny bez kamarádů.";
+    if (!week.friends) return "Pohodu ubral týden bez kamarádů.";
+    if (week.evenings.some(item => item.low)) return "Pohodu ubraly večery na rezervu.";
+    return "Chyběly večery, které tě těší.";
+  }
+
   // How the week went, what the others noticed, and which card it teaches.
   function outcome(state) {
     const week = simulate(state);
     const { evenings, end } = week;
     const low = evenings.filter(item => item.low).length;
     const drained = evenings.filter(item => item.drained).length;
-    // A week that ends on the reserve did not suit the player, however calm its evenings were.
+    // A week that ends on the reserve did not suit the player, however calm its evenings were. A low
+    // mood without an empty battery says what lowered it.
     let verdict = { title: "Týden ti sedl", lead: "Síly ti vystačily na všechno, na čem ti záleželo." };
-    if (drained || end.mood < 40) {
+    if (drained) {
       verdict = { title: "Týden tě vyždímal", lead: "Baterka došla dřív než týden. Na pohodě je to znát." };
-    } else if (low || end.mood < 60 || end.battery < reserve) {
+    } else if (end.mood < 40) {
+      verdict = { title: "Baterka vydržela, pohoda ne", lead: `Pohoda skončila na dně. ${moodReason(state, week, 40)}` };
+    } else if (low || end.battery < reserve) {
       verdict = { title: "Týden se dal, ale na rezervu", lead: "Většinu večerů zvládneš, některé ale jdou na dluh." };
+    } else if (end.mood < 60) {
+      verdict = { title: "Týden se dal, pohoda jen ujde", lead: `Síly ti vystačily. ${moodReason(state, week, 60)}` };
     } else if (!week.friends) {
       verdict = { title: "Odpočinutý týden bez kamarádů", lead: "Odpočinku máš dost, jen kamarádi se ptají, kde jsi." };
     }
@@ -391,7 +422,7 @@ const weekStory = (() => {
     if (!state.lived) return state;
     const { end, friends } = simulate(state);
     return {
-      ...state, round: roundOf(state) + 1, plan: days.map(() => null), lived: false,
+      ...state, id: idOf(state) + 1, round: roundOf(state) + 1, plan: days.map(() => null), lived: false,
       carry: { battery: end.battery, money: end.money, mood: end.mood, lonely: !friends }
     };
   }
@@ -399,7 +430,7 @@ const weekStory = (() => {
   // Back to the first week, with the same answers and an empty plan.
   function restart(state) {
     if (roundOf(state) === 1 && !state.carry) return state;
-    return { ...state, round: 1, carry: null, plan: days.map(() => null), lived: false };
+    return { ...state, id: idOf(state) + 1, round: 1, carry: null, plan: days.map(() => null), lived: false };
   }
 
   const insightIds = ["unava", "odpocinek", "vikend"];
@@ -465,24 +496,70 @@ const weekStory = (() => {
     return `Klapne to? · Jak se dobíjím\n${styles[style].share}\n${cap(tally)}\nJak se dobíjíš ty? ${site}#tyden`;
   }
 
-  const fields = ["round", "carry", "style", "person", ...days.map((_, index) => `day.${index}`), "lived"];
+  // The week key comes last: a week that was never saved is saved only together with everything else.
+  const fields = ["style", "person", ...days.map((_, index) => `day.${index}`), "lived", "week"];
 
   // The week counts as lived only for the plan it was lived with. Any change to the plan ends that.
   function signature(state) {
-    return [roundOf(state), state.style, state.person, ...state.plan.map(id => id || "-")].join("|");
+    return [idOf(state), roundOf(state), state.style, state.person, ...state.plan.map(id => id || "-")].join("|");
+  }
+
+  // An evening is stored with the number of its week.
+  function plannedIn(value, id) {
+    const tag = `${id}:`;
+    return typeof value === "string" && value.startsWith(tag) ? value.slice(tag.length) : null;
   }
 
   function fromFields(values) {
-    let carry = null;
+    let week = null;
     try {
-      carry = JSON.parse(values.carry);
+      week = JSON.parse(values.week);
     } catch {
-      // A damaged carry starts the week from the usual values.
+      // A damaged week starts the first one again.
     }
-    const round = /^[1-9]\d{0,3}$/.test(values.round ?? "") ? Number(values.round) : 1;
-    const state = restore({ round, carry, style: values.style, person: values.person, plan: days.map((_, index) => values[`day.${index}`]) });
+    if (!week || typeof week !== "object") week = {};
+    const id = counter(week.id) ? week.id : 1;
+    const state = restore({
+      id, round: week.round, carry: week.carry, style: values.style, person: values.person,
+      plan: days.map((_, index) => plannedIn(values[`day.${index}`], id))
+    });
     state.lived = complete(state) && values.lived === signature(state);
     return state;
+  }
+
+  // What a state looks like in storage. An evening that reads the same in the new state keeps its stored
+  // value, so moving to another week changes the week key only.
+  function toFields(next, current) {
+    const id = idOf(next);
+    const round = roundOf(next);
+    const wanted = {
+      week: JSON.stringify({ id, round, carry: round > 1 ? next.carry : null }),
+      style: next.style, person: next.person, lived: current.values.lived
+    };
+    const agreed = fixedFor(round);
+    next.plan.forEach((activity, index) => {
+      const field = `day.${index}`;
+      const value = agreed[index] ? null : activity;
+      wanted[field] = value === plannedIn(current.values[field], id) ? current.values[field] : value && `${id}:${value}`;
+    });
+    // The lived mark is written when the week is lived and removed when that week's plan is cleared.
+    if (next.lived) wanted.lived = signature(next);
+    else if (id === idOf(current.state) && next.plan.every(item => item === null)) wanted.lived = null;
+    return wanted;
+  }
+
+  // The week as the previous version kept it: one plan without a number, lived when its mark matched.
+  function legacy(storage) {
+    try {
+      const value = field => storage.getItem(legacyPrefix + field);
+      const plan = days.map((_, index) => value(`day.${index}`));
+      if (value("style") === null && value("person") === null && plan.every(id => id === null)) return null;
+      const state = restore({ style: value("style"), person: value("person"), plan });
+      const mark = [state.style, state.person, ...state.plan.map(id => id || "-")].join("|");
+      return { ...state, lived: complete(state) && value("lived") === mark };
+    } catch {
+      return null;
+    }
   }
 
   // Keeps the plan in storage when it can, and in this tab when it cannot. Each change writes only the
@@ -530,19 +607,16 @@ const weekStory = (() => {
       const current = read();
       const next = change(current.state);
       if (next === current.state) return current;
-      const wanted = {
-        round: roundOf(next) > 1 ? String(roundOf(next)) : null,
-        carry: roundOf(next) > 1 && next.carry ? JSON.stringify(next.carry) : null,
-        style: next.style, person: next.person, lived: current.values.lived
-      };
-      const agreed = fixedFor(roundOf(next));
-      next.plan.forEach((id, index) => { wanted[`day.${index}`] = agreed[index] ? null : id; });
-      // The lived mark is written when the week is lived and removed when the plan is cleared.
-      if (next.lived) wanted.lived = signature(next);
-      else if (next.plan.every(id => id === null)) wanted.lived = null;
+      const wanted = toFields(next, current);
       for (const field of fields) {
         const local = pending.get(field);
         if (wanted[field] === current.values[field] && !local) continue;
+        // A week never saved before waits while any other field is unsaved, so half of a week is
+        // never read back as the whole of it.
+        if (field === "week" && stored("week").value === null && [...pending.keys()].some(key => key !== "week")) {
+          pending.set("week", { value: wanted.week, base: null });
+          continue;
+        }
         write(field, wanted[field], local ? local.base : stored(field).value);
       }
       return read();
@@ -561,12 +635,21 @@ const weekStory = (() => {
       }
     }
 
+    // A week from the previous version moves over the first time this version finds no week of its own.
+    let moved = null;
+    try {
+      if (storage && storage.getItem(savePrefix + "week") === null) moved = legacy(storage);
+    } catch {
+      // Without a readable store there is nothing to move.
+    }
+    if (moved) update(() => moved);
+
     return { read, update, forget };
   }
 
   return {
-    savePrefix, site, days, start, budget, reserve, styles, tags, activities, events, fixed, dateDay, weddingDay, free, insightIds, quiz,
-    empty, partner, eventOf, fixedFor, freeDays, evening, roundOf, startOf, charge, restore, ready, missing, complete,
+    savePrefix, legacyPrefix, site, days, start, budget, reserve, styles, tags, activities, events, fixed, dateDay, weddingDay, free,
+    insightIds, quiz, empty, partner, eventOf, fixedFor, freeDays, evening, roundOf, idOf, startOf, charge, restore, ready, missing, complete,
     choose, setStyle, setPerson, assign, live, clear, nextWeek, restart, simulate, moodWord, level, outcome,
     quizCounts, quizTie, quizStyle, quizShareText, openPlan
   };

@@ -19,7 +19,14 @@ function* paths(arrival) {
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 test("a date from the week keeps the battery it started with, and only a tired one can admit it", () => {
-  assert.deepEqual(restoreRun({ moves: [], showReply: false, arrival: 18 }), { moves: [], showReply: false, arrival: 18 });
+  // A date from the week belongs to its week. One started before weeks had numbers belongs to the first.
+  assert.deepEqual(restoreRun({ moves: [], showReply: false, arrival: 18, week: { id: 4, round: 2 } }),
+    { moves: [], showReply: false, arrival: 18, week: { id: 4, round: 2 } });
+  assert.deepEqual(restoreRun({ moves: [], showReply: false, arrival: 18 }), { moves: [], showReply: false, arrival: 18, week: { id: 1, round: 1 } });
+  for (const week of [null, "2", { id: 0, round: 1 }, { id: 2, round: 1.5 }, { id: 2 }]) {
+    assert.deepEqual(restoreRun({ moves: [], showReply: false, arrival: 18, week }).week, { id: 1, round: 1 });
+  }
+  assert.deepEqual(restoreRun({ moves: [], showReply: false, week: { id: 4, round: 2 } }), { moves: [], showReply: false });
   for (const arrival of [-1, 101, 2.5, "18", null]) {
     assert.deepEqual(restoreRun({ moves: [], showReply: false, arrival }), { moves: [], showReply: false });
   }
@@ -106,8 +113,8 @@ test("every tired date plays to the end, and saying it out loud brings back what
       for (const moves of paths(arrival)) {
         const value = rating(person, moves, arrival);
         assert.ok(Number.isInteger(value) && value >= 1 && value <= 10);
-        const restored = restoreRun(JSON.parse(JSON.stringify({ moves, showReply: false, guess: 5, arrival })));
-        assert.deepEqual(restored, { moves, showReply: false, guess: 5, arrival });
+        const restored = restoreRun(JSON.parse(JSON.stringify({ moves, showReply: false, guess: 5, arrival, week: { id: 3, round: 3 } })));
+        assert.deepEqual(restored, { moves, showReply: false, guess: 5, arrival, week: { id: 3, round: 3 } });
         if (moves[0].intent === "admit") admitted.push(value);
         else {
           unsaid.push(value);

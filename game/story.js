@@ -469,7 +469,13 @@ const cafeStory = (() => {
         typeof raw.showReply === "boolean" && (!raw.showReply || raw.moves.length > 0) &&
         Array.from(raw.moves).every((move, index) => validMove(index, move, arrival))) {
       const run = { moves: raw.moves.map(({ intent, tone }) => ({ intent, tone })), showReply: raw.showReply };
-      if (arrival !== undefined) run.arrival = arrival;
+      if (arrival !== undefined) {
+        run.arrival = arrival;
+        // The week the date belongs to. A date started before weeks had numbers belongs to the first.
+        const week = raw.week;
+        const count = value => Number.isSafeInteger(value) && value >= 1;
+        run.week = week && count(week.id) && count(week.round) ? { id: week.id, round: week.round } : { id: 1, round: 1 };
+      }
       // A finished date either waits for the guess or keeps it: a whole number from 1 to 10, or null when
       // skipped. A date finished before there were guesses opens in the Other Side as if it was skipped.
       if (run.moves.length === moments.length && !run.showReply) {

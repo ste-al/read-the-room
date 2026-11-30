@@ -127,7 +127,7 @@
     const cards = people.map(person => {
       const run = getRun(person);
       let action = "Přisednout si";
-      if (run.moves.length || run.arrival !== undefined) action = "Pokračovat v rande";
+      if (run.moves.length || run.arrival !== undefined) action = run.week ? `Pokračovat v rande z ${run.week.round}. týdne` : "Pokračovat v rande";
       if (run.moves.length === moments.length && !run.showReply) action = "Otevřít Druhou stranu";
       return `<a class="person-card" href="#rande/${person.id}">
         ${personLabel(person)}
@@ -167,10 +167,10 @@
     return `<div class="fatigue"><span class="label">Únava z týdne</span><p>Baterka na začátku rande: ${arrival} %. ${read}</p>${shiftList(result.fatigue)}</div>`;
   }
 
-  function dateHeader(index) {
+  function dateHeader(index, run) {
     const progress = moments.map((_, i) => `<i class="${i <= index ? "filled" : ""}"></i>`).join("");
     return `<header class="page-title">
-      <p class="eyebrow">Kavárna Lahůdka · moment ${index + 1} ze ${moments.length}</p>
+      <p class="eyebrow">Kavárna Lahůdka${run.week ? ` · rande z ${run.week.round}. týdne` : ""} · moment ${index + 1} ze ${moments.length}</p>
       <h1>${moments[index].title}</h1>
       <div class="progress" aria-hidden="true">${progress}</div>
     </header>`;
@@ -188,7 +188,7 @@
     const index = run.moves.length;
     const moment = moments[index];
     const intentLabels = Object.entries(intentsAt(index, run.arrival)).map(([id, intent]) => [id, intent.label]);
-    showPage(`${dateHeader(index)}<div class="play-grid">
+    showPage(`${dateHeader(index, run)}<div class="play-grid">
       <section class="voice" aria-label="U stolu">${personLabel(person)}
         <blockquote>„${opening(person, index, run.moves)}“</blockquote>
         <div class="cue"><h2>Čeho si můžeš všimnout</h2><p>${person.scenes[index].signal}</p></div>
@@ -224,7 +224,7 @@
   function reply(person, run, focus) {
     const index = run.moves.length - 1;
     const result = exchange(person, index, run.moves[index], run.arrival);
-    showPage(`${dateHeader(index)}<div class="conversation">
+    showPage(`${dateHeader(index, run)}<div class="conversation">
       <div class="my-line"><span class="label">Tvoje replika</span><p>„${result.line}“</p></div>
       <section class="voice">${personLabel(person)}<blockquote>„${result.reply}“</blockquote></section>
       <button class="primary" id="next" type="button">${index === moments.length - 1 ? "Otevřít Druhou stranu" : "Pokračovat"} <span aria-hidden="true">→</span></button>
@@ -387,7 +387,7 @@
     }
     document.getElementById("replay").addEventListener("click", () => {
       // The same date from the week starts again with the same battery.
-      storeRun(person, restoreRun({ moves: [], showReply: false, arrival: run.arrival }));
+      storeRun(person, restoreRun({ moves: [], showReply: false, arrival: run.arrival, week: run.week }));
       showDate(person);
     });
     // Or as an ordinary date in the café, without the week behind it.
@@ -700,8 +700,9 @@
   const weekPlan = weekStory.openPlan(storage);
   const weekInsights = new Set(weekStory.insightIds);
   const { days: weekDays, reserve } = weekStory;
-  // The evening whose options are open, and which part of the setup is open: the quiz, its result or
-  // the settings. The plan is shown otherwise. The quiz answers stay in this tab until the quiz ends.
+  // The evening whose options are open, with the week it was opened in ({ id, index }), and which part of
+  // the setup is open: the quiz, its result or the settings. The plan is shown otherwise. The quiz
+  // answers stay in this tab until the quiz ends.
   let weekPicker = null;
   let weekStep = null;
   let weekQuiz = { index: 0, answers: [] };
@@ -868,19 +869,20 @@
     });
   }
 
-  // What the result means in the game, shown on an evening with friends and one alone.
+  // What the result means in the game, shown on an evening with friends and one alone, next to the
+  // setting in between.
   function styleExample(style) {
     const { deskovky, sam } = weekStory.activities;
     const drain = Math.abs(weekStory.charge(deskovky, style));
     const usualDrain = Math.abs(weekStory.charge(deskovky, "jakkdy"));
     const gain = weekStory.charge(sam, style);
     const usualGain = weekStory.charge(sam, "jakkdy");
-    if (drain === usualDrain) {
-      return `${deskovky.title} ti vezmou ${drain}\u00a0% baterky a večer jen pro sebe tě nabije o ${gain}\u00a0%, stejně jako většinu lidí.`;
+    if (drain === usualDrain && gain === usualGain) {
+      return `${deskovky.title} tě stojí ${drain}\u00a0% baterky a večer jen pro sebe tě nabije o ${gain}\u00a0%.`;
     }
-    const only = drain < usualDrain ? "jen " : "";
-    return `${deskovky.title}, které většině lidí vezmou ${usualDrain}\u00a0% baterky, tobě vezmou ${only}${drain}\u00a0%.
-      Večer jen pro sebe tě zato nabije ${only}o ${gain}\u00a0% místo ${usualGain}\u00a0%.`;
+    const setting = `při nastavení ${weekStory.styles.jakkdy.label}`;
+    return `${deskovky.title} tě stojí ${drain}\u00a0% baterky, ${setting} ${usualDrain}\u00a0%.
+      Večer jen pro sebe tě nabije o ${gain}\u00a0%, ${setting} o ${usualGain}\u00a0%.`;
   }
 
   function weekQuizResult(current, focus) {
@@ -891,9 +893,9 @@
     const counts = weekStory.quizCounts(answers);
     // Each count stays on one line with its label.
     const tally = Object.entries(weekStory.styles).map(([key, item]) => `${item.short.replaceAll(" ", "\u00a0")}\u00a0${counts[key]}`).join(" · ");
-    const tie = weekStory.quizTie(answers) ? " Odpovědi se rozdělily nastejno, a tak vychází něco mezi." : "";
+    const tie = weekStory.quizTie(answers) ? "Odpovědi se rozdělily nastejno, a tak vychází něco mezi. " : "";
     showPage(`<header class="page-title reveal"><p class="eyebrow">Kvíz · výsledek</p>
-        <h1>${style.result}</h1><p>${style.about}${tie}</p></header>
+        <h1>${style.result}</h1><p>${tie}${style.about}</p></header>
       ${weekStorageNote(temporary)}
       <div class="quiz-result">
         <section class="panel" aria-labelledby="meaning-title"><h2 id="meaning-title">Co to znamená ve hře</h2>
@@ -1018,7 +1020,7 @@
 
   function weekDay(state, item, firstBroke, event) {
     const { index, day, activity } = item;
-    const open = weekPicker === index;
+    const open = weekPicker?.id === weekStory.idOf(state) && weekPicker.index === index;
     const toggle = (text, extra) => `<button class="${extra}" type="button" data-plan="${index}" aria-expanded="${open}"${open ? ' aria-controls="picker"' : ""}>${text}</button>`;
     let body = toggle(`+ Naplánovat večer<span class="sr-only"> ${day.at}</span>`, "plan-slot");
     if (activity) {
@@ -1053,6 +1055,10 @@
     const { evenings: rows, start, end } = weekStory.simulate(state);
     const firstBroke = rows.findIndex(item => item.money < 0);
     const left = weekStory.missing(state);
+    // A choice opened in another week, or for an evening that is no longer free, closes.
+    if (weekPicker && (weekPicker.id !== weekStory.idOf(state) || !weekStory.freeDays(weekStory.roundOf(state)).includes(weekPicker.index))) {
+      weekPicker = null;
+    }
     const note = weekRedirect || (state.lived ? "Tenhle týden už máš prožitý. Když plán změníš, prožiješ ho znovu." : "");
     weekRedirect = "";
     showPage(`<header class="page-title"><p class="eyebrow">Týden · plán večerů</p><h1>${weekTitle(state)}</h1>
@@ -1078,34 +1084,39 @@
       return Boolean(main.querySelector(".week"));
     }
     function openFor(index) {
-      weekPicker = index;
+      weekPicker = { id: weekStory.idOf(weekPlan.read().state), index };
       if (redraw()) document.getElementById("picker-title")?.focus();
     }
     function backTo(index) {
       weekPicker = null;
-      if (redraw()) main.querySelector(`[data-plan="${index}"]`)?.focus();
+      if (!redraw()) return;
+      const target = main.querySelector(`[data-plan="${index}"]`) || main.querySelector("h1");
+      if (target.tagName === "H1") target.tabIndex = -1;
+      target.focus();
     }
     list.addEventListener("click", event => {
       const toggle = event.target.closest("[data-plan]");
       const pick = event.target.closest("[data-pick]");
       if (toggle) {
         const index = Number(toggle.dataset.plan);
-        if (weekPicker === index) backTo(index);
+        if (weekPicker?.index === index) backTo(index);
         else openFor(index);
-      } else if (pick) {
-        const index = weekPicker;
-        const id = pick.dataset.pick || null;
-        weekPlan.update(current => weekStory.assign(current, index, id));
+      } else if (pick && weekPicker) {
+        // The choice counts only for the week it was opened in, and is announced once it is in the plan.
+        const { id: opened, index } = weekPicker;
+        const choice = pick.dataset.pick || null;
+        const saved = weekPlan.update(current => weekStory.idOf(current) === opened ? weekStory.assign(current, index, choice) : current).state;
+        const applied = weekStory.idOf(saved) === opened && saved.plan[index] === choice;
         backTo(index);
-        document.getElementById("notice").textContent = id
-          ? `${cap(weekDays[index].name)}: ${weekStory.activities[id].title}.`
-          : `${cap(weekDays[index].name)} čeká na naplánování.`;
-      } else if (event.target.closest("#picker-close")) {
-        backTo(weekPicker);
+        let message = "Plán se mezitím změnil v jiné kartě. Vyber večer znovu.";
+        if (applied) message = choice ? `${cap(weekDays[index].name)}: ${weekStory.activities[choice].title}.` : `${cap(weekDays[index].name)} čeká na naplánování.`;
+        document.getElementById("notice").textContent = message;
+      } else if (event.target.closest("#picker-close") && weekPicker) {
+        backTo(weekPicker.index);
       }
     });
     list.addEventListener("keydown", event => {
-      if (event.key === "Escape" && weekPicker !== null && event.target.closest(".picker")) backTo(weekPicker);
+      if (event.key === "Escape" && weekPicker !== null && event.target.closest(".picker")) backTo(weekPicker.index);
     });
     document.getElementById("week-setup").addEventListener("click", () => {
       weekStep = "settings";
@@ -1139,22 +1150,24 @@
         ${meter(`battery ${level}`, item.after)}<strong class="figure">${item.after} %</strong></li>`;
     }).join("");
     const voices = result.voices.map(voice => `<li><strong>${voice.who}</strong><p>„${voice.text}“</p></li>`).join("");
-    // The café keeps a date that was already played. The week's Thursday is a new one, so a finished
-    // date in the café is only replayed when the player asks for it.
+    // Every week has its own Thursday. A date of this week that is under way keeps its own battery, also
+    // before its first line. A date from another week or from the café can still be finished, but a new
+    // one starts with this Thursday's battery and takes its place.
     const run = getRun(person);
+    const week = { id: weekStory.idOf(state), round: weekStory.roundOf(state) };
+    const ours = run.week?.id === week.id;
     const finished = run.moves.length === moments.length && !run.showReply && !run.guessing;
-    // A new date from the week starts with Thursday's battery. A date already under way keeps its own,
-    // also when it was opened from the week and the first line is still to come.
     const going = !finished && (run.moves.length > 0 || run.arrival !== undefined);
-    const arrival = going ? run.arrival : result.evenings[weekStory.dateDay].before;
-    const dateAction = going
-      ? `<a class="primary" href="#rande/${person.id}">Pokračovat v rande s ${person.withName} <span aria-hidden="true">→</span></a>`
-      : `<button class="primary" type="button" id="date-start">Zahrát rande s ${person.withName}${finished ? " znovu" : ""} <span aria-hidden="true">→</span></button>`;
-    let arrivalNote = "";
-    if (going && arrival !== undefined) arrivalNote = `Rande už běží. Začalo s ${arrival} % baterky.`;
-    else if (!going) {
-      arrivalNote = `Na rande dorazíš s ${arrival} % baterky.` +
-        (tiredness(arrival) ? " Únava se ukáže hned v první chvíli u stolu." : "");
+    const arrival = result.evenings[weekStory.dateDay].before;
+    let dateAction = `<button class="primary" type="button" id="date-start">Zahrát rande s ${person.withName}${finished && ours ? " znovu" : ""} <span aria-hidden="true">→</span></button>`;
+    let arrivalNote = `Na rande dorazíš s ${arrival} % baterky.` + (tiredness(arrival) ? " Únava se ukáže hned v první chvíli u stolu." : "");
+    if (going && ours) {
+      dateAction = `<a class="primary" href="#rande/${person.id}">Pokračovat v rande s ${person.withName} <span aria-hidden="true">→</span></a>`;
+      arrivalNote = `Rande už běží. Začalo s ${run.arrival} % baterky.`;
+    } else if (going) {
+      const from = run.week ? `z ${run.week.round}. týdne` : "z kavárny";
+      arrivalNote += ` Rozehrané rande ${from} můžeš ještě dohrát. Nové ho nahradí.`;
+      dateAction += `<a class="secondary" href="#rande/${person.id}">Dohrát rande ${from}</a>`;
     }
     const next = weekStory.eventOf(weekStory.roundOf(state) + 1);
     const lonely = result.friends || next.tag === "kamaradi" ? "" : " Kamarádi tě tenhle týden neviděli. Když je neuvidíš ani příští, pohoda klesne víc.";
@@ -1189,7 +1202,7 @@
       location.hash = "#tyden";
     });
     document.getElementById("date-start")?.addEventListener("click", () => {
-      storeRun(person, restoreRun({ moves: [], showReply: false, arrival }));
+      storeRun(person, restoreRun({ moves: [], showReply: false, arrival, week }));
       location.hash = "#rande/" + person.id;
     });
   }
