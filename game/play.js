@@ -1,8 +1,8 @@
 (() => {
   "use strict";
   const {
-    tones, meters, baseline, insights, people, seconds, exchange, opening, restoreRun, standing, tiredness, intentsAt,
-    secondOf, isSecond, momentsOf, admitOf, dateKey
+    tones, meters, baseline, insights, people, seconds, meetings, city, exchange, opening, restoreRun, standing, tiredness,
+    intentsAt, secondOf, isSecond, isMeeting, momentsOf, admitOf, fromWeek, dateKey
   } = cafeStory;
   const { prefix, partners, catalog } = cafeJournal;
   const { landings, savePrefix: dailyPrefix } = dailyStory;
@@ -36,9 +36,9 @@
   const dailyInsights = new Set(dailyStory.situations.flatMap(situation =>
     situation.moments.flatMap(moment => Object.values(moment.options).map(option => option.insight))));
   // Cards that only a date started from the week with a tired battery hands out.
-  const arrivalInsights = new Set(partners.map(person => person.scenes[0].admit.insight));
+  const arrivalInsights = new Set(partners.filter(fromWeek).map(person => person.scenes[0].admit.insight));
 
-  // Each date is kept on its own: the café with a person, and the walk with them.
+  // Each scene is kept on its own: the café with a person, the walk with them, and a meeting in the city.
   function getRun(person) {
     const key = dateKey(person);
     if (!runs.has(key)) {
@@ -64,7 +64,25 @@
   }
 
   function routeOf(person) {
+    if (isMeeting(person)) return `#setkani/${person.id}`;
     return `#rande/${person.id}${isSecond(person) ? "/druhe" : ""}`;
+  }
+
+  // How the pages of each kind of scene say where it happens: at the table, on the walk, at the gym.
+  const sceneWords = {
+    kavarna: { at: "U stolu", from: "u stolu", eyes: "svého protějšku" },
+    druhe: { at: "Na procházce", from: "z procházky", eyes: "svého protějšku" },
+    stena: { at: "Na bouldru", from: "na bouldru", eyes: "druhého" }
+  };
+
+  function wordsOf(person) {
+    return sceneWords[person.date || "kavarna"];
+  }
+
+  // What follows a name wherever a scene is listed: nothing for the café.
+  function sceneTag(person) {
+    if (isSecond(person)) return " · druhé rande";
+    return isMeeting(person) ? ` · ${person.place}` : "";
   }
 
   // The walks someone said yes to.
@@ -141,15 +159,22 @@
     </section>`;
   }
 
-  function dateCard(person, start) {
+  // What a card offers for a scene: to start it, to go on with it, or its Other Side.
+  function cardAction(person, start) {
     const run = getRun(person);
     let action = start;
-    if (run.moves.length || run.arrival !== undefined) action = run.week ? `Pokračovat v rande z ${run.week.round}. týdne` : "Pokračovat v rande";
+    if (run.moves.length || run.arrival !== undefined) {
+      action = run.week ? `Pokračovat v rande z ${run.week.round}. týdne` : isMeeting(person) ? "Pokračovat v setkání" : "Pokračovat v rande";
+    }
     if (run.moves.length === momentsOf(person).length && !run.showReply) action = "Otevřít Druhou stranu";
+    return action;
+  }
+
+  function dateCard(person, start) {
     return `<a class="person-card" href="${routeOf(person)}">
         ${personLabel(person)}
         <p>„${person.message}“</p>
-        <span class="card-action">${action}<span aria-hidden="true">→</span></span>
+        <span class="card-action">${cardAction(person, start)}<span aria-hidden="true">→</span></span>
       </a>`;
   }
 
@@ -200,7 +225,100 @@
     </section>
     <section aria-label="S kým se můžeš setkat" class="people">${cards}</section>
     <section class="walks" id="walks" aria-labelledby="walks-title"${openWalks().length ? "" : " hidden"}>${walksContent()}</section>
-    <div class="teasers">${dailyTeaser()}${weekTeaser()}</div>`, "Kavárna Lahůdka", focus);
+    <div class="teasers">${cityTeaser()}${dailyTeaser()}${weekTeaser()}</div>`, "Kavárna Lahůdka", focus);
+  }
+
+  function cityTeaser() {
+    return `<a class="city-teaser" href="#mesto"><span class="eyebrow">Město · Praha</span>
+      <strong>Kam dnes vyrazíš?</strong>
+      <span class="card-action">Otevřít mapu<span aria-hidden="true">→</span></span></a>`;
+  }
+
+  // Names the way Czech lists them: "Klára, Marek a Jana".
+  function namesList(names) {
+    return names.length > 1 ? `${names.slice(0, -1).join(", ")} a ${names.at(-1)}` : names.join("");
+  }
+
+  // Who is at a place on the map and where its card leads. The café holds the first dates. A walk
+  // lights up once its person said yes at the door, a meeting is there any time.
+  function placeState(place) {
+    if (place.id === "lahudka") {
+      return { lit: true, href: "#kavarna", action: place.start, who: `U stolů čekají ${namesList(people.map(person => person.name))}.` };
+    }
+    const person = [...seconds, ...meetings].find(candidate => candidate.spot === place.id);
+    if (isSecond(person) && !accepted.has(person.id)) {
+      return { lit: false, who: `Sem tě pozve ${person.name}, když ${g(person, "mu", "jí")} na konci prvního rande navrhneš další setkání.` };
+    }
+    const who = isMeeting(person) ? person.seen : `${person.name}: „${person.message}“`;
+    return { lit: true, href: routeOf(person), action: cardAction(person, place.start), who };
+  }
+
+  function placeItem(place, index) {
+    const state = placeState(place);
+    const body = `<span class="pin-number" aria-hidden="true">${index + 1}</span>
+      <span class="place-text"><span class="eyebrow">${place.district}${state.lit ? "" : " · zatím zavřeno"}</span>
+        <strong>${place.name}</strong><span class="place-who">${state.who}</span></span>
+      ${state.lit ? `<span class="card-action">${state.action}<span aria-hidden="true">→</span></span>` : ""}`;
+    return `<li class="${state.lit ? "open" : "closed"}" data-place="${place.id}" data-state="${[state.lit, state.href, state.action].join("|")}">
+      ${state.lit ? `<a class="place-card" href="${state.href}">${body}</a>` : `<div class="place-card">${body}</div>`}</li>`;
+  }
+
+  // A schematic Prague: the Vltava from south to north with its bend around Holešovice, two parks and a
+  // pin for each place. The list beside it says the same in words, so the drawing is one picture.
+  function cityMap() {
+    const pins = city.map((place, index) => {
+      const { lit, href } = placeState(place);
+      const left = place.x < 150;
+      return `<g class="pin${lit ? " lit" : ""}"${lit ? ` data-href="${href}"` : ""} transform="translate(${place.x} ${place.y})">
+        ${lit ? '<circle class="halo" r="26"></circle>' : ""}<circle class="dot" r="16"></circle>
+        <text class="num" y="6">${index + 1}</text>
+        <text class="name" x="${left ? -24 : 24}" y="6" text-anchor="${left ? "end" : "start"}">${place.label}</text></g>`;
+    }).join("");
+    return `<svg class="city-map" viewBox="0 0 400 440" role="img" aria-labelledby="city-map-title">
+      <title id="city-map-title">Schematická mapa Prahy. Čísla na ní odpovídají místům v seznamu.</title>
+      <rect class="land" width="400" height="440" rx="24"></rect>
+      <ellipse class="park" cx="255" cy="134" rx="48" ry="22"></ellipse>
+      <ellipse class="park" cx="116" cy="250" rx="26" ry="40"></ellipse>
+      <path class="river" d="M172 452 C166 410 160 372 164 340 C168 300 178 262 186 226 C192 200 214 192 250 192 C300 192 340 184 346 150 C352 114 330 92 292 90 C252 88 228 92 212 80 C196 66 190 40 186 -12"></path>
+      <text class="river-name" x="180" y="424">Vltava</text>
+      <g class="north" transform="translate(364 46)"><path d="M0 -18 L8 4 L0 -1 L-8 4 Z"></path><text y="22">S</text></g>
+      ${pins}
+    </svg>`;
+  }
+
+  function cityPage(focus) {
+    showPage(`<header class="page-title"><p class="eyebrow">Praha</p><h1>Kam dnes vyrazíš?</h1>
+      <p>Místa svítí, když tam na tebe někdo čeká. Další se rozsvítí, až tě tam někdo pozve.</p></header>
+      <div class="city">
+        <div class="city-figure">${cityMap()}</div>
+        <ol class="places" id="places" aria-label="Místa na mapě">${city.map(placeItem).join("")}</ol>
+      </div>`, "Město", focus);
+    // A pin works like its card for a pointer. The list is there for everyone.
+    main.querySelector(".city-figure").addEventListener("click", event => {
+      const pin = event.target.closest("[data-href]");
+      if (pin) location.hash = pin.dataset.href;
+    });
+  }
+
+  // Brings the map up to date after a yes or a cleared journal in another tab. Only the places that
+  // changed are drawn again; when the card the player was on goes away, focus goes to the heading.
+  function syncCity() {
+    const list = document.getElementById("places");
+    if (!list) return;
+    const inside = list.contains(document.activeElement);
+    main.querySelector(".city-figure").innerHTML = cityMap();
+    city.forEach((place, index) => {
+      const item = list.children.item(index);
+      const holder = document.createElement("template");
+      holder.innerHTML = placeItem(place, index).trim();
+      const next = holder.content.firstElementChild;
+      if (item.dataset.state !== next.dataset.state) item.replaceWith(next);
+    });
+    if (inside && !list.contains(document.activeElement)) {
+      const heading = main.querySelector("h1");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
   }
 
   function intentLabel(person, index, intent) {
@@ -233,7 +351,7 @@
   function dateHeader(person, index, run) {
     const steps = momentsOf(person);
     const progress = steps.map((_, i) => `<i class="${i <= index ? "filled" : ""}"></i>`).join("");
-    const where = isSecond(person) ? `Druhé rande · ${person.place}` : "Kavárna Lahůdka";
+    const where = isSecond(person) ? `Druhé rande · ${person.place}` : isMeeting(person) ? person.place : "Kavárna Lahůdka";
     return `<header class="page-title">
       <p class="eyebrow">${where}${run.week ? ` · rande z ${run.week.round}. týdne` : ""} · moment ${index + 1} ze ${steps.length}</p>
       <h1>${steps[index].title}</h1>
@@ -254,7 +372,7 @@
     const moment = momentsOf(person)[index];
     const intentLabels = Object.entries(intentsAt(index, run.arrival, person)).map(([id, intent]) => [id, intent.label]);
     showPage(`${dateHeader(person, index, run)}<div class="play-grid">
-      <section class="voice" aria-label="${isSecond(person) ? "Na procházce" : "U stolu"}">${personLabel(person)}
+      <section class="voice" aria-label="${wordsOf(person).at}">${personLabel(person)}
         <blockquote>„${opening(person, index, run.moves)}“</blockquote>
         <div class="cue"><h2>Čeho si můžeš všimnout</h2><p>${person.scenes[index].signal}</p></div>
         ${index === 0 && run.arrival !== undefined ? arrivalCue(person, run.arrival) : ""}
@@ -296,7 +414,7 @@
       <div class="my-line"><span class="label">Tvoje replika</span><p>„${result.line}“</p></div>
       <section class="voice">${personLabel(person)}<blockquote>„${result.reply}“</blockquote></section>
       <button class="primary" id="next" type="button">${last ? "Otevřít Druhou stranu" : "Pokračovat"} <span aria-hidden="true">→</span></button>
-    </div>`, isSecond(person) ? "Odpověď na procházce" : "Odpověď u stolu", focus);
+    </div>`, `Odpověď ${wordsOf(person).at.toLowerCase()}`, focus);
     document.getElementById("next").addEventListener("click", () => {
       if (!run.showReply) return;
       run.showReply = false;
@@ -397,7 +515,8 @@
   function recap(person, run, focus) {
     const { results, outcome, fresh, agreed } = journal.openRecap(person, run);
     const steps = momentsOf(person);
-    const walk = isSecond(person);
+    const words = wordsOf(person);
+    const meeting = isMeeting(person);
     const cards = results.map((result, index) => {
       const move = run.moves[index];
       const key = [dateKey(person), index, move.intent, move.tone].join(".") + (result.fatigue ? "." + tiredness(run.arrival) : "");
@@ -420,19 +539,20 @@
     const verdictIsNew = fresh.has(outcome.insight) && !results.some(result => result.insight === outcome.insight);
     // A yes at the door is followed by a message with the invitation to a walk.
     const invitation = agreed ? secondOf(person) : null;
-    showPage(`<header class="page-title reveal"><p class="eyebrow">Cestou domů · ${person.name}${walk ? " · druhé rande" : ""}</p>
-      <h1>Druhá strana</h1><p>Vrať se ke třem chvílím ${walk ? "z procházky" : "u stolu"} očima svého protějšku.</p></header>
+    showPage(`<header class="page-title reveal"><p class="eyebrow">Cestou domů · ${person.name}${sceneTag(person)}</p>
+      <h1>Druhá strana</h1><p>Vrať se ke třem chvílím ${words.from} očima ${words.eyes}.</p></header>
       ${takeDateNote()}
       ${verdictPanel(person, outcome, verdictIsNew)}
       <div class="memories">${cards}</div>
       ${standingPanel(person, standing(person, run.moves, run.arrival), `Jak večer ${g(person, "vnímal", "vnímala")} ${person.name}`,
-        walk ? "Na procházce je nevidíš, stejně jako v životě." : "U stolu je nevidíš, stejně jako v životě.")}
+        `${words.at} je nevidíš, stejně jako v životě.`)}
       ${invitation ? `<section class="panel invitation" aria-labelledby="invitation-title">
         <h2 id="invitation-title">Pozvání na druhé rande</h2>
         <p>${person.name} ti ${g(person, "napsal", "napsala")}: „${invitation.message}“</p>
         <div class="end-actions">${walkActions(invitation)}</div></section>` : ""}
-      <div class="end-actions"><a class="${invitation ? "secondary" : "primary"}" href="#kavarna">Vybrat jiné rande</a>
-        <button type="button" class="secondary" id="replay">Zahrát stejné rande znovu</button>
+      <div class="end-actions">${meeting ? '<a class="primary" href="#mesto">Vybrat jiné místo</a>'
+        : `<a class="${invitation ? "secondary" : "primary"}" href="#kavarna">Vybrat jiné rande</a>`}
+        <button type="button" class="secondary" id="replay">${meeting ? "Zahrát setkání znovu" : "Zahrát stejné rande znovu"}</button>
         ${tiredness(run.arrival) ? '<button type="button" class="secondary" id="replay-rested">Zahrát rande bez únavy</button>' : ""}</div>`, "Druhá strana", focus);
     updateCount();
     if (fresh.size) {
@@ -1355,8 +1475,7 @@
     const card = document.createElement("article");
     card.className = "journal-card";
     card.dataset.moment = item.key;
-    const date = isSecond(item.person) ? " · druhé rande" : "";
-    card.innerHTML = `<p class="eyebrow">${item.person.name}${date} · ${momentsOf(item.person)[item.index].title}${item.tired ? " · z Týdne" : ""}</p>
+    card.innerHTML = `<p class="eyebrow">${item.person.name}${sceneTag(item.person)} · ${momentsOf(item.person)[item.index].title}${item.tired ? " · z Týdne" : ""}</p>
       <h3>${intentLabel(item.person, item.index, item.intent)} · ${tones[item.tone]}</h3>
       <p>${result.note}</p>
       <details><summary>Připomenout rozhovor</summary>
@@ -1401,7 +1520,7 @@
       document.getElementById("guess-summary").textContent = guessSummary();
       document.getElementById("guess-list").innerHTML = partners.filter(person => guesses.has(dateKey(person))).map(person => {
         const { guess, actual } = guesses.get(dateKey(person));
-        return `<li><strong>${person.name}${isSecond(person) ? " · druhé rande" : ""}</strong><span>tvůj odhad ${guess} · ${person.name} ${actual} z 10</span></li>`;
+        return `<li><strong>${person.name}${sceneTag(person)}</strong><span>tvůj odhad ${guess} · ${person.name} ${actual} z 10</span></li>`;
       }).join("");
     }
 
@@ -1415,15 +1534,16 @@
       const place = places[id];
       let hint = "Najdeš ho cestou domů, když si tipneš, jak se protějšku večer líbil.";
       const title = place && momentsOf(place.person)[place.index].title;
-      if (place && !isSecond(place.person)) hint = `Najdeš ho na rande s ${place.person.withName} ve chvíli „${title}“.`;
+      if (place && !place.person.date) hint = `Najdeš ho na rande s ${place.person.withName} ve chvíli „${title}“.`;
       else if (dailyInsights.has(id)) hint = "Najdeš ho v Situaci dne.";
-      else if (place) {
+      else if (place && isSecond(place.person)) {
         hint = `Najdeš ho na druhém rande s ${place.person.withName} ve chvíli „${title}“. ` +
           `Na druhé rande se jde, když na konci prvního navrhneš další setkání a ${place.person.name} souhlasí.`;
       }
       else if (id === "vikend") hint = "Najdeš ho v dalším Týdnu, když začne s vybitou baterkou.";
       else if (weekInsights.has(id)) hint = "Najdeš ho v Týdnu, až ho prožiješ.";
       else if (arrivalInsights.has(id)) hint = "Najdeš ho na rande, na které přijdeš z Týdne s vybitou baterkou.";
+      else if (place) hint = `Najdeš ho ${place.person.placeIn} při setkání s ${place.person.withName} ve chvíli „${title}“.`;
       card.innerHTML = unlocked ? insightBody(id, 3) : `<p class="eyebrow">${insights[id].category}</p>
         <h3>Zatím neobjeveno</h3>
         <p>${hint}</p>`;
@@ -1469,8 +1589,11 @@
     }
   }
 
-  // The person on a date link. A link to a walk that is not open leads to the first date and says why.
+  // The person on a date or meeting link. A link to a walk that is not open leads to the first date and
+  // says why.
   function datePerson(hash) {
+    const meeting = /^#setkani\/([a-z]+)$/.exec(hash);
+    if (meeting) return meetings.find(candidate => candidate.id === meeting[1]) || null;
     const match = /^#rande\/([a-z]+)(\/druhe)?$/.exec(hash);
     const person = match && people.find(candidate => candidate.id === match[1]);
     if (!person || !match[2]) return person || null;
@@ -1500,6 +1623,10 @@
     } else if (situation) {
       document.getElementById("daily-link").setAttribute("aria-current", "page");
       dailyRoute(situation, new URLSearchParams(query).get("scena"), focus);
+    } else if (hash === "#mesto" || isMeeting(person)) {
+      document.getElementById("city-link").setAttribute("aria-current", person ? "location" : "page");
+      if (person) showDate(person, focus);
+      else cityPage(focus);
     } else {
       document.getElementById("cafe-link").setAttribute("aria-current", person ? "location" : "page");
       if (person) showDate(person, focus);
@@ -1549,6 +1676,7 @@
     // A yes in another tab opens the walk here too: in the café and on the week's Thursday.
     if (event.key === null || event.key.startsWith(prefix + "second.")) {
       syncWalks();
+      syncCity();
       if (location.hash.startsWith("#tyden") && !main.querySelector("form.week-setup, form.week-quiz, .quiz-result")) redrawWeek();
     }
     for (const button of main.querySelectorAll("[data-note]")) {
