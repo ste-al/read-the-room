@@ -77,6 +77,20 @@ const cafeStory = (() => {
       tip: "Po trapasu se zasměj a jdi dál. Dlouhým omlouváním na něj jen upozorníš.",
       source: { label: "Gilovich a kol., 2000", url: "https://doi.org/10.1037/0022-3514.78.2.211" }
     },
+    unava: {
+      category: "Ty",
+      title: "Únava se může ozvat později",
+      text: "Studenti, kteří dvanáct dní zapisovali svůj den, měli mezi lidmi hned lepší náladu. Asi o tři hodiny později ale v průměru hlásili víc únavy, bez ohledu na povahu. Souviselo to hlavně s počtem lidí, které potkali. Hovor s jedním blízkým člověkem podle autorů vyčerpávat nemusí.",
+      tip: "Po rušném večeru si naplánuj klidnější. Únava po lidech neznamená, že tě nebavili.",
+      source: { label: "Leikas a Ilmarinen, 2017", url: "https://doi.org/10.1111/jopy.12264" }
+    },
+    odpocinek: {
+      category: "Ty",
+      title: "Odpočinek se dá naplánovat",
+      text: "Výzkum zotavení po práci rozlišuje čtyři zážitky, které pomáhají: vypnout hlavu od práce, uvolnit se, zažít něco nového, v čem se zlepšuješ, a rozhodovat o svém čase. Nabít tě tak může gauč, ale i kurz nebo běh.",
+      tip: "Do týdne si zapiš i večer, kdy nic nemusíš. A občas takový, kdy se naučíš něco nového.",
+      source: { label: "Sonnentag a Fritz, 2007", url: "https://doi.org/10.1037/1076-8998.12.3.204" }
+    },
     "vrchol-konec": {
       category: "Paměť",
       title: "Konec si pamatujeme nejvíc",
