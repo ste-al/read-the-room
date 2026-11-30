@@ -56,6 +56,13 @@ const cafeStory = (() => {
       tip: "Přidávej po kouskách a nespěchej. Na osobnější otázku odpověz i ty.",
       source: { label: "Aron a kol., 1997", url: "https://doi.org/10.1177/0146167297234003" }
     },
+    rada: {
+      category: "Rozhovor",
+      title: "Rada, o kterou nikdo nežádal",
+      text: "Autorka studie nejdřív zaznamenala 93 rad z běžného života a popsala šest typů rozhovorů, ve kterých rada zazní. Pak 420 studentů hodnotilo ukázkové rozhovory. Podle toho, kdy v rozhovoru rada přišla, působila víc, nebo méně jako vyžádaná. A čím víc jako vyžádaná působila, tím víc podle hodnotitelů brala ohled na toho, komu se radí.",
+      tip: "Než poradíš, zeptej se, jestli o radu druhý stojí. Někdo chce na řešení přijít bez nápovědy.",
+      source: { label: "Goldsmith, 2000", url: "https://doi.org/10.1080/03637750009376492" }
+    },
     vyzvy: {
       category: "Vztahy",
       title: "Všimni si výzvy",
@@ -76,6 +83,13 @@ const cafeStory = (() => {
       text: "Ve dvou studiích se lidé cítili lépe ve dnech, kdy se o dobrou zprávu s někým podělili, a to víc, než by odpovídalo samotné zprávě. Ve dvou dalších byli lidé spokojenější ve vztahu, když jim partner na dobré zprávy obvykle odpovídal s nadšením a zájmem.",
       tip: "Když ti někdo řekne dobrou zprávu, zeptej se, jak se to stalo, a dej mu prostor prožít ji znovu. Samotné „gratuluju“ je málo.",
       source: { label: "Gable a kol., 2004", url: "https://doi.org/10.1037/0022-3514.87.2.228" }
+    },
+    pochvala: {
+      category: "Vztahy",
+      title: "Pochvala potěší víc, než čekáš",
+      text: "V sérii pokusů lidé napsali někomu upřímnou pochvalu a odhadli, jak se po ní bude cítit. Soustavně podcenili, jak moc druhého potěší, a přecenili, jak trapně mu u toho bude. Lidé přitom sami říkají, že chválí méně, než by chtěli.",
+      tip: "Když tě na druhém něco zaujme, řekni mu to. Stačí jedna konkrétní věta.",
+      source: { label: "Zhao a Epley, 2021", url: "https://doi.org/10.1037/pspa0000277" }
     },
     lez: {
       category: "Vztahy",
@@ -252,6 +266,56 @@ const cafeStory = (() => {
   ];
   const walkAdmit = { ...admit, playful: "Varuju tě, moje sociální baterka bliká načerveno. Snad se při chůzi dobíjí." };
 
+  // A meeting with someone new at the climbing gym: a problem they keep falling off, a rest on the mat,
+  // and the lockers. Nobody comes here from the week, so there is no tiredness to admit.
+  const wall = [
+    {
+      title: "Projekt",
+      intents: {
+        advise: {
+          label: "Poradit, jak na to",
+          warm: "Zkus tam dát patu na tu hranu. Mně to tak vyšlo.",
+          playful: "Mám pro tebe zaručený fígl: levou nohu výš a víc víry v sebe."
+        },
+        ask: {
+          label: "Zeptat se na jeho plán",
+          warm: "Na čem to přesně padá? Vypadá to, že už máš plán.",
+          playful: "Kolikátý pokus? Vedeš si statistiku, nebo to už radši nepočítáš?"
+        }
+      }
+    },
+    {
+      title: "Na žíněnce",
+      intents: {
+        praise: {
+          label: "Ocenit, co se mu povedlo",
+          warm: "Ten dlouhý krok na začátku vypadal fakt lehce.",
+          playful: "Ten dlouhý krok na začátku byl tak elegantní, že by si zasloužil potlesk."
+        },
+        work: {
+          label: "Zeptat se na práci",
+          warm: "Čím se vlastně živíš?",
+          playful: "Tak a teď vážně: čím se živíš, když zrovna nevisíš na stropě?"
+        }
+      }
+    },
+    {
+      title: "U skříněk",
+      intents: {
+        invite: {
+          label: "Navrhnout společné lezení",
+          warm: "Lezeš tu i příští týden? Můžeme to zkusit spolu.",
+          playful: "Až ten projekt dolezeš, chci u toho být. Kdy jdeš příště?"
+        },
+        goodbye: {
+          label: "Rozloučit se",
+          warm: "Díky za pokec. Ať ti to příště vyjde.",
+          playful: "Hodně štěstí s projektem. Ten chyt už se tě určitě bojí."
+        }
+      }
+    }
+  ];
+
   function tiredness(arrival) {
     if (!Number.isInteger(arrival) || arrival < 0 || arrival > 100) return null;
     if (arrival < arrivals.low) return "low";
@@ -346,7 +410,7 @@ const cafeStory = (() => {
         }
       ],
       second: {
-        place: "Stromovka",
+        place: "Stromovka", spot: "stromovka",
         message: "Sejdeme se u vchodu do Stromovky? Vezmu termosku s čajem.",
         values: "Kláře i na procházce nejvíc záleží na pohodlí a na tom, jestli se může zasmát.",
         scenes: [
@@ -505,7 +569,7 @@ const cafeStory = (() => {
         }
       ],
       second: {
-        place: "Náplavka u Vltavy",
+        place: "Náplavka u Vltavy", spot: "naplavka",
         message: "Píšu, jak jsem slíbil. Půjdeš se mnou podvečer k řece? Ukážu ti místo, kde nahrávám ptáky.",
         values: "Marek si i na procházce nejvíc cení porozumění a klidu, ve kterém může domyslet větu.",
         scenes: [
@@ -665,12 +729,105 @@ const cafeStory = (() => {
     }
   ];
 
+  // People the player meets somewhere in the city, not in the café. Each has their place, the moments of
+  // that place and a line for the map about what they are doing there before the two of you meet.
+  const meetings = [
+    {
+      id: "viktor", name: "Viktor", withName: "Viktorem", toName: "Viktorovi", gender: "m", age: 32, job: "statik",
+      date: "stena", place: "Bouldr Smíchov", placeIn: "v Bouldru Smíchov", spot: "bouldr",
+      seen: "Na stěně visí Viktor. Už třetí týden padá ze stejného chytu.",
+      weights: { understanding: 3, comfort: 2, fun: 2, spark: 1, trust: 1 },
+      values: "Viktorovi na stěně nejvíc záleží na tom, aby mu druhý rozuměl. Svůj projekt chce vyřešit sám a rád se u toho zasměje.",
+      scenes: [
+        {
+          opening: "Potřetí za sebou. Ten chyt unese tunu, to bych ti spočítal. Jen já se na něm neudržím ani pět vteřin.",
+          signal: "Sedí na žíněnce, kouká nahoru a prsty si ve vzduchu přehrává kroky.",
+          answers: {
+            advise: {
+              note: "Viktor vzal radu jako dobře míněnou. Na řešení ale chtěl přijít sám, bez nápovědy.",
+              saw: "Že mu radíš, ještě než o radu stojí.",
+              insight: "rada",
+              warm: reaction("Aha… díky. Já jsem to chtěl vymyslet sám, ale tak jo, zkusím patu.", "Tři týdny to skládám jako puzzle. A teď mi někdo podal poslední dílek.", { understanding: -8, comfort: -2 }),
+              playful: reaction("Víru v sebe beru. Tu levou nohu si ale nech pro sebe.", "Vtip dobrý. Ale stejně jsem právě slyšel radu, o kterou jsem nestál.", { fun: 4, understanding: -6 })
+            },
+            ask: {
+              note: "Viktor byl rád, že se ptáš na jeho projekt. Řešení si mohl najít sám.",
+              saw: "Že se ptáš na jeho projekt a nic mu nenapovídáš.",
+              insight: "rada",
+              warm: reaction("Myslím, že tam musím dát patu na hranu. Ještě jsem to nezkusil, ale v hlavě to funguje.", "Ptá se a nic neradí. Teď už to musím dát, když jsem to řekl nahlas.", { understanding: 12, trust: 4 }),
+              playful: reaction("Dvacátý třetí. Podle statistiky musí dvacátý čtvrtý vyjít.", "Konečně někdo, kdo mi nevysvětluje, kam dát nohu. A ještě se u toho směju.", { fun: 8, understanding: 6 })
+            }
+          }
+        },
+        {
+          opening: "Pauza. Předloktí mám jako z betonu. A to beton znám dobře.",
+          signal: "Protřepává ruce a prohlíží si mozoly. Telefon nechal ve skříňce.",
+          answers: {
+            praise: {
+              note: "Pochvala Viktora potěšila. Zrovna dlouhý krok na začátku minulý týden vůbec nedal.",
+              saw: "Že si všímáš, co se mu povedlo, a řekneš to nahlas.",
+              insight: "pochvala",
+              warm: reaction("Fakt? Tam jsem si připadal jako lednička na laně.", "Někdo si toho všiml. Ten krok jsem minulý týden vůbec nedal.", { spark: 6, comfort: 6, understanding: 6 }),
+              playful: reaction("Potlesk beru. Ale pro jistotu si ho nech na chvíli, kdy to dolezu celé.", "Pochvala s vtipem. Takovou si zapamatuju.", { fun: 8, spark: 4 })
+            },
+            work: {
+              note: "Viktor odpověděl ochotně. Lézt ale chodí hlavně proto, aby na práci nemyslel.",
+              saw: "Že se zajímáš o něj. Jen zrovna o práci, od které si tu chtěl odpočinout.",
+              insight: "odpocinek",
+              warm: reaction("Jsem statik. Celý den počítám, jestli něco nespadne. Tady to aspoň vím hned.", "Zase práce. Sem chodím právě proto, abych na ni nemyslel.", { comfort: -4, understanding: 2 }),
+              playful: reaction("Počítám mosty. Takže až spadnu, řeknu ti přesně, jakou silou.", "Vtipně podané. Ale o práci se mi dneska fakt mluvit nechtělo.", { fun: 4, comfort: -3 })
+            }
+          }
+        },
+        {
+          partings: {
+            praise: "Tak, prsty mám na cucky. Ale s tou pochvalou se mi bude líp usínat.",
+            work: "Tak, prsty mám na cucky. A hlava mi zase utíká k práci."
+          },
+          signal: "Zavazuje si tkaničky a nikam nespěchá.",
+          answers: {
+            invite: {
+              note: "Viktor měl z pozvání radost. Na stěnu chodí většinou sám.",
+              saw: "Že řekneš na rovinu, že se chceš vidět znovu.",
+              insight: "zajem",
+              warm: reaction("Jo, rád. Chodím sem skoro každý týden. Přines magnézium, bude to na dlouho.", "Lézt ve dvou je víc zábavy. Rád se nechám přemluvit.", { spark: 10, fun: 4 }),
+              playful: reaction("Příští týden zase. Ale varuju tě, dvacátý čtvrtý pokus může trvat.", "Někdo chce vidět, jak to dolezu. To se mi líbí.", { spark: 8, fun: 6 })
+            },
+            goodbye: {
+              note: "Viktorovi se rozloučení líbilo. Jen nevěděl, jestli se ještě uvidíte.",
+              saw: "Že se loučíš přátelsky a nic dalšího nenavrhuješ.",
+              insight: "vrchol-konec",
+              warm: reaction("Díky, tobě taky. Tak třeba zase někdy.", "Fajn pokec. Škoda, že jsme se nedomluvili na příště.", { comfort: 4, spark: -2 }),
+              playful: reaction("Ten chyt se nebojí ničeho. Já ale taky ne. Ahoj!", "Hezký konec. Vlastně jsem doufal, že se domluvíme na příště.", { fun: 6, spark: -2 })
+            }
+          }
+        }
+      ]
+    }
+  ];
+
   // The second date: the same person on a walk, with the walk's moments and their own scenes. Only
   // someone who has a second date and said yes to it at the door of the café goes on one.
   const seconds = people.filter(person => person.second).map(person => ({
     ...person, date: "druhe", scenes: person.second.scenes, values: person.second.values,
-    message: person.second.message, place: person.second.place
+    message: person.second.message, place: person.second.place, spot: person.second.spot
   }));
+
+  // The places on the city map with their spot on the drawing. The café holds the first dates, the
+  // other places the walks and meetings that name them as their spot.
+  const city = [
+    { id: "lahudka", name: "Kavárna Lahůdka", district: "Vinohrady", label: "Lahůdka", start: "Přisednout si", x: 292, y: 290 },
+    { id: "bouldr", name: "Bouldr Smíchov", district: "Smíchov", label: "Bouldr", start: "Jít lézt", x: 106, y: 352 },
+    { id: "stromovka", name: "Stromovka", district: "Bubeneč", label: "Stromovka", start: "Vyrazit na procházku", x: 262, y: 122 },
+    { id: "naplavka", name: "Náplavka u Vltavy", district: "Nové Město", label: "Náplavka", start: "Vyrazit na procházku", x: 216, y: 334 }
+  ];
+
+  // What each kind of scene has apart from the café: its moments, and the words for admitting tiredness
+  // where the week can lead.
+  const kinds = {
+    druhe: { moments: walk, admit: walkAdmit },
+    stena: { moments: wall, admit: null }
+  };
 
   function secondOf(person) {
     return seconds.find(item => item.id === person.id) || null;
@@ -680,23 +837,32 @@ const cafeStory = (() => {
     return person?.date === "druhe";
   }
 
+  function isMeeting(person) {
+    return person?.date === "stena";
+  }
+
   function momentsOf(person) {
-    return isSecond(person) ? walk : moments;
+    return kinds[person?.date]?.moments || moments;
   }
 
   function admitOf(person) {
-    return isSecond(person) ? walkAdmit : admit;
+    return person?.date ? kinds[person.date].admit : admit;
   }
 
-  // The key a date is kept under: the person, and the walk after a slash.
+  // Only the dates the week leads to, in the café and on the walk, can start tired.
+  function fromWeek(person) {
+    return Boolean(admitOf(person));
+  }
+
+  // The key a scene is kept under: the person, and after a dot the walk or the meeting.
   function dateKey(person) {
-    return isSecond(person) ? `${person.id}.druhe` : person.id;
+    return person?.date ? `${person.id}.${person.date}` : person.id;
   }
 
   // The intentions open in a moment. Admitting tiredness is open only in the first one, and only when tired.
   function intentsAt(index, arrival, person) {
     const intents = { ...momentsOf(person)[index].intents };
-    if (index === 0 && tiredness(arrival)) intents.admit = admitOf(person);
+    if (index === 0 && fromWeek(person) && tiredness(arrival)) intents.admit = admitOf(person);
     return intents;
   }
 
@@ -713,7 +879,8 @@ const cafeStory = (() => {
   function restoreRun(raw, person) {
     const steps = momentsOf(person);
     // The battery the player came with from the week, if the date started there.
-    const arrival = raw && Number.isInteger(raw.arrival) && raw.arrival >= 0 && raw.arrival <= 100 ? raw.arrival : undefined;
+    const arrival = fromWeek(person) && raw && Number.isInteger(raw.arrival) && raw.arrival >= 0 && raw.arrival <= 100
+      ? raw.arrival : undefined;
     if (raw && Array.isArray(raw.moves) && raw.moves.length <= steps.length &&
         typeof raw.showReply === "boolean" && (!raw.showReply || raw.moves.length > 0) &&
         Array.from(raw.moves).every((move, index) => validMove(index, move, arrival, person))) {
@@ -732,6 +899,8 @@ const cafeStory = (() => {
         else if (raw.guessing === true) run.guessing = true;
         else run.guess = null;
       }
+      // A yes at the door that the journal has already counted.
+      if (raw.counted === true && run.moves.length === steps.length) run.counted = true;
       return run;
     }
     return { moves: [], showReply: false };
@@ -743,7 +912,7 @@ const cafeStory = (() => {
     const admitted = index === 0 && move.intent === "admit";
     const intent = admitted ? admitOf(person) : momentsOf(person)[index].intents[move.intent];
     const answer = admitted ? person.scenes[0].admit : person.scenes[index].answers[move.intent];
-    const level = index === 0 && !admitted ? tiredness(arrival) : null;
+    const level = index === 0 && !admitted && fromWeek(person) ? tiredness(arrival) : null;
     return { line: intent[move.tone], note: answer.note, saw: answer.saw, insight: answer.insight, ...answer[move.tone],
       fatigue: level ? fatigue[level] : null };
   }
@@ -801,7 +970,7 @@ const cafeStory = (() => {
 
   // Whether the person says yes when invited at the door. Jana says no.
   function acceptsInvite(person) {
-    return !isSecond(person) && Boolean(secondOf(person)) && person.scenes[2].answers.invite.insight !== "ne";
+    return !person.date && Boolean(secondOf(person)) && person.scenes[2].answers.invite.insight !== "ne";
   }
 
   // A first date that ended with an invitation, and a yes to it, opens the walk. The yes counts from the
@@ -812,9 +981,9 @@ const cafeStory = (() => {
   }
 
   return {
-    tones, meters, baseline, insights, moments, walk, people, seconds, arrivals, admit, walkAdmit, fatigue, tiredness,
-    secondOf, isSecond, momentsOf, admitOf, dateKey, intentsAt, restoreRun, validGuess, exchange, opening, tally, standing, rate,
-    rating, verdict, acceptsInvite, agreed
+    tones, meters, baseline, insights, moments, walk, wall, people, seconds, meetings, city, arrivals, admit, walkAdmit, fatigue,
+    tiredness, secondOf, isSecond, isMeeting, momentsOf, admitOf, fromWeek, dateKey, intentsAt, restoreRun, validGuess, exchange,
+    opening, tally, standing, rate, rating, verdict, acceptsInvite, agreed
   };
 })();
 

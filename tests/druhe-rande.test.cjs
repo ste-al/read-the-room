@@ -208,3 +208,43 @@ test("a yes that does not fit in storage is saved with the next change that fits
   assert.equal(shared.getItem("klapne-to.cafe.v1.second.klara"), "1");
   assert.deepEqual([...open(shared).accepted], ["klara"]);
 });
+
+test("a yes counts once, so a journal cleared later stays cleared until a new date ends with a yes", () => {
+  const klara = person("klara");
+  const invite = play(["ask", "warm"], ["pause", "warm"], ["invite", "warm"]);
+  const key = "klapne-to.cafe.v1.second.klara";
+  const first = memoryStorage();
+  const tab = open(first);
+  const heard = { moves: invite, showReply: true };
+  assert.equal(tab.recordYes(klara, heard), true);
+  assert.equal(heard.counted, true);
+  assert.equal(tab.recordYes(klara, heard), false);
+  // The tab keeps the finished date with its mark. Only a finished date keeps one.
+  const kept = restoreRun(JSON.parse(JSON.stringify({ ...heard, showReply: false, guess: 7 })), klara);
+  assert.equal(kept.counted, true);
+  assert.equal(restoreRun({ moves: invite.slice(0, 2), showReply: false, counted: true }, klara).counted, undefined);
+  // Another tab clears the storage and this one reloads: the old answer does not open the walk again.
+  const cleared = memoryStorage();
+  const reloaded = open(cleared);
+  assert.equal(reloaded.recordYes(klara, kept), false);
+  assert.equal(reloaded.openRecap(klara, kept).agreed, false);
+  assert.equal(cleared.getItem(key), null);
+  assert.equal(reloaded.accepted.size, 0);
+  // A new date that ends with a yes opens it.
+  const again = { moves: invite, showReply: true };
+  assert.equal(reloaded.recordYes(klara, again), true);
+  assert.equal(cleared.getItem(key), "1");
+  assert.equal(reloaded.openRecap(klara, { ...kept }).agreed, true);
+});
+
+test("a finished date from before the mark is counted once, the first time this version opens it", () => {
+  const klara = person("klara");
+  const shared = memoryStorage();
+  const journal = open(shared);
+  const older = restoreRun({ moves: play(["share", "playful"], ["change", "warm"], ["invite", "playful"]), showReply: false, guess: 5 }, klara);
+  assert.equal(older.counted, undefined);
+  assert.equal(journal.recordYes(klara, older), true);
+  assert.equal(older.counted, true);
+  assert.equal(shared.getItem("klapne-to.cafe.v1.second.klara"), "1");
+  assert.equal(open(memoryStorage()).recordYes(klara, older), false);
+});

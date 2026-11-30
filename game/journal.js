@@ -3,26 +3,30 @@
 // through storage events. Without storage it still works until the page is closed or reloaded.
 const cafeJournal = (() => {
   const story = typeof cafeStory === "undefined" ? require("./story.js") : cafeStory;
-  const { tones, insights, people, seconds, exchange, rating, validGuess, verdict, momentsOf, dateKey, acceptsInvite, agreed } = story;
+  const {
+    tones, insights, people, seconds, meetings, exchange, rating, validGuess, verdict, momentsOf, fromWeek, dateKey, acceptsInvite, agreed
+  } = story;
   const prefix = "klapne-to.cafe.v1.";
   const notePrefix = prefix + "note.";
   const insightPrefix = prefix + "insight.";
   const guessPrefix = prefix + "guess.";
   const secondPrefix = prefix + "second.";
-  // Every date the journal knows: the first in the café with each person, then the walks.
-  const partners = [...people, ...seconds];
+  // Every scene the journal knows: the first date in the café with each person, then the walks and the
+  // meetings in the city.
+  const partners = [...people, ...seconds, ...meetings];
 
-  // Every moment that can be saved: one for each date, moment, intention and tone. A first moment
-  // played tired after the week is a moment of its own, saved with how tired it was, and admitting
-  // the tiredness is one more intention there.
+  // Every moment that can be saved: one for each scene, moment, intention and tone. On a date the week
+  // leads to, a first moment played tired is a moment of its own, saved with how tired it was, and
+  // admitting the tiredness is one more intention there.
   const catalog = [];
   for (const person of partners) {
+    const tiring = fromWeek(person);
     for (const [index, moment] of momentsOf(person).entries()) {
-      for (const intent of [...Object.keys(moment.intents), ...(index === 0 ? ["admit"] : [])]) {
+      for (const intent of [...Object.keys(moment.intents), ...(index === 0 && tiring ? ["admit"] : [])]) {
         for (const tone of Object.keys(tones)) {
           const item = { key: [dateKey(person), index, intent, tone].join("."), person, index, intent, tone, tired: null };
           catalog.push(item);
-          if (index === 0 && intent !== "admit") {
+          if (index === 0 && tiring && intent !== "admit") {
             for (const tired of ["mid", "low"]) catalog.push({ ...item, key: `${item.key}.${tired}`, tired });
           }
         }
@@ -39,7 +43,8 @@ const cafeJournal = (() => {
   function open(storage) {
     const saved = new Set();
     const found = new Set();
-    // The latest guess for each date, by its key: "klara" for the café, "klara.druhe" for the walk.
+    // The latest guess for each scene, by its key: "klara" for the café, "klara.druhe" for the walk,
+    // "viktor.stena" for the meeting at the climbing gym.
     const guesses = new Map();
     // Who said yes to a second date, and whose yes is not in storage yet.
     const accepted = new Set();
@@ -92,12 +97,14 @@ const cafeJournal = (() => {
     }
 
     // A first date that ended with a yes at the door opens the walk for good, from the moment the answer
-    // is heard. Returns whether this date did.
+    // is heard. The yes counts once: the run keeps a mark, so a journal cleared later stays cleared until
+    // a new date ends with a new yes. Returns whether this call counted it, and the run needs saving.
     function recordYes(person, run) {
       retry();
-      const yes = agreed(person, run);
-      if (yes) accept(person.id);
-      return yes;
+      if (run.counted || !agreed(person, run)) return false;
+      run.counted = true;
+      accept(person.id);
+      return true;
     }
 
     // A yes heard before the journal knew about walks: a saved moment with the answer to the invitation.
@@ -138,7 +145,8 @@ const cafeJournal = (() => {
 
     // What the Other Side shows for a finished date. The insights it reveals go to the journal,
     // and fresh lists those seen for the first time, in the order they appear. A first date that
-    // ended with a yes at the door opens the second one, for good.
+    // ended with a yes at the door opens the second one, for good, and shows its invitation while the
+    // walk is open.
     function openRecap(person, run) {
       const fresh = new Set();
       const results = run.moves.map((move, index) => exchange(person, index, move, run.arrival));
@@ -146,7 +154,8 @@ const cafeJournal = (() => {
       for (const id of [...results.map(result => result.insight), outcome.insight]) {
         if (id && discover(id)) fresh.add(id);
       }
-      return { results, outcome, fresh, agreed: recordYes(person, run) };
+      recordYes(person, run);
+      return { results, outcome, fresh, agreed: agreed(person, run) && accepted.has(person.id) };
     }
 
     // Applies a change made in another tab. Returns true when the journal changed.
