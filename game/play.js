@@ -159,15 +159,16 @@
     </section>`;
   }
 
-  // What a card offers for a scene: to start it, to go on with it, or its Other Side.
+  // What a card offers for a scene: to start it, to go on with it, to finish the guess, or its Other Side.
   function cardAction(person, start) {
     const run = getRun(person);
-    let action = start;
-    if (run.moves.length || run.arrival !== undefined) {
-      action = run.week ? `Pokračovat v rande z ${run.week.round}. týdne` : isMeeting(person) ? "Pokračovat v setkání" : "Pokračovat v rande";
+    if (run.moves.length === momentsOf(person).length && !run.showReply) {
+      return run.guessing ? "Dokončit odhad" : "Otevřít Druhou stranu";
     }
-    if (run.moves.length === momentsOf(person).length && !run.showReply) action = "Otevřít Druhou stranu";
-    return action;
+    if (run.moves.length || run.arrival !== undefined) {
+      return run.week ? `Pokračovat v rande z ${run.week.round}. týdne` : isMeeting(person) ? "Pokračovat v setkání" : "Pokračovat v rande";
+    }
+    return start;
   }
 
   function dateCard(person, start) {
@@ -263,26 +264,31 @@
       ${state.lit ? `<a class="place-card" href="${state.href}">${body}</a>` : `<div class="place-card">${body}</div>`}</li>`;
   }
 
+  // One pin on the map. An open place is a real link, so a pointer can follow it, also into a new tab.
+  // The keyboard and screen readers use the list of places, so the pin stays out of the tab order.
+  function pinItem(place, index) {
+    const { lit, href } = placeState(place);
+    const left = place.x < 150;
+    const inner = `${lit ? `<title>${place.name}</title><circle class="halo" r="26"></circle>` : ""}<circle class="dot" r="16"></circle>
+      <text class="num" y="6">${index + 1}</text>
+      <text class="name" x="${left ? -24 : 24}" y="6" text-anchor="${left ? "end" : "start"}">${place.label}</text>`;
+    const where = `transform="translate(${place.x} ${place.y})" data-place="${place.id}" data-state="${lit}|${href || ""}"`;
+    return lit ? `<a class="pin lit" href="${href}" tabindex="-1" ${where}>${inner}</a>` : `<g class="pin" ${where}>${inner}</g>`;
+  }
+
   // A schematic Prague: the Vltava from south to north with its bend around Holešovice, two parks and a
-  // pin for each place. The list beside it says the same in words, so the drawing is one picture.
+  // pin for each place. The numbered list beside it says the same in words and holds the links for the
+  // keyboard and screen readers, so the drawing is left out for them.
   function cityMap() {
-    const pins = city.map((place, index) => {
-      const { lit, href } = placeState(place);
-      const left = place.x < 150;
-      return `<g class="pin${lit ? " lit" : ""}"${lit ? ` data-href="${href}"` : ""} transform="translate(${place.x} ${place.y})">
-        ${lit ? '<circle class="halo" r="26"></circle>' : ""}<circle class="dot" r="16"></circle>
-        <text class="num" y="6">${index + 1}</text>
-        <text class="name" x="${left ? -24 : 24}" y="6" text-anchor="${left ? "end" : "start"}">${place.label}</text></g>`;
-    }).join("");
-    return `<svg class="city-map" viewBox="0 0 400 440" role="img" aria-labelledby="city-map-title">
-      <title id="city-map-title">Schematická mapa Prahy. Čísla na ní odpovídají místům v seznamu.</title>
+    const pins = city.map(pinItem).join("");
+    return `<svg class="city-map" viewBox="0 0 400 440" aria-hidden="true">
       <rect class="land" width="400" height="440" rx="24"></rect>
       <ellipse class="park" cx="255" cy="134" rx="48" ry="22"></ellipse>
       <ellipse class="park" cx="116" cy="250" rx="26" ry="40"></ellipse>
       <path class="river" d="M172 452 C166 410 160 372 164 340 C168 300 178 262 186 226 C192 200 214 192 250 192 C300 192 340 184 346 150 C352 114 330 92 292 90 C252 88 228 92 212 80 C196 66 190 40 186 -12"></path>
       <text class="river-name" x="180" y="424">Vltava</text>
       <g class="north" transform="translate(364 46)"><path d="M0 -18 L8 4 L0 -1 L-8 4 Z"></path><text y="22">S</text></g>
-      ${pins}
+      <g class="pins">${pins}</g>
     </svg>`;
   }
 
@@ -293,26 +299,27 @@
         <div class="city-figure">${cityMap()}</div>
         <ol class="places" id="places" aria-label="Místa na mapě">${city.map(placeItem).join("")}</ol>
       </div>`, "Město", focus);
-    // A pin works like its card for a pointer. The list is there for everyone.
-    main.querySelector(".city-figure").addEventListener("click", event => {
-      const pin = event.target.closest("[data-href]");
-      if (pin) location.hash = pin.dataset.href;
-    });
   }
 
-  // Brings the map up to date after a yes or a cleared journal in another tab. Only the places that
-  // changed are drawn again; when the card the player was on goes away, focus goes to the heading.
+  // Brings the map up to date after a yes or a cleared journal in another tab. Only the places and pins
+  // that changed are drawn again, so a click under way on another pin still lands. When the card the
+  // player was on goes away, focus goes to the heading.
   function syncCity() {
     const list = document.getElementById("places");
     if (!list) return;
     const inside = list.contains(document.activeElement);
-    main.querySelector(".city-figure").innerHTML = cityMap();
+    const pins = main.querySelector(".city-map .pins");
     city.forEach((place, index) => {
       const item = list.children.item(index);
       const holder = document.createElement("template");
       holder.innerHTML = placeItem(place, index).trim();
       const next = holder.content.firstElementChild;
       if (item.dataset.state !== next.dataset.state) item.replaceWith(next);
+      // A pin is drawn inside the map's SVG, so it is parsed there.
+      const drawing = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      drawing.innerHTML = pinItem(place, index);
+      const pin = pins.querySelector(`[data-place="${place.id}"]`);
+      if (pin.dataset.state !== drawing.firstElementChild.dataset.state) pin.replaceWith(drawing.firstElementChild);
     });
     if (inside && !list.contains(document.activeElement)) {
       const heading = main.querySelector("h1");
@@ -409,7 +416,7 @@
     const result = exchange(person, index, run.moves[index], run.arrival);
     const last = index === momentsOf(person).length - 1;
     // A yes at the door counts from the moment it is heard, even if the player leaves before the guess.
-    if (last) journal.recordYes(person, run);
+    if (last && journal.recordYes(person, run)) storeRun(person, run);
     showPage(`${dateHeader(person, index, run)}<div class="conversation">
       <div class="my-line"><span class="label">Tvoje replika</span><p>„${result.line}“</p></div>
       <section class="voice">${personLabel(person)}<blockquote>„${result.reply}“</blockquote></section>
@@ -513,7 +520,9 @@
   }
 
   function recap(person, run, focus) {
+    const counted = run.counted;
     const { results, outcome, fresh, agreed } = journal.openRecap(person, run);
+    if (run.counted !== counted) storeRun(person, run);
     const steps = momentsOf(person);
     const words = wordsOf(person);
     const meeting = isMeeting(person);
@@ -1597,7 +1606,7 @@
     const match = /^#rande\/([a-z]+)(\/druhe)?$/.exec(hash);
     const person = match && people.find(candidate => candidate.id === match[1]);
     if (!person || !match[2]) return person || null;
-    journal.recordYes(person, getRun(person));
+    if (journal.recordYes(person, getRun(person))) storeRun(person, getRun(person));
     const walk = secondOf(person);
     if (walk && accepted.has(person.id)) return walk;
     dateNote = walk
@@ -1623,7 +1632,7 @@
     } else if (situation) {
       document.getElementById("daily-link").setAttribute("aria-current", "page");
       dailyRoute(situation, new URLSearchParams(query).get("scena"), focus);
-    } else if (hash === "#mesto" || isMeeting(person)) {
+    } else if (hash === "#mesto" || isMeeting(person) || isSecond(person)) {
       document.getElementById("city-link").setAttribute("aria-current", person ? "location" : "page");
       if (person) showDate(person, focus);
       else cityPage(focus);
@@ -1688,8 +1697,11 @@
     event.preventDefault();
     main.focus();
   });
-  // A first date this tab played before walks existed may already hold a yes.
-  for (const person of people) journal.recordYes(person, getRun(person));
+  // A first date this tab played before walks existed, or before the journal counted its yes, may still
+  // hold one. It is counted once; a journal cleared after that stays cleared.
+  for (const person of people) {
+    if (journal.recordYes(person, getRun(person))) storeRun(person, getRun(person));
+  }
   updateCount();
   route(false);
 })();

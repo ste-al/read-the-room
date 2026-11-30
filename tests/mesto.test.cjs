@@ -112,6 +112,10 @@ test("advice is the same card whether it was given or held back, and each answer
   assert.match(advice.saw, /radíš/);
 });
 
+test("the question about work asks about work in both tones", () => {
+  for (const tone of Object.keys(tones)) assert.match(wall[1].intents.work[tone], /živíš/);
+});
+
 test("the goodbye at the lockers remembers what happened on the mat", () => {
   const praised = opening(viktor, 2, play(["ask", "warm"], ["praise", "warm"]));
   const asked = opening(viktor, 2, play(["ask", "warm"], ["work", "warm"]));

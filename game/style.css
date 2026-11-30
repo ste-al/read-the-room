@@ -345,7 +345,7 @@ strong.bad { color: #a32d1f; }
 .city-map .num { fill: var(--muted); font: 800 17px/1 var(--display); text-anchor: middle; }
 .city-map .lit .num { fill: white; }
 .city-map .name { fill: var(--ink); font: 700 16px/1 var(--display); paint-order: stroke; stroke: #ebe7f2; stroke-width: 5px; stroke-linejoin: round; }
-.city-map .lit { cursor: pointer; }
+.city-map a.pin:hover .dot { fill: var(--red-dark); }
 .places { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .place-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 6px 14px; padding: 16px 18px; border: 1px solid var(--rule); border-radius: 18px; background: white; text-decoration: none; }
 a.place-card:hover { border-color: var(--purple); }

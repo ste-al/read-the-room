@@ -294,7 +294,7 @@ const cafeStory = (() => {
         },
         work: {
           label: "Zeptat se na práci",
-          warm: "A co děláš, když zrovna nelezeš?",
+          warm: "Čím se vlastně živíš?",
           playful: "Tak a teď vážně: čím se živíš, když zrovna nevisíš na stropě?"
         }
       }
@@ -899,6 +899,8 @@ const cafeStory = (() => {
         else if (raw.guessing === true) run.guessing = true;
         else run.guess = null;
       }
+      // A yes at the door that the journal has already counted.
+      if (raw.counted === true && run.moves.length === steps.length) run.counted = true;
       return run;
     }
     return { moves: [], showReply: false };

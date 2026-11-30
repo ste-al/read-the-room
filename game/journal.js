@@ -97,12 +97,14 @@ const cafeJournal = (() => {
     }
 
     // A first date that ended with a yes at the door opens the walk for good, from the moment the answer
-    // is heard. Returns whether this date did.
+    // is heard. The yes counts once: the run keeps a mark, so a journal cleared later stays cleared until
+    // a new date ends with a new yes. Returns whether this call counted it, and the run needs saving.
     function recordYes(person, run) {
       retry();
-      const yes = agreed(person, run);
-      if (yes) accept(person.id);
-      return yes;
+      if (run.counted || !agreed(person, run)) return false;
+      run.counted = true;
+      accept(person.id);
+      return true;
     }
 
     // A yes heard before the journal knew about walks: a saved moment with the answer to the invitation.
@@ -143,7 +145,8 @@ const cafeJournal = (() => {
 
     // What the Other Side shows for a finished date. The insights it reveals go to the journal,
     // and fresh lists those seen for the first time, in the order they appear. A first date that
-    // ended with a yes at the door opens the second one, for good.
+    // ended with a yes at the door opens the second one, for good, and shows its invitation while the
+    // walk is open.
     function openRecap(person, run) {
       const fresh = new Set();
       const results = run.moves.map((move, index) => exchange(person, index, move, run.arrival));
@@ -151,7 +154,8 @@ const cafeJournal = (() => {
       for (const id of [...results.map(result => result.insight), outcome.insight]) {
         if (id && discover(id)) fresh.add(id);
       }
-      return { results, outcome, fresh, agreed: recordYes(person, run) };
+      recordYes(person, run);
+      return { results, outcome, fresh, agreed: agreed(person, run) && accepted.has(person.id) };
     }
 
     // Applies a change made in another tab. Returns true when the journal changed.
