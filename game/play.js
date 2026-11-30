@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const { tones, meters, baseline, insights, moments, people, exchange, opening, restoreRun, standing } = cafeStory;
+  const { tones, meters, baseline, insights, moments, people, exchange, opening, restoreRun, standing, tiredness, intentsAt } = cafeStory;
   const { prefix, catalog } = cafeJournal;
   const { landings, savePrefix: dailyPrefix } = dailyStory;
   const main = document.querySelector("main");
@@ -29,6 +29,8 @@
   }
   const dailyInsights = new Set(dailyStory.situations.flatMap(situation =>
     situation.moments.flatMap(moment => Object.values(moment.options).map(option => option.insight))));
+  // Cards that only a date started from the week with a tired battery hands out.
+  const arrivalInsights = new Set(people.map(person => person.scenes[0].admit.insight));
 
   function getRun(person) {
     if (!runs.has(person.id)) {
@@ -144,6 +146,27 @@
     <div class="teasers">${dailyTeaser()}${weekTeaser()}</div>`, "Kavárna Lahůdka", focus);
   }
 
+  function intentLabel(index, intent) {
+    return intent === "admit" ? cafeStory.admit.label : moments[index].intents[intent].label;
+  }
+
+  // How the player arrives from the week, and what the person reads from it.
+  function arrivalCue(person, arrival) {
+    const level = tiredness(arrival);
+    const seen = level === "low" ? ` ${person.name} si všímá, že se ti klíží oči.`
+      : level === "mid" ? ` ${person.name} si všímá, že jsi dneska tišší.` : "";
+    return `<div class="cue arrival"><h2>Jak na tom jsi</h2><p>Přicházíš s ${arrival} % baterky.${seen}</p></div>`;
+  }
+
+  // In the Other Side: what the tiredness did when it stayed unsaid.
+  function fatigueBlock(person, arrival, result) {
+    if (!result.fatigue) return "";
+    const read = tiredness(arrival) === "low"
+      ? `${person.name} ${g(person, "viděl", "viděla")}, že se ti klíží oči, ale ${g(person, "nevěděl", "nevěděla")} proč.`
+      : `${person.name} si ${g(person, "všiml", "všimla")}, že jsi tišší, a ${g(person, "nevěděl", "nevěděla")}, jestli je to kvůli ${g(person, "němu", "ní")}.`;
+    return `<div class="fatigue"><span class="label">Únava z týdne</span><p>Baterka na začátku rande: ${arrival} %. ${read}</p>${shiftList(result.fatigue)}</div>`;
+  }
+
   function dateHeader(index) {
     const progress = moments.map((_, i) => `<i class="${i <= index ? "filled" : ""}"></i>`).join("");
     return `<header class="page-title">
@@ -164,11 +187,12 @@
   function choose(person, run, focus) {
     const index = run.moves.length;
     const moment = moments[index];
-    const intentLabels = Object.entries(moment.intents).map(([id, intent]) => [id, intent.label]);
+    const intentLabels = Object.entries(intentsAt(index, run.arrival)).map(([id, intent]) => [id, intent.label]);
     showPage(`${dateHeader(index)}<div class="play-grid">
       <section class="voice" aria-label="U stolu">${personLabel(person)}
         <blockquote>„${opening(person, index, run.moves)}“</blockquote>
         <div class="cue"><h2>Čeho si můžeš všimnout</h2><p>${person.scenes[index].signal}</p></div>
+        ${index === 0 && run.arrival !== undefined ? arrivalCue(person, run.arrival) : ""}
       </section>
       <form class="panel controls">
         <fieldset><legend>Co chceš udělat?</legend>
@@ -183,7 +207,7 @@
       return { intent: form.elements.intent.value, tone: form.elements.tone.value };
     }
     function preview() {
-      document.getElementById("line").textContent = "„" + exchange(person, index, choice()).line + "“";
+      document.getElementById("line").textContent = "„" + exchange(person, index, choice(), run.arrival).line + "“";
     }
     preview();
     form.addEventListener("change", preview);
@@ -199,7 +223,7 @@
 
   function reply(person, run, focus) {
     const index = run.moves.length - 1;
-    const result = exchange(person, index, run.moves[index]);
+    const result = exchange(person, index, run.moves[index], run.arrival);
     showPage(`${dateHeader(index)}<div class="conversation">
       <div class="my-line"><span class="label">Tvoje replika</span><p>„${result.line}“</p></div>
       <section class="voice">${personLabel(person)}<blockquote>„${result.reply}“</blockquote></section>
@@ -215,11 +239,13 @@
     });
   }
 
-  function comparison(person, index, move) {
+  // Admitting tiredness is an alternative only after a tired arrival, and the tiredness counts there too.
+  function comparison(person, index, move, arrival) {
+    const open = intentsAt(index, arrival);
     const alternatives = catalog.filter(item => item.person === person && item.index === index &&
-      (item.intent !== move.intent || item.tone !== move.tone));
+      Object.hasOwn(open, item.intent) && (item.intent !== move.intent || item.tone !== move.tone));
     const options = alternatives.map(item =>
-      `<option value="${item.key}">${moments[index].intents[item.intent].label} · ${tones[item.tone]}</option>`
+      `<option value="${item.key}">${intentLabel(index, item.intent)} · ${tones[item.tone]}</option>`
     ).join("");
     return `<details class="compare"><summary>Co kdyby…</summary>
       <label>Jiná replika <select><option value="">Vyber jinou možnost</option>${options}</select></label>
@@ -312,10 +338,11 @@
         <div class="noticed"><span class="label">${person.name} si ${g(person, "všiml", "všimla")}</span><p>${result.saw}</p></div>
         <div class="thought"><span class="label">V duchu</span><blockquote>„${result.thought}“</blockquote></div>
         <div class="why"><span class="label">Proč</span><p class="note">${result.note}</p>${shiftList(result.effects)}</div>
+        ${fatigueBlock(person, run.arrival, result)}
         <div class="insight">${insightBody(result.insight, 3, fresh.has(result.insight))}</div>
         <div class="recap-actions"><button class="save" data-note="${key}" ${stored ? "disabled" : ""}>
           ${stored ? rememberLabel() : "Uložit chvíli do deníku"}</button></div>
-        ${comparison(person, index, move)}
+        ${comparison(person, index, move, run.arrival)}
       </article>`;
     }).join("");
     // A card that one of the moments already shows is not marked new a second time.
@@ -324,10 +351,11 @@
       <h1>Druhá strana</h1><p>Vrať se ke třem chvílím u stolu očima svého protějšku.</p></header>
       ${verdictPanel(person, outcome, verdictIsNew)}
       <div class="memories">${cards}</div>
-      ${standingPanel(person, standing(person, run.moves), `Jak večer ${g(person, "vnímal", "vnímala")} ${person.name}`,
+      ${standingPanel(person, standing(person, run.moves, run.arrival), `Jak večer ${g(person, "vnímal", "vnímala")} ${person.name}`,
         "U stolu je nevidíš, stejně jako v životě.")}
       <div class="end-actions"><a class="primary" href="#kavarna">Vybrat jiné rande</a>
-        <button type="button" class="secondary" id="replay">Zahrát stejné rande znovu</button></div>`, "Druhá strana", focus);
+        <button type="button" class="secondary" id="replay">Zahrát stejné rande znovu</button>
+        ${tiredness(run.arrival) ? '<button type="button" class="secondary" id="replay-rested">Zahrát rande bez únavy</button>' : ""}</div>`, "Druhá strana", focus);
     updateCount();
     if (fresh.size) {
       document.getElementById("notice").textContent = (fresh.size === 1 ? "Nový poznatek v deníku: " : "Nové poznatky v deníku: ") +
@@ -351,13 +379,19 @@
           output.replaceChildren();
           return;
         }
-        const result = exchange(item.person, item.index, item);
+        const result = exchange(item.person, item.index, item, run.arrival);
         output.innerHTML = `<p><strong>Ty</strong> „${result.line}“</p>
           <p><strong>${person.name}</strong> „${result.reply}“</p><p><strong>V duchu</strong> „${result.thought}“</p>
-          ${shiftList(result.effects)}`;
+          ${shiftList(result.effects)}${result.fatigue ? `<p class="fatigue-label">Únava z týdne</p>${shiftList(result.fatigue)}` : ""}`;
       });
     }
     document.getElementById("replay").addEventListener("click", () => {
+      // The same date from the week starts again with the same battery.
+      storeRun(person, restoreRun({ moves: [], showReply: false, arrival: run.arrival }));
+      showDate(person);
+    });
+    // Or as an ordinary date in the café, without the week behind it.
+    document.getElementById("replay-rested")?.addEventListener("click", () => {
       storeRun(person, restoreRun(null));
       showDate(person);
     });
@@ -944,9 +978,14 @@
     // date in the café is only replayed when the player asks for it.
     const run = getRun(person);
     const finished = run.moves.length === moments.length && !run.showReply && !run.guessing;
-    const dateAction = finished
-      ? `<button class="primary" type="button" id="date-again">Zahrát rande s ${person.withName} znovu <span aria-hidden="true">→</span></button>`
-      : `<a class="primary" href="#rande/${person.id}">${run.moves.length ? "Pokračovat v rande" : "Zahrát rande"} s ${person.withName} <span aria-hidden="true">→</span></a>`;
+    // A new date from the week starts with Thursday's battery. A date already under way keeps its own.
+    const arrival = result.evenings[weekStory.dateDay].before;
+    const dateAction = run.moves.length && !finished
+      ? `<a class="primary" href="#rande/${person.id}">Pokračovat v rande s ${person.withName} <span aria-hidden="true">→</span></a>`
+      : `<button class="primary" type="button" id="date-start">Zahrát rande s ${person.withName}${finished ? " znovu" : ""} <span aria-hidden="true">→</span></button>`;
+    const arrivalNote = tiredness(arrival)
+      ? `Na rande dorazíš s ${arrival} % baterky. Únava se ukáže hned v první chvíli u stolu.`
+      : `Na rande dorazíš s ${arrival} % baterky.`;
     showPage(`<header class="page-title reveal"><p class="eyebrow">Tvůj týden · jak dopadl</p>
         <h1>${result.verdict.title}</h1><p>${result.verdict.lead}</p></header>
       ${weekStorageNote(temporary)}
@@ -958,6 +997,7 @@
         <section aria-labelledby="voices-title"><h2 class="section-title" id="voices-title">Jak to viděli ostatní</h2>
           <ul class="voices">${voices}</ul></section>
         <div class="insight">${insightBody(result.insight, 2, fresh)}</div>
+        <p class="week-arrival">${arrivalNote}</p>
         <div class="end-actions">${dateAction}
           <button class="secondary" type="button" id="replan">Naplánovat jinak</button>
           <a class="secondary" href="#tyden">Zpět k plánu</a></div>
@@ -968,8 +1008,8 @@
       weekPlan.update(weekStory.clear);
       location.hash = "#tyden";
     });
-    document.getElementById("date-again")?.addEventListener("click", () => {
-      storeRun(person, restoreRun(null));
+    document.getElementById("date-start")?.addEventListener("click", () => {
+      storeRun(person, restoreRun({ moves: [], showReply: false, arrival }));
       location.hash = "#rande/" + person.id;
     });
   }
@@ -994,7 +1034,7 @@
     card.className = "journal-card";
     card.dataset.moment = item.key;
     card.innerHTML = `<p class="eyebrow">${item.person.name} · ${moments[item.index].title}</p>
-      <h3>${moments[item.index].intents[item.intent].label} · ${tones[item.tone]}</h3>
+      <h3>${intentLabel(item.index, item.intent)} · ${tones[item.tone]}</h3>
       <p>${result.note}</p>
       <details><summary>Připomenout rozhovor</summary>
         <p><strong>Ty</strong> „${result.line}“</p><p><strong>${item.person.name}</strong> „${result.reply}“</p>
@@ -1053,6 +1093,7 @@
       if (place) hint = `Najdeš ho na rande s ${place.person.withName} ve chvíli „${moments[place.index].title}“.`;
       else if (dailyInsights.has(id)) hint = "Najdeš ho v Situaci dne.";
       else if (weekInsights.has(id)) hint = "Najdeš ho v Týdnu, až ho prožiješ.";
+      else if (arrivalInsights.has(id)) hint = "Najdeš ho na rande, na které přijdeš z Týdne s vybitou baterkou.";
       card.innerHTML = unlocked ? insightBody(id, 3) : `<p class="eyebrow">${insights[id].category}</p>
         <h3>Zatím neobjeveno</h3>
         <p>${hint}</p>`;

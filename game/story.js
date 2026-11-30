@@ -42,6 +42,13 @@ const cafeStory = (() => {
       tip: "Když chceš chvíli ticha, řekni to nahlas, ať ji druhý nebere jako trapnou odmlku.",
       source: { label: "Koudenburg a kol., 2011", url: "https://doi.org/10.1016/j.jesp.2010.12.006" }
     },
+    pretvarka: {
+      category: "Rozhovor",
+      title: "Hrát pohodu stojí rozhovor",
+      text: "Ve dvou studiích spolu mluvily dvojice neznámých žen o něčem nepříjemném. Když jedna z nich měla za úkol nedat najevo, co cítí, rozhovor se víc zadrhával, druhé stoupal krevní tlak a méně si padly do noty.",
+      tip: "Když tě týden vyčerpal, nemusíš hrát svěžest. Stačí to říct jednou větou a druhý nemusí hádat, proč jsi tišší.",
+      source: { label: "Butler a kol., 2003", url: "https://doi.org/10.1037/1528-3542.3.1.48" }
+    },
     vyzvy: {
       category: "Vztahy",
       title: "Všimni si výzvy",
@@ -162,6 +169,24 @@ const cafeStory = (() => {
     }
   ];
 
+  // Coming to the date straight from a lived week. Under 40 % of the social battery the tiredness shows,
+  // under the reserve of 25 % it shows a lot. In the first moment the player can say so out loud.
+  const arrivals = { mid: 40, low: 25 };
+  const admit = {
+    label: "Přiznat únavu",
+    warm: "Promiň, jestli budu dneska pomalejší. Mám za sebou dlouhý týden.",
+    playful: "Varuju tě, moje sociální baterka bliká načerveno. Tohle kafe je nabíječka."
+  };
+  // What the tiredness costs in the first moment when it stays unsaid.
+  const fatigue = { mid: { spark: -3, fun: -2 }, low: { spark: -6, fun: -4, comfort: -2 } };
+
+  function tiredness(arrival) {
+    if (!Number.isInteger(arrival) || arrival < 0 || arrival > 100) return null;
+    if (arrival < arrivals.low) return "low";
+    if (arrival < arrivals.mid) return "mid";
+    return null;
+  }
+
   function reaction(reply, thought, effects) {
     return { reply, thought, effects };
   }
@@ -176,6 +201,13 @@ const cafeStory = (() => {
         {
           opening: "Promiň, třídní schůzky. Jeden tatínek mi vysvětloval, že jeho syn není líný, jen energeticky úsporný.",
           signal: "Směje se vlastnímu vtipu. Telefon pořád drží v ruce.",
+          admit: {
+            note: "Klára si oddechla, že nemusí hrát svěžest. Po schůzkách na tom byla podobně.",
+            saw: "Že nehraješ svěžest a řekneš na rovinu, jak na tom jsi.",
+            insight: "pretvarka",
+            warm: reaction("Tak to jsme na tom stejně. Pojďme to vzít pomalu, kafe nikam neuteče.", "Ulevilo se mi. Po schůzkách nemusím předstírat, že mám energie na rozdávání.", { comfort: 8, trust: 5 }),
+            playful: reaction("Moje bliká taky. Objednám nám dvojité presso, ať se nabíjíme spolu.", "Konečně někdo, kdo to řekne dřív než já. A ještě s vtipem.", { fun: 6, comfort: 4, trust: 3 })
+          },
           answers: {
             ask: {
               note: "Klára po schůzkách ocenila otázku, na kterou si mohla odpověď vymyslet sama.",
@@ -251,6 +283,13 @@ const cafeStory = (() => {
         {
           opening: "Ahoj. Snad nevadí ten stůl u okna. U baru bychom na sebe museli mluvit přes mlýnek.",
           signal: "Posune vedlejší židli od topení. Jídelní lístek už má zavřený.",
+          admit: {
+            note: "Marek ocenil, že ví, na čem je. Tišší večer si pak nevykládal jako nezájem.",
+            saw: "Že rovnou řekneš, proč budeš dnes pomalejší.",
+            insight: "pretvarka",
+            warm: reaction("Díky, že to říkáš. U okna je klid, nikdo nás nebude honit.", "Vím, na čem jsem. Nemusím hádat, jestli mlčení patří mně.", { understanding: 6, trust: 6 }),
+            playful: reaction("Kafe jako nabíječka? Tak já budu prodlužka. Mluvit můžu klidně chvíli sám.", "Vtip o baterce mi řekl víc než dlouhá omluva. Teď vím, že to se mnou nesouvisí.", { fun: 4, understanding: 4, trust: 3 })
+          },
           answers: {
             ask: {
               note: "Markovi vyhovovala otázka na jeden konkrétní moment.",
@@ -326,6 +365,13 @@ const cafeStory = (() => {
         {
           opening: "Dneska mi nabídli vedení dílny! Už jsem to řekla i paní, co mi cvakala lístek.",
           signal: "Sotva dosedne, nakloní se přes stůl. Kabát si ještě nesundala.",
+          admit: {
+            note: "Jana by ráda slavila nahlas. Když věděla, proč jsi tišší, nebrala to osobně.",
+            saw: "Že řekneš, jak na tom jsi, dřív než se rozpovídá o dílně.",
+            insight: "pretvarka",
+            warm: reaction("Tak se pohodlně opři. Dneska mám novinky já, tobě stačí poslouchat.", "Trochu mě to zarazilo, chtěla jsem slavit nahlas. Aspoň ale vím, že tiché přikyvování neznamená nezájem.", { understanding: 6, trust: 4, spark: -2 }),
+            playful: reaction("Na červené? Mám novinu, která nabíjí rychleji než kafe!", "Vtip mi dal zelenou. Můžu vyprávět a nečekat, že druhá strana bude jiskřit za dva.", { fun: 6, trust: 3, spark: 2 })
+          },
           answers: {
             ask: {
               note: "Jana se těšila, až si bude moct svůj velký okamžik s někým znovu prožít.",
@@ -393,9 +439,16 @@ const cafeStory = (() => {
     }
   ];
 
-  function validMove(index, move) {
+  // The intentions open in a moment. Admitting tiredness is open only in the first one, and only when tired.
+  function intentsAt(index, arrival) {
+    const intents = { ...moments[index].intents };
+    if (index === 0 && tiredness(arrival)) intents.admit = admit;
+    return intents;
+  }
+
+  function validMove(index, move, arrival) {
     return !!move && typeof move.intent === "string" && typeof move.tone === "string" &&
-      Object.hasOwn(moments[index].intents, move.intent) && Object.hasOwn(tones, move.tone);
+      Object.hasOwn(intentsAt(index, arrival), move.intent) && Object.hasOwn(tones, move.tone);
   }
 
   function validGuess(value) {
@@ -403,10 +456,13 @@ const cafeStory = (() => {
   }
 
   function restoreRun(raw) {
+    // The battery the player came with from the week, if the date started there.
+    const arrival = raw && Number.isInteger(raw.arrival) && raw.arrival >= 0 && raw.arrival <= 100 ? raw.arrival : undefined;
     if (raw && Array.isArray(raw.moves) && raw.moves.length <= moments.length &&
         typeof raw.showReply === "boolean" && (!raw.showReply || raw.moves.length > 0) &&
-        Array.from(raw.moves).every((move, index) => validMove(index, move))) {
+        Array.from(raw.moves).every((move, index) => validMove(index, move, arrival))) {
       const run = { moves: raw.moves.map(({ intent, tone }) => ({ intent, tone })), showReply: raw.showReply };
+      if (arrival !== undefined) run.arrival = arrival;
       // A finished date either waits for the guess or keeps it: a whole number from 1 to 10, or null when
       // skipped. A date finished before there were guesses opens in the Other Side as if it was skipped.
       if (run.moves.length === moments.length && !run.showReply) {
@@ -419,10 +475,15 @@ const cafeStory = (() => {
     return { moves: [], showReply: false };
   }
 
-  function exchange(person, index, move) {
-    const intent = moments[index].intents[move.intent];
-    const answer = person.scenes[index].answers[move.intent];
-    return { line: intent[move.tone], note: answer.note, saw: answer.saw, insight: answer.insight, ...answer[move.tone] };
+  // One line and its answer. With a tired arrival, a first move that leaves the tiredness unsaid also
+  // carries its cost, kept apart from what the line itself did.
+  function exchange(person, index, move, arrival) {
+    const admitted = index === 0 && move.intent === "admit";
+    const intent = admitted ? admit : moments[index].intents[move.intent];
+    const answer = admitted ? person.scenes[0].admit : person.scenes[index].answers[move.intent];
+    const level = index === 0 && !admitted ? tiredness(arrival) : null;
+    return { line: intent[move.tone], note: answer.note, saw: answer.saw, insight: answer.insight, ...answer[move.tone],
+      fatigue: level ? fatigue[level] : null };
   }
 
   function opening(person, index, moves) {
@@ -441,8 +502,11 @@ const cafeStory = (() => {
   }
 
   // Where the five meters ended after the moves that were actually played.
-  function standing(person, moves) {
-    return tally(moves.map((move, index) => exchange(person, index, move).effects));
+  function standing(person, moves, arrival) {
+    return tally(moves.flatMap((move, index) => {
+      const result = exchange(person, index, move, arrival);
+      return result.fatigue ? [result.effects, result.fatigue] : [result.effects];
+    }));
   }
 
   // A rating out of 10. The meters count by what matters to the person.
@@ -457,23 +521,26 @@ const cafeStory = (() => {
   }
 
   // How the person would rate the evening out of 10.
-  function rating(person, moves) {
-    return rate(person.weights, standing(person, moves));
+  function rating(person, moves, arrival) {
+    return rate(person.weights, standing(person, moves, arrival));
   }
 
   // The guess next to the person's own rating, and the insight the comparison leads to. Only a guess
   // that was actually made can show the liking gap, and after a spoken no the no is what counts.
   function verdict(person, run) {
-    const actual = rating(person, run.moves);
+    const actual = rating(person, run.moves, run.arrival);
     const guess = validGuess(run.guess) ? run.guess : null;
     const difference = guess === null ? null : actual - guess;
-    const declined = run.moves.some((move, index) => exchange(person, index, move).insight === "ne");
+    const declined = run.moves.some((move, index) => exchange(person, index, move, run.arrival).insight === "ne");
     let insight = null;
     if (difference !== null && difference >= 2) insight = declined ? "ne" : "liking-gap";
     return { actual, guess, difference, declined, insight };
   }
 
-  return { tones, meters, baseline, insights, moments, people, restoreRun, validGuess, exchange, opening, tally, standing, rate, rating, verdict };
+  return {
+    tones, meters, baseline, insights, moments, people, arrivals, admit, fatigue, tiredness, intentsAt,
+    restoreRun, validGuess, exchange, opening, tally, standing, rate, rating, verdict
+  };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = cafeStory;

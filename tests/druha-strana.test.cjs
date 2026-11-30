@@ -35,6 +35,8 @@ test("every insight can be found in the café, in Situace dne, in the week or on
   for (const person of people) {
     for (const scene of person.scenes) {
       for (const answer of Object.values(scene.answers)) used.add(answer.insight);
+      // Admitting tiredness on a date that starts from a tired week.
+      if (scene.admit) used.add(scene.admit.insight);
     }
   }
   for (const situation of situations) {

@@ -355,7 +355,7 @@ const weekStory = (() => {
   return {
     savePrefix, days, start, reserve, styles, tags, activities, fixed, dateDay, weddingDay, free, insightIds,
     empty, partner, evening, charge, restore, ready, missing, complete, choose, assign, live, clear,
-    simulate, moodWord, outcome, openPlan
+    simulate, moodWord, level, outcome, openPlan
   };
 })();
 
