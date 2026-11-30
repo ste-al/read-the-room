@@ -3,7 +3,7 @@
 // through storage events. Without storage it still works until the page is closed or reloaded.
 const cafeJournal = (() => {
   const story = typeof cafeStory === "undefined" ? require("./story.js") : cafeStory;
-  const { tones, insights, people, seconds, exchange, rating, validGuess, verdict, momentsOf, dateKey, agreed } = story;
+  const { tones, insights, people, seconds, exchange, rating, validGuess, verdict, momentsOf, dateKey, acceptsInvite, agreed } = story;
   const prefix = "klapne-to.cafe.v1.";
   const notePrefix = prefix + "note.";
   const insightPrefix = prefix + "insight.";
@@ -41,8 +41,9 @@ const cafeJournal = (() => {
     const found = new Set();
     // The latest guess for each date, by its key: "klara" for the café, "klara.druhe" for the walk.
     const guesses = new Map();
-    // Who said yes to a second date.
+    // Who said yes to a second date, and whose yes is not in storage yet.
     const accepted = new Set();
+    const unsaved = new Set();
     let lasting = !!storage;
 
     try {
@@ -66,16 +67,48 @@ const cafeJournal = (() => {
     }
 
     function write(key, value) {
-      if (!storage) return;
+      if (!storage) return false;
       try {
         storage.setItem(key, value);
+        return true;
       } catch {
         lasting = false;
+        return false;
       }
+    }
+
+    // A yes that could not be stored stays in this tab and is tried again with the next change.
+    function retry() {
+      for (const id of unsaved) {
+        if (write(secondPrefix + id, "1")) unsaved.delete(id);
+      }
+    }
+
+    function accept(id) {
+      if (accepted.has(id) && !unsaved.has(id)) return;
+      accepted.add(id);
+      if (write(secondPrefix + id, "1")) unsaved.delete(id);
+      else unsaved.add(id);
+    }
+
+    // A first date that ended with a yes at the door opens the walk for good, from the moment the answer
+    // is heard. Returns whether this date did.
+    function recordYes(person, run) {
+      retry();
+      const yes = agreed(person, run);
+      if (yes) accept(person.id);
+      return yes;
+    }
+
+    // A yes heard before the journal knew about walks: a saved moment with the answer to the invitation.
+    for (const person of people) {
+      const heard = Object.keys(tones).some(tone => saved.has(`${person.id}.2.invite.${tone}`));
+      if (heard && acceptsInvite(person) && !accepted.has(person.id)) accept(person.id);
     }
 
     function saveNote(key) {
       if (!catalog.some(item => item.key === key)) return;
+      retry();
       saved.add(key);
       write(notePrefix + key, "1");
     }
@@ -92,6 +125,7 @@ const cafeJournal = (() => {
     // Other Side later never changes the journal's latest guess.
     function finishGuess(person, run, guess) {
       if (!run.guessing || (guess !== null && !validGuess(guess))) return false;
+      retry();
       delete run.guessing;
       run.guess = guess;
       if (guess !== null) {
@@ -112,12 +146,7 @@ const cafeJournal = (() => {
       for (const id of [...results.map(result => result.insight), outcome.insight]) {
         if (id && discover(id)) fresh.add(id);
       }
-      const yes = agreed(person, run);
-      if (yes && !accepted.has(person.id)) {
-        accepted.add(person.id);
-        write(secondPrefix + person.id, "1");
-      }
-      return { results, outcome, fresh, agreed: yes };
+      return { results, outcome, fresh, agreed: recordYes(person, run) };
     }
 
     // Applies a change made in another tab. Returns true when the journal changed.
@@ -127,6 +156,7 @@ const cafeJournal = (() => {
         found.clear();
         guesses.clear();
         accepted.clear();
+        unsaved.clear();
         return true;
       }
       if (key.startsWith(notePrefix)) {
@@ -154,15 +184,20 @@ const cafeJournal = (() => {
       if (key.startsWith(secondPrefix)) {
         const id = key.slice(secondPrefix.length);
         if (!seconds.some(person => person.id === id)) return false;
-        if (value === "1") accepted.add(id);
-        else accepted.delete(id);
+        if (value === "1") {
+          accepted.add(id);
+          unsaved.delete(id);
+        } else {
+          accepted.delete(id);
+          unsaved.delete(id);
+        }
         return true;
       }
       return false;
     }
 
     return {
-      saved, found, guesses, accepted, saveNote, discover, finishGuess, openRecap, receive,
+      saved, found, guesses, accepted, saveNote, discover, finishGuess, openRecap, recordYes, receive,
       get lasting() {
         return lasting;
       }

@@ -165,7 +165,7 @@ const weekStory = (() => {
   const free = freeDays(1);
 
   function empty() {
-    return { id: 1, round: 1, carry: null, style: null, person: null, plan: days.map(() => null), lived: false };
+    return { id: 1, round: 1, carry: null, style: null, person: null, plan: days.map(() => null), lived: false, thursday: null };
   }
 
   function partner(state) {
@@ -231,6 +231,7 @@ const weekStory = (() => {
         !fixed[index] && typeof id === "string" && Object.hasOwn(activities, id) ? id : null);
     }
     state.lived = raw.lived === true && complete(state);
+    if (state.person && thursdays.includes(raw.thursday)) state.thursday = raw.thursday;
     return state;
   }
 
@@ -246,11 +247,12 @@ const weekStory = (() => {
     return ready(state) && missing(state).length === 0;
   }
 
-  // Answering the same again changes nothing, so a lived week stays lived.
+  // Answering the same again changes nothing, so a lived week stays lived. Another person's Thursday
+  // is not the date started with the last one.
   function choose(state, style, person) {
     if (!Object.hasOwn(styles, style) || !people.some(item => item.id === person)) return state;
     if (state.style === style && state.person === person) return state;
-    return { ...state, style, person, lived: false };
+    return { ...state, style, person, lived: false, thursday: state.person === person ? state.thursday : null };
   }
 
   function setStyle(state, style) {
@@ -260,7 +262,16 @@ const weekStory = (() => {
 
   function setPerson(state, person) {
     if (!people.some(item => item.id === person) || state.person === person) return state;
-    return { ...state, person, lived: false };
+    return { ...state, person, lived: false, thursday: null };
+  }
+
+  // Which date this week's Thursday became once it was started: the first one in the café, or the walk.
+  // It stays with the week and the person in every tab, whatever each tab has played since.
+  const thursdays = ["prvni", "druhe"];
+
+  function setThursday(state, kind) {
+    if (!state.person || !thursdays.includes(kind) || state.thursday === kind) return state;
+    return { ...state, thursday: kind };
   }
 
   // Planning or clearing one free evening. The agreed evenings stay as they are.
@@ -423,7 +434,7 @@ const weekStory = (() => {
     if (!state.lived) return state;
     const { end, friends } = simulate(state);
     return {
-      ...state, id: idOf(state) + 1, round: roundOf(state) + 1, plan: days.map(() => null), lived: false,
+      ...state, id: idOf(state) + 1, round: roundOf(state) + 1, plan: days.map(() => null), lived: false, thursday: null,
       carry: { battery: end.battery, money: end.money, mood: end.mood, lonely: !friends }
     };
   }
@@ -431,7 +442,7 @@ const weekStory = (() => {
   // Back to the first week, with the same answers and an empty plan.
   function restart(state) {
     if (roundOf(state) === 1 && !state.carry) return state;
-    return { ...state, id: idOf(state) + 1, round: 1, carry: null, plan: days.map(() => null), lived: false };
+    return { ...state, id: idOf(state) + 1, round: 1, carry: null, plan: days.map(() => null), lived: false, thursday: null };
   }
 
   const insightIds = ["unava", "odpocinek", "vikend"];
@@ -498,7 +509,7 @@ const weekStory = (() => {
   }
 
   // The week key comes last: a week that was never saved is saved only together with everything else.
-  const fields = ["style", "person", ...days.map((_, index) => `day.${index}`), "lived", "week"];
+  const fields = ["style", "person", ...days.map((_, index) => `day.${index}`), "lived", "thursday", "week"];
 
   // The week counts as lived only for the plan it was lived with. Any change to the plan ends that.
   function signature(state) {
@@ -509,6 +520,14 @@ const weekStory = (() => {
   function plannedIn(value, id) {
     const tag = `${id}:`;
     return typeof value === "string" && value.startsWith(tag) ? value.slice(tag.length) : null;
+  }
+
+  // The Thursday's date is stored with its week and its person.
+  function thursdayIn(value, id, person) {
+    const tag = `${id}:${person}:`;
+    if (typeof value !== "string" || !value.startsWith(tag)) return null;
+    const kind = value.slice(tag.length);
+    return thursdays.includes(kind) ? kind : null;
   }
 
   function fromFields(values) {
@@ -522,7 +541,7 @@ const weekStory = (() => {
     const id = counter(week.id) ? week.id : 1;
     const state = restore({
       id, round: week.round, carry: week.carry, style: values.style, person: values.person,
-      plan: days.map((_, index) => plannedIn(values[`day.${index}`], id))
+      plan: days.map((_, index) => plannedIn(values[`day.${index}`], id)), thursday: thursdayIn(values.thursday, id, values.person)
     });
     state.lived = complete(state) && values.lived === signature(state);
     return state;
@@ -543,6 +562,9 @@ const weekStory = (() => {
       const value = agreed[index] ? null : activity;
       wanted[field] = value === plannedIn(current.values[field], id) ? current.values[field] : value && `${id}:${value}`;
     });
+    const thursday = next.person ? next.thursday : null;
+    wanted.thursday = thursday === thursdayIn(current.values.thursday, id, next.person)
+      ? current.values.thursday : thursday && `${id}:${next.person}:${thursday}`;
     // The lived mark is written when the week is lived and removed when that week's plan is cleared.
     if (next.lived) wanted.lived = signature(next);
     else if (id === idOf(current.state) && next.plan.every(item => item === null)) wanted.lived = null;
@@ -651,7 +673,7 @@ const weekStory = (() => {
   return {
     savePrefix, legacyPrefix, site, days, start, budget, reserve, styles, tags, activities, events, fixed, dateDay, weddingDay, free,
     insightIds, quiz, empty, partner, eventOf, fixedFor, freeDays, evening, roundOf, idOf, startOf, charge, restore, ready, missing, complete,
-    choose, setStyle, setPerson, assign, live, clear, nextWeek, restart, simulate, moodWord, level, outcome,
+    choose, setStyle, setPerson, setThursday, assign, live, clear, nextWeek, restart, simulate, moodWord, level, outcome,
     quizCounts, quizTie, quizStyle, quizShareText, openPlan
   };
 })();

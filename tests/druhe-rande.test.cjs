@@ -8,11 +8,16 @@ const person = id => people.find(candidate => candidate.id === id);
 const play = (...moves) => moves.map(([intent, tone]) => ({ intent, tone }));
 const finished = moves => ({ moves, showReply: false, guess: null });
 
+// A shared store that can run out of space.
 function memoryStorage() {
   const values = new Map();
   return {
+    full: false,
     getItem: key => (values.has(key) ? values.get(key) : null),
-    setItem: (key, value) => values.set(key, String(value))
+    setItem(key, value) {
+      if (this.full) throw new Error("QuotaExceededError");
+      values.set(key, String(value));
+    }
   };
 }
 
@@ -35,8 +40,9 @@ test("only a yes at the door of the café opens the walk", () => {
   for (const id of ["klara", "marek"]) {
     assert.equal(agreed(person(id), finished(invite)), true, id);
     assert.equal(agreed(person(id), finished(goodbye)), false, id);
-    // The last answer has to be heard out first.
-    assert.equal(agreed(person(id), { moves: invite, showReply: true }), false, id);
+    // The yes counts as soon as it is heard, before the guess and the Other Side.
+    assert.equal(agreed(person(id), { moves: invite, showReply: true }), true, id);
+    assert.equal(agreed(person(id), { moves: invite, showReply: false, guessing: true }), true, id);
     assert.equal(agreed(person(id), finished(invite.slice(0, 2))), false, id);
     // A walk does not open another walk.
     assert.equal(agreed(secondOf(person(id)), finished(invite)), false, id);
@@ -160,4 +166,45 @@ test("moments and guesses from a walk are kept apart from the café's", () => {
   assert.deepEqual(open(shared).guesses.get("klara.druhe"), { guess: 6, actual: rating(klara, moves) });
   assert.ok(journal.receive("klapne-to.cafe.v1.guess.marek.druhe", "3:7"));
   assert.equal(journal.receive("klapne-to.cafe.v1.guess.jana.druhe", "3:7"), false);
+});
+
+test("a yes is kept from the moment it is heard, also when the player leaves before the guess", () => {
+  const shared = memoryStorage();
+  const journal = open(shared);
+  const invite = play(["ask", "playful"], ["change", "warm"], ["invite", "warm"]);
+  // The last answer is on the screen and the guess has not been made.
+  assert.equal(journal.recordYes(person("marek"), { moves: invite, showReply: true }), true);
+  assert.equal(shared.getItem("klapne-to.cafe.v1.second.marek"), "1");
+  assert.equal(journal.recordYes(person("marek"), { moves: invite.slice(0, 2), showReply: true }), false);
+  assert.equal(journal.recordYes(secondOf(person("marek")), { moves: invite, showReply: true }), false);
+});
+
+test("a yes saved as a moment before walks existed opens the walk", () => {
+  const shared = memoryStorage();
+  for (const key of ["klara.2.invite.warm", "jana.2.invite.playful", "marek.2.goodbye.warm"]) {
+    shared.setItem("klapne-to.cafe.v1.note." + key, "1");
+  }
+  const journal = open(shared);
+  assert.deepEqual([...journal.accepted], ["klara"]);
+  assert.equal(shared.getItem("klapne-to.cafe.v1.second.klara"), "1");
+  assert.equal(shared.getItem("klapne-to.cafe.v1.second.jana"), null);
+  assert.equal(shared.getItem("klapne-to.cafe.v1.second.marek"), null);
+});
+
+test("a yes that does not fit in storage is saved with the next change that fits", () => {
+  const shared = memoryStorage();
+  const journal = open(shared);
+  const invite = play(["share", "warm"], ["pause", "playful"], ["invite", "playful"]);
+  shared.full = true;
+  const recap = journal.openRecap(person("klara"), finished(invite));
+  // The walk is open in this tab, but nothing is stored yet.
+  assert.equal(recap.agreed, true);
+  assert.ok(journal.accepted.has("klara"));
+  assert.equal(shared.getItem("klapne-to.cafe.v1.second.klara"), null);
+  assert.equal(journal.lasting, false);
+  // Space frees up and the player saves a moment: the yes goes in first.
+  shared.full = false;
+  journal.saveNote("klara.0.share.warm");
+  assert.equal(shared.getItem("klapne-to.cafe.v1.second.klara"), "1");
+  assert.deepEqual([...open(shared).accepted], ["klara"]);
 });

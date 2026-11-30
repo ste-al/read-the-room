@@ -329,11 +329,11 @@ const cafeStory = (() => {
           signal: "Klára si zapíná kabát. Telefon má pořád v kapse.",
           answers: {
             invite: {
-              note: "Klára měla chuť na další setkání a sama navrhla, kdy by jí vyšlo.",
+              note: "Klára měla chuť na další setkání a sama navrhla, kam příště.",
               saw: "Že pozvání vyslovíš přímo, ne jen mezi řečí.",
               insight: "zajem",
-              warm: reaction("Jo. V neděli po obědě? To i moje třída obvykle spí.", "Je hezké vědět, že je zájem i z druhé strany. Neděle mě napadla hned.", { spark: 10, trust: 6 }),
-              playful: reaction("Beru. V neděli má mlýnek volno, můžeme se projít.", "Druhý díl zní jako pozvání přesně v duchu dneška. Dokonce už vím kam.", { spark: 8, fun: 6 })
+              warm: reaction("Jo, ráda. Příště ale venku, ať zase nesedíme u stolu.", "Je hezké vědět, že je zájem i z druhé strany. Procházku mám v hlavě už teď.", { spark: 10, trust: 6 }),
+              playful: reaction("Beru. Příště dáme mlýnku volno a půjdeme se projít.", "Druhý díl zní jako pozvání přesně v duchu dneška. Dokonce už vím kam.", { spark: 8, fun: 6 })
             },
             goodbye: {
               note: "Klára si z krátkého rozloučení odnesla hlavně to, že mohla v klidu domů.",
@@ -548,7 +548,7 @@ const cafeStory = (() => {
                 playful: reaction("Ráno u řeky, odpoledne v dílně a večer… vlastně tohle, co je teď.", "Ta otázka mě přiměla říct něco, co bych jinak nahlas neřekl.", { understanding: 6, spark: 6 })
               },
               light: {
-                note: "Marek byl rád za klidné povídání, i když by se rád dostal dál než k filmům.",
+                note: "Marek byl rád za klidné povídání, i když by se rád dostal i k něčemu osobnějšímu.",
                 saw: "Že necháváš rozhovor lehký.",
                 insight: "blizkost",
                 warm: reaction("Dokument o sovách. Asi tě to nepřekvapí.", "Hezky se povídalo. Jen jsem měl chuť říct víc, než se vešlo do odpovědi o filmu.", { comfort: 6, understanding: 2 }),
@@ -799,16 +799,22 @@ const cafeStory = (() => {
     return { actual, guess, difference, declined, insight };
   }
 
-  // A first date that ended with an invitation, and a yes to it, opens the walk.
+  // Whether the person says yes when invited at the door. Jana says no.
+  function acceptsInvite(person) {
+    return !isSecond(person) && Boolean(secondOf(person)) && person.scenes[2].answers.invite.insight !== "ne";
+  }
+
+  // A first date that ended with an invitation, and a yes to it, opens the walk. The yes counts from the
+  // moment the player hears it.
   function agreed(person, run) {
-    if (isSecond(person) || !secondOf(person) || run.moves.length !== moments.length || run.showReply) return false;
+    if (!acceptsInvite(person) || run.moves.length !== moments.length) return false;
     return run.moves.at(-1).intent === "invite" && !verdict(person, run).declined;
   }
 
   return {
     tones, meters, baseline, insights, moments, walk, people, seconds, arrivals, admit, walkAdmit, fatigue, tiredness,
     secondOf, isSecond, momentsOf, admitOf, dateKey, intentsAt, restoreRun, validGuess, exchange, opening, tally, standing, rate,
-    rating, verdict, agreed
+    rating, verdict, acceptsInvite, agreed
   };
 })();
 

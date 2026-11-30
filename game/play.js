@@ -153,6 +153,35 @@
       </a>`;
   }
 
+  // Brings the café's invitations up to date. Cards are added and removed one by one, so the card the
+  // player is on stays where it is.
+  function syncWalks() {
+    const section = document.getElementById("walks");
+    if (!section) return;
+    const inside = section.contains(document.activeElement);
+    const walks = openWalks();
+    const list = section.querySelector(".people");
+    if (!walks.length || !list) {
+      section.innerHTML = walksContent();
+    } else {
+      for (const card of Array.from(list.children)) {
+        if (!walks.some(walk => routeOf(walk) === card.getAttribute("href"))) card.remove();
+      }
+      walks.forEach((walk, index) => {
+        if (list.querySelector(`[href="${routeOf(walk)}"]`)) return;
+        const holder = document.createElement("div");
+        holder.innerHTML = dateCard(walk, `Vyrazit · ${walk.place}`);
+        list.insertBefore(holder.firstElementChild, list.children.item(index));
+      });
+    }
+    section.hidden = !walks.length;
+    if (inside && !section.contains(document.activeElement)) {
+      const heading = main.querySelector("h1");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }
+
   // Invitations to a walk, from whoever said yes at the door.
   function walksContent() {
     const walks = openWalks();
@@ -261,6 +290,8 @@
     const index = run.moves.length - 1;
     const result = exchange(person, index, run.moves[index], run.arrival);
     const last = index === momentsOf(person).length - 1;
+    // A yes at the door counts from the moment it is heard, even if the player leaves before the guess.
+    if (last) journal.recordYes(person, run);
     showPage(`${dateHeader(person, index, run)}<div class="conversation">
       <div class="my-line"><span class="label">Tvoje replika</span><p>„${result.line}“</p></div>
       <section class="voice">${personLabel(person)}<blockquote>„${result.reply}“</blockquote></section>
@@ -399,7 +430,7 @@
       ${invitation ? `<section class="panel invitation" aria-labelledby="invitation-title">
         <h2 id="invitation-title">Pozvání na druhé rande</h2>
         <p>${person.name} ti ${g(person, "napsal", "napsala")}: „${invitation.message}“</p>
-        <a class="primary" href="${routeOf(invitation)}">Vyrazit na druhé rande <span aria-hidden="true">→</span></a></section>` : ""}
+        <div class="end-actions">${walkActions(invitation)}</div></section>` : ""}
       <div class="end-actions"><a class="${invitation ? "secondary" : "primary"}" href="#kavarna">Vybrat jiné rande</a>
         <button type="button" class="secondary" id="replay">Zahrát stejné rande znovu</button>
         ${tiredness(run.arrival) ? '<button type="button" class="secondary" id="replay-rested">Zahrát rande bez únavy</button>' : ""}</div>`, "Druhá strana", focus);
@@ -442,6 +473,23 @@
       storeRun(person, restoreRun(null, person));
       showDate(person);
     });
+    // A walk already played is opened again or played again, never started over without asking.
+    document.getElementById("walk-again")?.addEventListener("click", () => {
+      storeRun(invitation, restoreRun(null, invitation));
+      location.hash = routeOf(invitation);
+    });
+  }
+
+  // What an invitation offers: the walk, the rest of it, or its Other Side and a new walk.
+  function walkActions(walk) {
+    const run = getRun(walk);
+    const done = run.moves.length === momentsOf(walk).length && !run.showReply && !run.guessing;
+    if (done) {
+      return `<button class="primary" type="button" id="walk-again">Zahrát druhé rande znovu <span aria-hidden="true">→</span></button>
+        <a class="secondary" href="${routeOf(walk)}">Druhá strana procházky</a>`;
+    }
+    const going = run.moves.length > 0 || run.arrival !== undefined;
+    return `<a class="primary" href="${routeOf(walk)}">${going ? "Pokračovat v druhém rande" : "Vyrazit na druhé rande"} <span aria-hidden="true">→</span></a>`;
   }
 
   function showDate(person, focus = true) {
@@ -1097,6 +1145,9 @@
   function thursdayDate(state) {
     const person = weekStory.partner(state);
     if (!person) return null;
+    // Once this Thursday's date was started, the week says which one it is, in every tab.
+    if (state.thursday === "druhe" && secondOf(person)) return secondOf(person);
+    if (state.thursday === "prvni") return person;
     const id = weekStory.idOf(state);
     const walk = secondOf(person) && accepted.has(person.id) ? secondOf(person) : null;
     if (walk && getRun(walk).week?.id === id) return walk;
@@ -1272,6 +1323,8 @@
     });
     document.getElementById("date-start")?.addEventListener("click", () => {
       storeRun(date, restoreRun({ moves: [], showReply: false, arrival, week }, date));
+      // The week remembers which date its Thursday became, for every tab.
+      weekPlan.update(current => weekStory.idOf(current) === week.id ? weekStory.setThursday(current, isSecond(date) ? "druhe" : "prvni") : current);
       location.hash = routeOf(date);
     });
   }
@@ -1421,6 +1474,7 @@
     const match = /^#rande\/([a-z]+)(\/druhe)?$/.exec(hash);
     const person = match && people.find(candidate => candidate.id === match[1]);
     if (!person || !match[2]) return person || null;
+    journal.recordYes(person, getRun(person));
     const walk = secondOf(person);
     if (walk && accepted.has(person.id)) return walk;
     dateNote = walk
@@ -1494,11 +1548,7 @@
     syncJournal();
     // A yes in another tab opens the walk here too: in the café and on the week's Thursday.
     if (event.key === null || event.key.startsWith(prefix + "second.")) {
-      const walks = document.getElementById("walks");
-      if (walks && !walks.contains(document.activeElement)) {
-        walks.innerHTML = walksContent();
-        walks.hidden = !openWalks().length;
-      }
+      syncWalks();
       if (location.hash.startsWith("#tyden") && !main.querySelector("form.week-setup, form.week-quiz, .quiz-result")) redrawWeek();
     }
     for (const button of main.querySelectorAll("[data-note]")) {
@@ -1510,6 +1560,8 @@
     event.preventDefault();
     main.focus();
   });
+  // A first date this tab played before walks existed may already hold a yes.
+  for (const person of people) journal.recordYes(person, getRun(person));
   updateCount();
   route(false);
 })();
