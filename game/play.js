@@ -127,7 +127,7 @@
     const cards = people.map(person => {
       const run = getRun(person);
       let action = "Přisednout si";
-      if (run.moves.length) action = "Pokračovat v rande";
+      if (run.moves.length || run.arrival !== undefined) action = "Pokračovat v rande";
       if (run.moves.length === moments.length && !run.showReply) action = "Otevřít Druhou stranu";
       return `<a class="person-card" href="#rande/${person.id}">
         ${personLabel(person)}
@@ -242,7 +242,7 @@
   // Admitting tiredness is an alternative only after a tired arrival, and the tiredness counts there too.
   function comparison(person, index, move, arrival) {
     const open = intentsAt(index, arrival);
-    const alternatives = catalog.filter(item => item.person === person && item.index === index &&
+    const alternatives = catalog.filter(item => item.person === person && item.index === index && !item.tired &&
       Object.hasOwn(open, item.intent) && (item.intent !== move.intent || item.tone !== move.tone));
     const options = alternatives.map(item =>
       `<option value="${item.key}">${intentLabel(index, item.intent)} · ${tones[item.tone]}</option>`
@@ -329,7 +329,7 @@
     const { results, outcome, fresh } = journal.openRecap(person, run);
     const cards = results.map((result, index) => {
       const move = run.moves[index];
-      const key = [person.id, index, move.intent, move.tone].join(".");
+      const key = [person.id, index, move.intent, move.tone].join(".") + (result.fatigue ? "." + tiredness(run.arrival) : "");
       const stored = saved.has(key);
       return `<article class="memory">
         <h2>${moments[index].title}</h2>
@@ -978,14 +978,19 @@
     // date in the café is only replayed when the player asks for it.
     const run = getRun(person);
     const finished = run.moves.length === moments.length && !run.showReply && !run.guessing;
-    // A new date from the week starts with Thursday's battery. A date already under way keeps its own.
-    const arrival = result.evenings[weekStory.dateDay].before;
-    const dateAction = run.moves.length && !finished
+    // A new date from the week starts with Thursday's battery. A date already under way keeps its own,
+    // also when it was opened from the week and the first line is still to come.
+    const going = !finished && (run.moves.length > 0 || run.arrival !== undefined);
+    const arrival = going ? run.arrival : result.evenings[weekStory.dateDay].before;
+    const dateAction = going
       ? `<a class="primary" href="#rande/${person.id}">Pokračovat v rande s ${person.withName} <span aria-hidden="true">→</span></a>`
       : `<button class="primary" type="button" id="date-start">Zahrát rande s ${person.withName}${finished ? " znovu" : ""} <span aria-hidden="true">→</span></button>`;
-    const arrivalNote = tiredness(arrival)
-      ? `Na rande dorazíš s ${arrival} % baterky. Únava se ukáže hned v první chvíli u stolu.`
-      : `Na rande dorazíš s ${arrival} % baterky.`;
+    let arrivalNote = "";
+    if (going && arrival !== undefined) arrivalNote = `Rande už běží. Začalo s ${arrival} % baterky.`;
+    else if (!going) {
+      arrivalNote = `Na rande dorazíš s ${arrival} % baterky.` +
+        (tiredness(arrival) ? " Únava se ukáže hned v první chvíli u stolu." : "");
+    }
     showPage(`<header class="page-title reveal"><p class="eyebrow">Tvůj týden · jak dopadl</p>
         <h1>${result.verdict.title}</h1><p>${result.verdict.lead}</p></header>
       ${weekStorageNote(temporary)}
@@ -997,7 +1002,7 @@
         <section aria-labelledby="voices-title"><h2 class="section-title" id="voices-title">Jak to viděli ostatní</h2>
           <ul class="voices">${voices}</ul></section>
         <div class="insight">${insightBody(result.insight, 2, fresh)}</div>
-        <p class="week-arrival">${arrivalNote}</p>
+        ${arrivalNote ? `<p class="week-arrival">${arrivalNote}</p>` : ""}
         <div class="end-actions">${dateAction}
           <button class="secondary" type="button" id="replan">Naplánovat jinak</button>
           <a class="secondary" href="#tyden">Zpět k plánu</a></div>
@@ -1028,17 +1033,22 @@
     else weekPlanPage(current, focus);
   }
 
+  // A battery in each band of tiredness, for moments saved with it.
+  const tiredArrival = { mid: cafeStory.arrivals.low, low: 0 };
+
   function savedMomentCard(item) {
-    const result = exchange(item.person, item.index, item);
+    const result = exchange(item.person, item.index, item, item.tired ? tiredArrival[item.tired] : undefined);
+    const band = item.tired === "low" ? `pod ${cafeStory.arrivals.low} %` : `pod ${cafeStory.arrivals.mid} %`;
     const card = document.createElement("article");
     card.className = "journal-card";
     card.dataset.moment = item.key;
-    card.innerHTML = `<p class="eyebrow">${item.person.name} · ${moments[item.index].title}</p>
+    card.innerHTML = `<p class="eyebrow">${item.person.name} · ${moments[item.index].title}${item.tired ? " · z Týdne" : ""}</p>
       <h3>${intentLabel(item.index, item.intent)} · ${tones[item.tone]}</h3>
       <p>${result.note}</p>
       <details><summary>Připomenout rozhovor</summary>
         <p><strong>Ty</strong> „${result.line}“</p><p><strong>${item.person.name}</strong> „${result.reply}“</p>
-        <p><strong>V duchu</strong> „${result.thought}“</p></details>`;
+        <p><strong>V duchu</strong> „${result.thought}“</p>
+        ${result.fatigue ? `<p class="fatigue-label">Únava z týdne, baterka ${band}</p>${shiftList(result.fatigue)}` : ""}</details>`;
     return card;
   }
 

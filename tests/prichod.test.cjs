@@ -63,6 +63,21 @@ test("tiredness left unsaid costs the first moment; saying it costs nothing", ()
   }
 });
 
+test("a more tired arrival costs more, by fixed amounts on each side of the lines", () => {
+  const klara = people.find(person => person.id === "klara");
+  const ask = { intent: "ask", tone: "warm" };
+  const cost = arrival => exchange(klara, 0, ask, arrival).fatigue;
+  assert.deepEqual(cost(0), { spark: -6, fun: -4, comfort: -2 });
+  assert.deepEqual(cost(24), { spark: -6, fun: -4, comfort: -2 });
+  assert.deepEqual(cost(25), { spark: -3, fun: -2 });
+  assert.deepEqual(cost(39), { spark: -3, fun: -2 });
+  assert.equal(cost(40), null);
+  // On its own, Klára's warm question adds 6 to comfort and 8 to understanding.
+  assert.deepEqual(standing(klara, [ask], 24), { comfort: 54, spark: 44, fun: 46, understanding: 58, trust: 50 });
+  assert.deepEqual(standing(klara, [ask], 25), { comfort: 56, spark: 47, fun: 48, understanding: 58, trust: 50 });
+  assert.deepEqual(standing(klara, [ask], 40), { comfort: 56, spark: 50, fun: 50, understanding: 58, trust: 50 });
+});
+
 test("every person answers an admitted tiredness in both tones, in their own words", () => {
   const seen = new Set();
   for (const person of people) {
@@ -130,4 +145,14 @@ test("the journal keeps admitted moments and rates a tired date with its tiredne
   assert.ok(journal.openRecap(jana, honest).fresh.has("pretvarka"));
   journal.saveNote("jana.0.admit.warm");
   assert.equal(values.get("klapne-to.cafe.v1.note.jana.0.admit.warm"), "1");
+  // A first moment played tired is a moment of its own, saved next to the rested one.
+  journal.saveNote("jana.0.ask.playful");
+  journal.saveNote("jana.0.ask.playful.low");
+  assert.equal(values.get("klapne-to.cafe.v1.note.jana.0.ask.playful.low"), "1");
+  assert.deepEqual([...open(storage).saved].sort(), ["jana.0.admit.warm", "jana.0.ask.playful", "jana.0.ask.playful.low"]);
+  const item = catalog.find(entry => entry.key === "jana.0.ask.playful.low");
+  assert.deepEqual([item.intent, item.tone, item.tired], ["ask", "playful", "low"]);
+  for (const key of ["jana.0.admit.warm.low", "jana.1.pause.warm.low", "jana.0.ask.playful.none"]) {
+    assert.ok(!catalog.some(entry => entry.key === key), key);
+  }
 });
