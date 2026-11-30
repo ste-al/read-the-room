@@ -5,7 +5,7 @@ const { open, catalog, partners, invitable } = require("../game/journal.js");
 
 const {
   people, newcomers, seconds, meetings, city, kinds, tones, meters, baseline, wall, moments, momentsOf, dateKey, fromWeek,
-  isMeeting, firstOf, nextOf, intentsAt, restoreRun, exchange, opening, rating, standing, verdict, agreed, acceptsInvite
+  isMeeting, firstOf, nextOf, intentsAt, offeredAt, restoreRun, exchange, opening, rating, standing, verdict, agreed, acceptsInvite
 } = story;
 const meeting = id => meetings.find(person => person.id === id);
 const viktor = meeting("viktor");
@@ -21,8 +21,9 @@ function memoryStorage() {
   };
 }
 
+// Every game the player can play now, without intentions kept only for older games.
 function* paths(person) {
-  const options = momentsOf(person).map((_, index) => Object.keys(intentsAt(index, undefined, person))
+  const options = momentsOf(person).map((_, index) => Object.keys(offeredAt(index, undefined, person))
     .flatMap(intent => Object.keys(tones).map(tone => ({ intent, tone }))));
   for (const first of options[0]) {
     for (const second of options[1]) {
@@ -80,8 +81,8 @@ test("every meeting has its own three moments, is kept on its own and never star
       { moves: [], showReply: false });
     assert.deepEqual(Object.keys(intentsAt(0, 10, person)), Object.keys(steps[0].intents));
     const items = catalog.filter(item => item.person === person);
-    // Six intentions with two tones on three moments, nothing tired and nothing to admit.
-    assert.equal(items.length, 3 * 2 * 2);
+    // Every intention with two tones on three moments, nothing tired and nothing to admit.
+    assert.equal(items.length, steps.reduce((sum, moment) => sum + Object.keys(moment.intents).length * 2, 0));
     assert.ok(items.every(item => item.key.startsWith(dateKey(person) + ".") && item.tired === null && item.intent !== "admit"));
     // Moves from the café do not belong here.
     assert.deepEqual(restoreRun({ moves: play(["ask", "warm"], ["pause", "warm"]), showReply: false }, person),
@@ -96,7 +97,7 @@ test("every meeting has its own three moments, is kept on its own and never star
 
 test("in every meeting each moment has a better and a worse move, and each can go badly or well", () => {
   const better = {
-    viktor: [["ask", "advise"], ["praise", "work"], ["invite", "goodbye"]],
+    viktor: [["ask", "advise"], ["praise", "work"], ["coffee", "goodbye"]],
     alena: [["laugh", "ignore"], ["beat", "chat"], ["ask", "thanks"]],
     tadeas: [["reassure", "explain"], ["include", "along"], ["invite", "goodbye"]],
     zdenek: [["subtle", "take"], ["ask", "busy"], ["invite", "goodbye"]],
@@ -113,7 +114,7 @@ test("in every meeting each moment has a better and a worse move, and each can g
     }
     assert.deepEqual(standing(person, []), Object.fromEntries(meters.map(meter => [meter.id, baseline])));
   }
-  assert.equal(rating(viktor, play(["ask", "warm"], ["praise", "warm"], ["invite", "playful"])), 9);
+  assert.equal(rating(viktor, play(["ask", "warm"], ["praise", "warm"], ["coffee", "playful"])), 9);
   assert.equal(rating(viktor, play(["advise", "warm"], ["work", "warm"], ["goodbye", "warm"])), 4);
 });
 
@@ -126,8 +127,8 @@ test("each new place teaches its own cards, the same in both tones", () => {
     simona: [["cizi", "cizi"], ["ticho", "odpocinek"], ["konec", "konec"]]
   };
   for (const person of meetings) {
-    momentsOf(person).forEach((moment, index) => {
-      Object.keys(moment.intents).forEach((intent, order) => {
+    momentsOf(person).forEach((_, index) => {
+      Object.keys(offeredAt(index, undefined, person)).forEach((intent, order) => {
         for (const tone of Object.keys(tones)) {
           assert.equal(exchange(person, index, { intent, tone }).insight, cards[person.id][index][order], `${person.id} ${index} ${intent}`);
         }
@@ -155,7 +156,7 @@ test("Viktor's yes to coffee at the lockers opens a first date with him in Lahů
   assert.equal(firstOf(viktor), coffee);
   assert.equal(nextOf(viktor), coffee);
   assert.ok(acceptsInvite(viktor));
-  const moves = play(["ask", "playful"], ["praise", "warm"], ["invite", "warm"]);
+  const moves = play(["ask", "playful"], ["praise", "warm"], ["coffee", "warm"]);
   assert.ok(agreed(viktor, { moves, showReply: true }));
   assert.equal(agreed(viktor, { moves: play(["ask", "playful"], ["praise", "warm"], ["goodbye", "warm"]), showReply: false }), false);
   assert.ok(invitable.includes("viktor"));
@@ -211,4 +212,37 @@ test("the coffee with Viktor is a first date of its own, outside the week", () =
   const ratings = [...paths(coffee)].map(path => rating(coffee, path));
   assert.ok(Math.min(...ratings) >= 5 && Math.max(...ratings) <= 9);
   assert.notEqual(opening(coffee, 2, play(["ask", "warm"], ["pause", "warm"])), opening(coffee, 2, play(["ask", "warm"], ["change", "warm"])));
+});
+
+test("a meeting at the gym played before the coffee keeps its words, its rating and no yes to coffee", () => {
+  // Offered before: the climbing invitation. It is no longer offered, but a game or a saved moment with it
+  // reads as it was played and does not open the café.
+  assert.deepEqual(Object.keys(offeredAt(2, undefined, viktor)), ["coffee", "goodbye"]);
+  assert.ok(Object.hasOwn(intentsAt(2, undefined, viktor), "invite"));
+  const climbed = play(["ask", "warm"], ["praise", "warm"], ["invite", "warm"]);
+  assert.deepEqual(restoreRun({ moves: climbed, showReply: false, guess: 7 }, viktor), { moves: climbed, showReply: false, guess: 7 });
+  const answer = exchange(viktor, 2, { intent: "invite", tone: "warm" });
+  assert.equal(answer.line, "Lezeš tu i příští týden? Můžeme to zkusit spolu.");
+  assert.match(answer.reply, /Chodím sem skoro každý týden/);
+  assert.equal(agreed(viktor, { moves: climbed, showReply: false }), false);
+  const shared = memoryStorage();
+  const journal = open(shared);
+  assert.equal(journal.recordYes(viktor, { moves: climbed, showReply: false }), false);
+  assert.equal(shared.getItem("klapne-to.cafe.v1.second.viktor"), null);
+  assert.ok(catalog.some(item => item.key === "viktor.stena.2.invite.warm"));
+  assert.ok(catalog.some(item => item.key === "viktor.stena.2.coffee.warm"));
+  // A finished meeting keeps the rating it had: the warm advice, work with a joke and a playful goodbye.
+  assert.equal(rating(viktor, play(["advise", "warm"], ["work", "playful"], ["goodbye", "playful"])), 4);
+  assert.equal(rating(viktor, climbed), 8);
+});
+
+test("advice with a joke explains itself as a joke, and the warm advice keeps its words and scores", () => {
+  const warm = exchange(viktor, 0, { intent: "advise", tone: "warm" });
+  const playful = exchange(viktor, 0, { intent: "advise", tone: "playful" });
+  assert.notEqual(warm.note, playful.note);
+  assert.notEqual(warm.saw, playful.saw);
+  assert.match(playful.note, /Vtip/);
+  assert.match(playful.saw, /nadsázkou/);
+  assert.deepEqual(warm.effects, { understanding: -8, comfort: -2 });
+  assert.deepEqual(playful.effects, { fun: 4, understanding: -6 });
 });

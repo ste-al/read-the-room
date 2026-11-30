@@ -66,7 +66,7 @@ const cafeStory = (() => {
     cizi: {
       category: "Rozhovor",
       title: "S cizími se mluví líp, než čekáme",
-      text: "Lidé, kteří dojížděli vlakem nebo autobusem do Chicaga, měli cestou buď mluvit s neznámým spolucestujícím, nebo sedět sami v klidu. Předem čekali, že klid bude příjemnější. Kdo si s cizím člověkem povídal, měl ale cestu příjemnější. Lidé také podceňovali, jak moc o rozhovor stojí ostatní.",
+      text: "Lidé, kteří dojížděli vlakem nebo autobusem do Chicaga, měli cestou buď mluvit s neznámým spolucestujícím, nebo sedět sami v klidu. Kdo si s cizím člověkem povídal, měl cestu příjemnější. Jiná skupina dojíždějících přitom předem odhadovala, že klid bude příjemnější. Lidé také podceňovali, jak moc o rozhovor stojí ostatní.",
       tip: "Když vedle tebe někdo sedí nebo plave, zkus prohodit pár slov. Druhý o to nejspíš stojí víc, než si myslíš.",
       source: { label: "Epley a Schroeder, 2014", url: "https://doi.org/10.1037/a0037323" }
     },
@@ -107,9 +107,9 @@ const cafeStory = (() => {
     },
     rytmus: {
       category: "Vztahy",
-      title: "Společný rytmus sbližuje",
-      text: "Brazilští středoškoláci tančili v malých skupinách. Jedni celou dobu stejně jako ostatní, druzí jen zčásti, a jedni s větší námahou, druzí s menší. Kdo tančil ve stejném rytmu se skupinou, cítil se s ní pak víc spjatý a snesl víc bolesti, což se bere jako stopa po endorfinech. Námaha působila podobně, nezávisle na rytmu.",
-      tip: "Když nevíš, o čem mluvit, zkus s druhým dělat něco ve stejném tempu. Tanec, chůze nebo vaření.",
+      title: "Společný pohyb sbližuje",
+      text: "Brazilští středoškoláci tančili ve trojicích na stejnou hudbu. Jedni přitom dělali ve stejnou chvíli stejné pohyby, druzí každý jiné. Jedni tančili vestoje celým tělem, druzí jen vsedě rukama. Kdo dělal ve stejnou chvíli stejné pohyby jako ostatní, cítil se pak skupině blíž a snesl víc bolesti, což se bere jako stopa po endorfinech. Větší námaha působila podobně, nezávisle na tom.",
+      tip: "Když nevíš, o čem mluvit, zkuste spolu tančit stejné kroky ve stejnou chvíli. Sblíží vás to víc než různé kroky na stejnou hudbu.",
       source: { label: "Tarr a kol., 2015", url: "https://doi.org/10.1098/rsbl.2015.0767" }
     },
     vylouceni: {
@@ -241,6 +241,7 @@ const cafeStory = (() => {
       intents: {
         invite: {
           label: "Navrhnout další setkání",
+          opens: true,
           warm: "Je mi s tebou dobře. Dáme si někdy další kafe?",
           playful: "Co říkáš na druhý díl? Klidně s menší rolí pro mlýnek."
         },
@@ -351,8 +352,16 @@ const cafeStory = (() => {
     {
       title: "U skříněk",
       intents: {
+        // Offered before there was coffee. Kept so that a game or a saved moment from then reads as it was played.
         invite: {
+          label: "Navrhnout společné lezení",
+          retired: true,
+          warm: "Lezeš tu i příští týden? Můžeme to zkusit spolu.",
+          playful: "Až ten projekt dolezeš, chci u toho být. Kdy jdeš příště?"
+        },
+        coffee: {
           label: "Pozvat ho na kafe",
+          opens: true,
           warm: "Nezajdeme někdy na kafe? Bez lana a bez žíněnky.",
           playful: "Až ten projekt dolezeš, musí se to oslavit. Co kafe v Lahůdce?"
         },
@@ -437,7 +446,7 @@ const cafeStory = (() => {
         include: {
           label: "Vysvětlit mu ten vtip",
           warm: "To je z minulé hry. Petra tehdy postavila ovci na střechu, aby ji nikdo neukradl.",
-          playful: "Ovce na střeše je místní legenda. Až ji zažiješ, budeš jeden z nás."
+          playful: "Ovce na střeše je místní legenda. Petra ji tam schovala, aby jí ji nikdo neukradl. Teď už jsi jeden z nás."
         },
         along: {
           label: "Smát se s ostatními",
@@ -1060,8 +1069,12 @@ const cafeStory = (() => {
                   note: "Viktor vzal radu jako dobře míněnou. Na řešení ale chtěl přijít sám, bez nápovědy.",
                   saw: "Že mu radíš, ještě než o radu stojí.",
                   insight: "rada",
-                  warm: reaction("Aha… díky. Já jsem to chtěl vymyslet sám, ale tak jo, zkusím patu.", "Tři týdny to skládám jako puzzle. A teď mi někdo podal poslední dílek.", { understanding: -8 }),
-                  playful: reaction("Víru v sebe beru. Tu levou nohu si ale nech pro sebe.", "Vtip dobrý. Ale stejně jsem právě slyšel radu, o kterou jsem nestál.", { fun: 4, understanding: -6 })
+                  warm: reaction("Aha… díky. Já jsem to chtěl vymyslet sám, ale tak jo, zkusím patu.", "Tři týdny to skládám jako puzzle. A teď mi někdo podal poslední dílek.", { understanding: -8, comfort: -2 }),
+                  playful: {
+                    ...reaction("Víru v sebe beru. Tu levou nohu si ale nech pro sebe.", "Vtip dobrý. Ale stejně jsem právě slyšel radu, o kterou jsem nestál.", { fun: 4, understanding: -6 }),
+                    note: "Vtip Viktora pobavil, i když to pořád byla rada, o kterou nestál. Na řešení chtěl přijít sám.",
+                    saw: "Že mu radíš s nadsázkou, ještě než o radu stojí."
+                  }
                 },
                 ask: {
                   note: "Viktor byl rád, že se ptáš na jeho projekt. Řešení si mohl najít sám.",
@@ -1100,6 +1113,13 @@ const cafeStory = (() => {
               signal: "Zavazuje si tkaničky a nikam nespěchá.",
               answers: {
                 invite: {
+                  note: "Viktor měl z pozvání radost. Na stěnu chodí většinou sám.",
+                  saw: "Že řekneš na rovinu, že se chceš vidět znovu.",
+                  insight: "zajem",
+                  warm: reaction("Jo, rád. Chodím sem skoro každý týden. Přines magnézium, bude to na dlouho.", "Lézt ve dvou je víc zábavy. Rád se nechám přemluvit.", { spark: 10, fun: 4 }),
+                  playful: reaction("Příští týden zase. Ale varuju tě, dvacátý čtvrtý pokus může trvat.", "Někdo chce vidět, jak to dolezu. To se mi líbí.", { spark: 8, fun: 6 })
+                },
+                coffee: {
                   note: "Viktor měl z pozvání radost. S nikým z haly ještě na kafe nebyl.",
                   saw: "Že řekneš na rovinu, že se chceš vidět znovu.",
                   insight: "zajem",
@@ -1233,7 +1253,7 @@ const cafeStory = (() => {
               saw: "Že ho do vtipu pustíš, místo aby zůstal stranou.",
               insight: "vylouceni",
               warm: reaction("Aha! Tak teď už se směju taky. Na střechu si dám pozor.", "Najednou sedím u stolu, ne jen vedle něj.", { trust: 8, comfort: 4 }),
-              playful: reaction("Jeden z vás? Tak to si tu ovci musím zasloužit.", "Někdo mě vzal mezi sebe. To je víc než výhra.", { fun: 6, trust: 6 })
+              playful: reaction("Jeden z vás? Tak to si tu ovci schovám taky.", "Někdo mě vzal mezi sebe. To je víc než výhra.", { fun: 6, trust: 6 })
             },
             along: {
               note: "Tadeáš se smál s ostatními, ale vtipu nerozuměl a cítil se trochu mimo.",
@@ -1501,6 +1521,11 @@ const cafeStory = (() => {
     return intents;
   }
 
+  // What the player can choose in a moment: every open intention except those kept only for older games.
+  function offeredAt(index, arrival, person) {
+    return Object.fromEntries(Object.entries(intentsAt(index, arrival, person)).filter(([, intent]) => !intent.retired));
+  }
+
   function validMove(index, move, arrival, person) {
     return !!move && typeof move.intent === "string" && typeof move.tone === "string" &&
       Object.hasOwn(intentsAt(index, arrival, person), move.intent) && Object.hasOwn(tones, move.tone);
@@ -1603,23 +1628,30 @@ const cafeStory = (() => {
     return { actual, guess, difference, declined, insight };
   }
 
-  // Whether an invitation at the end opens another scene, and the person says yes to it. Jana says no.
-  function acceptsInvite(person) {
-    return Boolean(nextOf(person)) && person.scenes[2].answers.invite.insight !== "ne";
+  // The intention at the end that opens the next scene: the café's invitation, the coffee at the gym.
+  function openerOf(person) {
+    const [id] = Object.entries(momentsOf(person).at(-1).intents).find(([, intent]) => intent.opens) || [];
+    return id || null;
   }
 
-  // A scene that ended with an invitation, and a yes to it, opens the next one: the walk after a first
+  // Whether an invitation at the end opens another scene, and the person says yes to it. Jana says no.
+  function acceptsInvite(person) {
+    const opener = openerOf(person);
+    return Boolean(nextOf(person) && opener) && person.scenes.at(-1).answers[opener].insight !== "ne";
+  }
+
+  // A scene that ended with that invitation, and a yes to it, opens the next one: the walk after a first
   // date, the café after a meeting in the city. The yes counts from the moment the player hears it.
   function agreed(person, run) {
     if (!acceptsInvite(person) || run.moves.length !== momentsOf(person).length) return false;
-    return run.moves.at(-1).intent === "invite" && !verdict(person, run).declined;
+    return run.moves.at(-1).intent === openerOf(person) && !verdict(person, run).declined;
   }
 
   return {
     tones, meters, baseline, insights, moments, walk, wall, dance, game, shelter, pool, people, newcomers, seconds, meetings, city,
     kinds, arrivals, admit, walkAdmit, fatigue, tiredness, kindOf, secondOf, firstOf, nextOf, isSecond, isMeeting, momentsOf,
-    admitOf, fromWeek, dateKey, intentsAt, restoreRun, validGuess, exchange, opening, tally, standing, rate, rating, verdict,
-    acceptsInvite, agreed
+    admitOf, fromWeek, dateKey, intentsAt, offeredAt, restoreRun, validGuess, exchange, opening, tally, standing, rate, rating,
+    verdict, openerOf, acceptsInvite, agreed
   };
 })();
 

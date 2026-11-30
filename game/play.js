@@ -2,7 +2,7 @@
   "use strict";
   const {
     tones, meters, baseline, insights, people, newcomers, seconds, meetings, city, exchange, opening, restoreRun, standing, tiredness,
-    intentsAt, kindOf, secondOf, nextOf, isSecond, isMeeting, momentsOf, admitOf, fromWeek, dateKey
+    intentsAt, offeredAt, kindOf, secondOf, nextOf, isSecond, isMeeting, momentsOf, admitOf, fromWeek, dateKey
   } = cafeStory;
   const { prefix, partners, catalog } = cafeJournal;
   const { landings, savePrefix: dailyPrefix } = dailyStory;
@@ -27,8 +27,10 @@
   const places = {};
   for (const person of partners) {
     for (const [index, moment] of momentsOf(person).entries()) {
-      for (const intent of Object.keys(moment.intents)) {
-        const insight = person.scenes[index].answers[intent].insight;
+      for (const [id, intent] of Object.entries(moment.intents)) {
+        // A hint points only to a choice the player can still make.
+        if (intent.retired) continue;
+        const insight = person.scenes[index].answers[id].insight;
         if (!places[insight]) places[insight] = { person, index };
       }
     }
@@ -108,6 +110,12 @@
       heading.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
+  }
+
+  // What the guess and the Other Side rate: the evening of a date, or a meeting in the city, which can also
+  // be in the morning.
+  function occasion(person) {
+    return isMeeting(person) ? { noun: "setkání", liked: "líbilo" } : { noun: "večer", liked: "líbil" };
   }
 
   // Czech past tense follows the person's grammatical gender.
@@ -270,7 +278,7 @@
       <span class="place-text"><span class="eyebrow">${place.district}${state.lit ? "" : " · zatím zavřeno"}</span>
         <strong>${place.name}</strong><span class="place-who">${state.who}</span></span>
       ${state.lit ? `<span class="card-action">${state.action}<span aria-hidden="true">→</span></span>` : ""}`;
-    return `<li class="${state.lit ? "open" : "closed"}" data-place="${place.id}" data-state="${[state.lit, state.href, state.action, state.who].join("|")}">
+    return `<li class="${state.lit ? "open" : "closed"}" data-place="${place.id}" data-state="${[state.lit, state.href, state.action].join("|")}">
       ${state.lit ? `<a class="place-card" href="${state.href}">${body}</a>` : `<div class="place-card">${body}</div>`}</li>`;
   }
 
@@ -326,6 +334,7 @@
       holder.innerHTML = placeItem(place, index).trim();
       const next = holder.content.firstElementChild;
       if (item.dataset.state !== next.dataset.state) item.replaceWith(next);
+      else item.querySelector(".place-who").textContent = next.querySelector(".place-who").textContent;
       // A pin is drawn inside the map's SVG, so it is parsed there.
       const drawing = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       drawing.innerHTML = pinItem(place, index);
@@ -388,7 +397,7 @@
   function choose(person, run, focus) {
     const index = run.moves.length;
     const moment = momentsOf(person)[index];
-    const intentLabels = Object.entries(intentsAt(index, run.arrival, person)).map(([id, intent]) => [id, intent.label]);
+    const intentLabels = Object.entries(offeredAt(index, run.arrival, person)).map(([id, intent]) => [id, intent.label]);
     showPage(`${dateHeader(person, index, run)}<div class="play-grid">
       <section class="voice" aria-label="${wordsOf(person).at}">${personLabel(person)}
         <blockquote>„${opening(person, index, run.moves)}“</blockquote>
@@ -445,7 +454,7 @@
 
   // Admitting tiredness is an alternative only after a tired arrival, and the tiredness counts there too.
   function comparison(person, index, move, arrival) {
-    const open = intentsAt(index, arrival, person);
+    const open = offeredAt(index, arrival, person);
     const alternatives = catalog.filter(item => item.person === person && item.index === index && !item.tired &&
       Object.hasOwn(open, item.intent) && (item.intent !== move.intent || item.tone !== move.tone));
     const options = alternatives.map(item =>
@@ -464,7 +473,7 @@
     const theirs = `<p><span>${person.name}</span><strong>${outcome.actual}</strong><span>z 10</span></p>`;
     if (outcome.guess === null) {
       return `<section class="verdict panel" aria-labelledby="verdict-title">
-        <h2 id="verdict-title">Jak večer hodnotí ${person.name}</h2>
+        <h2 id="verdict-title">Jak ${occasion(person).noun} hodnotí ${person.name}</h2>
         <div class="scores">${theirs}</div>
         <p>Příště si nejdřív zkus tipnout, jak to ${person.toName} připadalo. Teprve pak uvidíš, jak dobře čteš lidi.</p>
       </section>`;
@@ -477,7 +486,7 @@
     }
     if (outcome.insight) {
       // After a spoken no the panel points to the no, not to advice about asking again.
-      message = `${person.name} si večer ${g(person, "užil", "užila")} víc, než ukazoval tvůj odhad. ` +
+      message = `${person.name} si ${occasion(person).noun} ${g(person, "užil", "užila")} víc, než ukazoval tvůj odhad. ` +
         (outcome.declined
           ? `Další rande ale nechce a ${g(person, "jeho", "její")} odpověď u dveří platí. `
           : "Lidé po rozhovoru často podceňují, jak moc se druhému líbili. ") +
@@ -496,10 +505,10 @@
       `<label class="option"><input type="radio" name="guess" value="${i + 1}"><span>${i + 1}</span></label>`).join("");
     showPage(`<header class="page-title reveal"><p class="eyebrow">Cestou domů · ${person.name}</p>
       <h1>Než otevřeš Druhou stranu</h1>
-      <p>Tipni si, jak se ${person.toName} večer líbil. Pak uvidíš, jak to bylo doopravdy.</p></header>
+      <p>Tipni si, jak se ${person.toName} ${occasion(person).noun} ${occasion(person).liked}. Pak uvidíš, jak to bylo doopravdy.</p></header>
       ${takeDateNote()}
       <form class="panel guess" novalidate>
-        <fieldset><legend>Jak se ${person.toName} večer líbil? <span class="sr-only">1 znamená vůbec, 10 moc.</span></legend>
+        <fieldset><legend>Jak se ${person.toName} ${occasion(person).noun} ${occasion(person).liked}? <span class="sr-only">1 znamená vůbec, 10 moc.</span></legend>
           <div class="options scale">${scale}</div>
           <div class="scale-ends" aria-hidden="true"><span>1 · vůbec</span><span>10 · moc</span></div>
         </fieldset>
@@ -565,9 +574,9 @@
       ${takeDateNote()}
       ${verdictPanel(person, outcome, verdictIsNew)}
       <div class="memories">${cards}</div>
-      ${standingPanel(person, standing(person, run.moves, run.arrival), `Jak večer ${g(person, "vnímal", "vnímala")} ${person.name}`,
+      ${standingPanel(person, standing(person, run.moves, run.arrival), `Jak ${occasion(person).noun} ${g(person, "vnímal", "vnímala")} ${person.name}`,
         `${words.at} je nevidíš, stejně jako v životě.`)}
-      ${invitation ? `<section class="panel invitation" aria-labelledby="invitation-title">
+      ${invitation ? `<section class="panel invitation" aria-labelledby="invitation-title" data-next="${invitation.id}">
         <h2 id="invitation-title">${isSecond(invitation) ? "Pozvání na druhé rande" : "Pozvání na kafe"}</h2>
         <p>${person.name} ti ${g(person, "napsal", "napsala")}: „${invitation.message}“</p>
         <div class="end-actions">${nextActions(invitation)}</div></section>` : ""}
@@ -616,9 +625,29 @@
     });
     // A next scene already played is opened again or played again, never started over without asking.
     document.getElementById("next-again")?.addEventListener("click", () => {
+      // The invitation may have been cleared in another tab meanwhile; then nothing is wiped.
+      if (!accepted.has(invitation.id)) {
+        syncInvitation();
+        return;
+      }
       storeRun(invitation, restoreRun(null, invitation));
       location.hash = routeOf(invitation);
     });
+  }
+
+  // An Other Side open while the yes behind its invitation is cleared in another tab loses the invitation.
+  // Its other actions come first again, and focus that was in the invitation goes to the heading.
+  function syncInvitation() {
+    const panel = main.querySelector(".invitation[data-next]");
+    if (!panel || accepted.has(panel.dataset.next)) return;
+    const inside = panel.contains(document.activeElement);
+    panel.remove();
+    main.querySelector(".end-actions > a.secondary")?.classList.replace("secondary", "primary");
+    if (inside) {
+      const heading = main.querySelector("h1");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
   }
 
   // What an invitation offers: the next scene, the rest of it, or its Other Side and a new one.
@@ -1529,8 +1558,8 @@
     if (differences.some(value => value > 0) && differences.some(value => value < 0)) {
       return `Jednou tipuješ výš, jindy níž. Od skutečnosti se tvůj odhad liší v průměru o ${amount(spread)}.`;
     }
-    if (average > 0) return `${lead} o ${amount(average)} níž, než jak večer vnímal protějšek. Možná se líbíš víc, než si myslíš.`;
-    return `${lead} o ${amount(average)} výš, než jak večer vnímal protějšek.`;
+    if (average > 0) return `${lead} o ${amount(average)} níž, než jak to vnímal protějšek. Možná se líbíš víc, než si myslíš.`;
+    return `${lead} o ${amount(average)} výš, než jak to vnímal protějšek.`;
   }
 
   function syncJournal() {
@@ -1559,7 +1588,7 @@
       card.className = "journal-card " + state;
       // The liking gap belongs to the guess on the way home, not to a moment at the table.
       const place = places[id];
-      let hint = "Najdeš ho cestou domů, když si tipneš, jak se protějšku večer líbil.";
+      let hint = "Najdeš ho cestou domů, když si tipneš, jak se to protějšku líbilo.";
       const title = place && momentsOf(place.person)[place.index].title;
       if (place && !place.person.date) hint = `Najdeš ho na rande ${withWho(place.person)} ve chvíli „${title}“.`;
       else if (dailyInsights.has(id)) hint = "Najdeš ho v Situaci dne.";
@@ -1719,6 +1748,7 @@
     if (event.key === null || event.key.startsWith(prefix + "second.")) {
       syncWalks();
       syncCity();
+      syncInvitation();
       if (location.hash.startsWith("#tyden") && !main.querySelector("form.week-setup, form.week-quiz, .quiz-result")) redrawWeek();
     }
     for (const button of main.querySelectorAll("[data-note]")) {
