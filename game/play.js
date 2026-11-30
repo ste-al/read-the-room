@@ -127,7 +127,7 @@
     const cards = people.map(person => {
       const run = getRun(person);
       let action = "Přisednout si";
-      if (run.moves.length || run.arrival !== undefined) action = "Pokračovat v rande";
+      if (run.moves.length || run.arrival !== undefined) action = run.week ? `Pokračovat v rande z ${run.week.round}. týdne` : "Pokračovat v rande";
       if (run.moves.length === moments.length && !run.showReply) action = "Otevřít Druhou stranu";
       return `<a class="person-card" href="#rande/${person.id}">
         ${personLabel(person)}
@@ -167,10 +167,10 @@
     return `<div class="fatigue"><span class="label">Únava z týdne</span><p>Baterka na začátku rande: ${arrival} %. ${read}</p>${shiftList(result.fatigue)}</div>`;
   }
 
-  function dateHeader(index) {
+  function dateHeader(index, run) {
     const progress = moments.map((_, i) => `<i class="${i <= index ? "filled" : ""}"></i>`).join("");
     return `<header class="page-title">
-      <p class="eyebrow">Kavárna Lahůdka · moment ${index + 1} ze ${moments.length}</p>
+      <p class="eyebrow">Kavárna Lahůdka${run.week ? ` · rande z ${run.week.round}. týdne` : ""} · moment ${index + 1} ze ${moments.length}</p>
       <h1>${moments[index].title}</h1>
       <div class="progress" aria-hidden="true">${progress}</div>
     </header>`;
@@ -188,7 +188,7 @@
     const index = run.moves.length;
     const moment = moments[index];
     const intentLabels = Object.entries(intentsAt(index, run.arrival)).map(([id, intent]) => [id, intent.label]);
-    showPage(`${dateHeader(index)}<div class="play-grid">
+    showPage(`${dateHeader(index, run)}<div class="play-grid">
       <section class="voice" aria-label="U stolu">${personLabel(person)}
         <blockquote>„${opening(person, index, run.moves)}“</blockquote>
         <div class="cue"><h2>Čeho si můžeš všimnout</h2><p>${person.scenes[index].signal}</p></div>
@@ -224,7 +224,7 @@
   function reply(person, run, focus) {
     const index = run.moves.length - 1;
     const result = exchange(person, index, run.moves[index], run.arrival);
-    showPage(`${dateHeader(index)}<div class="conversation">
+    showPage(`${dateHeader(index, run)}<div class="conversation">
       <div class="my-line"><span class="label">Tvoje replika</span><p>„${result.line}“</p></div>
       <section class="voice">${personLabel(person)}<blockquote>„${result.reply}“</blockquote></section>
       <button class="primary" id="next" type="button">${index === moments.length - 1 ? "Otevřít Druhou stranu" : "Pokračovat"} <span aria-hidden="true">→</span></button>
@@ -387,7 +387,7 @@
     }
     document.getElementById("replay").addEventListener("click", () => {
       // The same date from the week starts again with the same battery.
-      storeRun(person, restoreRun({ moves: [], showReply: false, arrival: run.arrival }));
+      storeRun(person, restoreRun({ moves: [], showReply: false, arrival: run.arrival, week: run.week }));
       showDate(person);
     });
     // Or as an ordinary date in the café, without the week behind it.
@@ -700,9 +700,12 @@
   const weekPlan = weekStory.openPlan(storage);
   const weekInsights = new Set(weekStory.insightIds);
   const { days: weekDays, reserve } = weekStory;
-  // The evening whose options are open, and whether the two questions are being answered again.
+  // The evening whose options are open, with the week it was opened in ({ id, index }), and which part of
+  // the setup is open: the quiz, its result or the settings. The plan is shown otherwise. The quiz
+  // answers stay in this tab until the quiz ends.
   let weekPicker = null;
-  let weekEditing = false;
+  let weekStep = null;
+  let weekQuiz = { index: 0, answers: [] };
   // Shown once after a link asked for a result the week does not have yet.
   let weekRedirect = "";
 
@@ -714,21 +717,33 @@
 
   function koruny(value, sign = false) {
     const prefix = value < 0 ? "−" : sign && value > 0 ? "+" : "";
-    return `${prefix}${Math.abs(value).toLocaleString("cs-CZ")} Kč`;
+    return `${prefix}${Math.abs(value).toLocaleString("cs-CZ")}\u00a0Kč`;
   }
 
   function percent(value) {
-    return `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value)} %`;
+    return `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value)}\u00a0%`;
   }
 
   function weekStorageNote(temporary) {
     return temporary ? '<p class="storage-note">Plán týdne je uložený jen v této kartě. Po obnovení nebo zavření stránky o něj můžeš přijít.</p>' : "";
   }
 
+  function weekNote() {
+    const note = weekRedirect;
+    weekRedirect = "";
+    return note ? `<p class="daily-note">${note}</p>` : "";
+  }
+
+  // The first week is just "your week"; every next one has its number.
+  function weekTitle(state) {
+    const round = weekStory.roundOf(state);
+    return round > 1 ? `Tvůj ${round}. týden` : "Tvůj týden";
+  }
+
   function weekTeaserContent() {
     const { state } = weekPlan.read();
     const left = weekStory.missing(state).length;
-    let title = "Ve čtvrtek rande, v sobotu svatba";
+    let title = `Ve čtvrtek rande, ${weekStory.eventOf(weekStory.roundOf(state)).brief}`;
     let action = "Naplánovat týden";
     if (state.lived) {
       title = weekStory.outcome(state).verdict.title;
@@ -739,8 +754,11 @@
     } else if (weekStory.ready(state)) {
       title = `Zbývá naplánovat ${left} ${evenings(left)}`;
       action = "Pokračovat v plánu";
+    } else if (!state.style) {
+      title = "Pět otázek o tom, jak se dobíjíš";
+      action = "Začít kvízem";
     }
-    return `<span class="eyebrow">Tvůj týden · plán večerů</span>
+    return `<span class="eyebrow">${weekTitle(state)} · plán večerů</span>
       <strong>${title}</strong>
       <span class="card-action">${action}<span aria-hidden="true">→</span></span>`;
   }
@@ -786,59 +804,191 @@
       </dl></section>`;
   }
 
-  function weekSetup(current, focus) {
+  // One question of the quiz at a time. Going back keeps the answers already given.
+  function weekQuizPage(current, focus) {
+    const { state, temporary } = current;
+    const { quiz } = weekStory;
+    const index = Math.min(weekQuiz.index, quiz.length - 1);
+    const item = quiz[index];
+    const last = index === quiz.length - 1;
+    const entries = Object.entries(item.answers);
+    const checked = entries.findIndex(([style]) => style === weekQuiz.answers[index]);
+    const progress = quiz.map((_, i) => `<i class="${i <= index ? "filled" : ""}"></i>`).join("");
+    const event = weekStory.eventOf(weekStory.roundOf(state));
+    const intro = state.style
+      ? "Odpověz, jak to máš teď. Výsledek nastaví, jak tě ve hře unaví společnost a nabije klid."
+      : `Ve čtvrtek máš rande a ${event.phrase}. Než naplánuješ zbylé večery, zjisti, jak se dobíjíš. Podle toho tě ve hře unaví společnost a nabije klid.`;
+    let other = "";
+    if (index > 0) other = '<button class="secondary" type="button" id="quiz-back">Předchozí otázka</button>';
+    else if (state.style) other = '<button class="secondary" type="button" id="quiz-cancel">Zpět k nastavení</button>';
+    showPage(`<header class="page-title"><p class="eyebrow">Kvíz · otázka ${index + 1} z ${quiz.length}</p>
+        <h1>${item.title}</h1>
+        <div class="progress" aria-hidden="true">${progress}</div></header>
+      ${weekStorageNote(temporary)}
+      ${weekNote()}
+      ${index === 0 ? `<p class="week-intro">${intro}</p>` : ""}
+      <form class="panel controls week-quiz" novalidate>
+        <fieldset><legend>${item.question}</legend><div class="options moves">${radios("answer", entries, checked)}</div></fieldset>
+        <p class="form-error" id="quiz-error" role="alert"></p>
+        <div class="guess-actions"><button class="primary" type="submit">${last ? "Ukázat výsledek" : "Další otázka"} <span aria-hidden="true">→</span></button>
+          ${other}</div>
+      </form>`, `${item.title} · Kvíz`, focus);
+    const form = main.querySelector("form");
+    const error = document.getElementById("quiz-error");
+    form.addEventListener("change", () => { error.textContent = ""; });
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const answer = form.elements.answer.value;
+      if (!answer) {
+        error.textContent = "Vyber jednu z odpovědí.";
+        form.querySelector("input").focus();
+        return;
+      }
+      weekQuiz.answers[index] = answer;
+      if (!last) {
+        // A quiz once started goes on to its end, even if another tab answers it meanwhile.
+        weekQuiz.index = index + 1;
+        weekStep = "quiz";
+      } else {
+        const style = weekStory.quizStyle(weekQuiz.answers.slice(0, quiz.length));
+        weekPlan.update(current => weekStory.setStyle(current, style));
+        weekStep = "result";
+      }
+      weekRoute("#tyden", true);
+    });
+    document.getElementById("quiz-back")?.addEventListener("click", () => {
+      // An answer picked here but not confirmed yet is still there on the way back.
+      if (form.elements.answer.value) weekQuiz.answers[index] = form.elements.answer.value;
+      weekQuiz.index = index - 1;
+      weekRoute("#tyden", true);
+    });
+    document.getElementById("quiz-cancel")?.addEventListener("click", () => {
+      weekStep = "settings";
+      weekQuiz = { index: 0, answers: [] };
+      weekRoute("#tyden", true);
+    });
+  }
+
+  // What the result means in the game, shown on an evening with friends and one alone, next to the
+  // setting in between.
+  function styleExample(style) {
+    const { deskovky, sam } = weekStory.activities;
+    const drain = Math.abs(weekStory.charge(deskovky, style));
+    const usualDrain = Math.abs(weekStory.charge(deskovky, "jakkdy"));
+    const gain = weekStory.charge(sam, style);
+    const usualGain = weekStory.charge(sam, "jakkdy");
+    if (drain === usualDrain && gain === usualGain) {
+      return `${deskovky.title} tě stojí ${drain}\u00a0% baterky a večer jen pro sebe tě nabije o ${gain}\u00a0%.`;
+    }
+    const setting = `při nastavení ${weekStory.styles.jakkdy.label}`;
+    return `${deskovky.title} tě stojí ${drain}\u00a0% baterky, ${setting} ${usualDrain}\u00a0%.
+      Večer jen pro sebe tě nabije o ${gain}\u00a0%, ${setting} o ${usualGain}\u00a0%.`;
+  }
+
+  function weekQuizResult(current, focus) {
+    const { state, temporary } = current;
+    const answers = weekQuiz.answers.slice(0, weekStory.quiz.length);
+    const id = weekStory.quizStyle(answers);
+    const style = weekStory.styles[id];
+    const counts = weekStory.quizCounts(answers);
+    // Each count stays on one line with its label.
+    const tally = Object.entries(weekStory.styles).map(([key, item]) => `${item.short.replaceAll(" ", "\u00a0")}\u00a0${counts[key]}`).join(" · ");
+    const tie = weekStory.quizTie(answers) ? "Odpovědi se rozdělily nastejno, a tak vychází něco mezi. " : "";
+    showPage(`<header class="page-title reveal"><p class="eyebrow">Kvíz · výsledek</p>
+        <h1>${style.result}</h1><p>${tie}${style.about}</p></header>
+      ${weekStorageNote(temporary)}
+      <div class="quiz-result">
+        <section class="panel" aria-labelledby="meaning-title"><h2 id="meaning-title">Co to znamená ve hře</h2>
+          <p>${styleExample(id)}</p>
+          <p class="fineprint">Kvíz není psychologický test. Jen nastaví, jak se ve hře chová tvoje sociální baterka.
+            Udělat ho znovu můžeš kdykoli v nastavení týdne.</p></section>
+        <section class="share-card" aria-label="Náhled sdílení">
+          <p class="share-head"><span>Klapne to? · Jak se dobíjím</span><span aria-hidden="true">náhled sdílení</span></p>
+          <p class="share-line">${style.share}</p>
+          <p class="share-tally"><span class="sr-only">Odpovědi: </span>${cap(tally)}</p>
+        </section>
+        <div class="end-actions"><button class="primary" type="button" id="quiz-done">${state.person ? "Zpět k plánu" : "Naplánovat týden"} <span aria-hidden="true">→</span></button>
+          <button class="secondary" type="button" id="share"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Sdílet výsledek</button></div>
+        <p class="share-status" id="share-status" role="status"></p>
+        <label class="share-copy" hidden>Výsledek ke zkopírování<textarea readonly rows="4"></textarea></label>
+      </div>`, "Výsledek kvízu", focus);
+    document.getElementById("share").addEventListener("click", () => shareResult(weekStory.quizShareText(answers)));
+    document.getElementById("quiz-done").addEventListener("click", () => {
+      weekStep = null;
+      weekQuiz = { index: 0, answers: [] };
+      weekRoute("#tyden", true);
+    });
+  }
+
+  // Who the date is with, the quiz again, and a way back to the first week.
+  function weekSettings(current, focus) {
     const { state, temporary } = current;
     const again = weekStory.ready(state);
-    const note = weekRedirect;
-    weekRedirect = "";
-    const styleOptions = Object.entries(weekStory.styles).map(([id, style]) =>
-      `<label class="option"><input type="radio" name="style" value="${id}"${state.style === id ? " checked" : ""}>
-        <span><strong>${style.label}</strong> <small>${style.hint}</small></span></label>`).join("");
+    const round = weekStory.roundOf(state);
+    const event = weekStory.eventOf(round);
     const personOptions = people.map(person =>
       `<label class="option"><input type="radio" name="person" value="${person.id}"${state.person === person.id ? " checked" : ""}>
         <span>${person.name}, ${person.age}</span></label>`).join("");
-    showPage(`<header class="page-title"><p class="eyebrow">Týden · plán večerů</p><h1>Tvůj týden</h1>
-        <p>Ve čtvrtek máš rande, v sobotu svatbu kamarádky Lucie. Než naplánuješ zbylé večery, řekni hře dvě věci.</p></header>
+    const lead = again
+      ? `Ve čtvrtek máš rande v Lahůdce a ${event.phrase}. Tady změníš, s kým na rande půjdeš, a můžeš znovu udělat kvíz.`
+      : `Ve čtvrtek máš rande v Lahůdce a ${event.phrase}. Zbývá vybrat, s kým na rande půjdeš.`;
+    showPage(`<header class="page-title"><p class="eyebrow">Týden · plán večerů</p><h1>${again ? "Nastavení týdne" : weekTitle(state)}</h1>
+        <p>${lead}</p></header>
       ${weekStorageNote(temporary)}
-      ${note ? `<p class="daily-note">${note}</p>` : ""}
+      ${weekNote()}
+      ${state.lived ? '<p class="daily-note">Tenhle týden už máš prožitý. Když tu něco změníš, prožiješ ho znovu.</p>' : ""}
       <form class="panel controls week-setup" novalidate>
-        <fieldset><legend>Jak se dobíjíš?</legend><div class="options moves">${styleOptions}</div></fieldset>
+        <div class="week-style"><p><span class="label">Jak se dobíjíš</span> <strong>${weekStory.styles[state.style].result}</strong></p>
+          <button class="secondary small" type="button" id="quiz-again">Udělat kvíz znovu</button></div>
         <fieldset><legend>S kým máš ve čtvrtek rande v Lahůdce?</legend><div class="options">${personOptions}</div></fieldset>
         <p class="form-error" id="setup-error" role="alert"></p>
         <div class="guess-actions"><button class="primary" type="submit">${again ? "Uložit" : "Naplánovat týden"} <span aria-hidden="true">→</span></button>
           ${again ? '<button class="secondary" type="button" id="setup-back">Zpět k plánu</button>' : ""}</div>
-      </form>`, "Tvůj týden", focus);
+      </form>
+      ${round > 1 ? `<section class="panel week-restart" aria-labelledby="restart-title"><h2 id="restart-title">Začít od prvního týdne</h2>
+        <p>Baterka, peníze i pohoda se vrátí tam, kde začínal první týden, a plán se vyprázdní. Výsledek kvízu i rande zůstanou.</p>
+        <button class="secondary" type="button" id="week-restart">Začít znovu od 1. týdne</button></section>` : ""}`,
+      again ? "Nastavení týdne" : weekTitle(state), focus);
     const form = main.querySelector("form");
     const error = document.getElementById("setup-error");
     form.addEventListener("change", () => { error.textContent = ""; });
     form.addEventListener("submit", event => {
       event.preventDefault();
-      const style = form.elements.style.value;
       const person = form.elements.person.value;
-      if (!style || !person) {
-        error.textContent = !style ? "Vyber, jak se dobíjíš." : "Vyber, s kým máš rande.";
-        form.querySelector(`input[name="${!style ? "style" : "person"}"]`).focus();
+      if (!person) {
+        error.textContent = "Vyber, s kým máš rande.";
+        form.querySelector('input[name="person"]').focus();
         return;
       }
-      weekEditing = false;
-      // Only the answers changed in this form are saved. The other one may have changed in another tab.
-      weekPlan.update(current => weekStory.choose(current,
-        style !== state.style || !current.style ? style : current.style,
-        person !== state.person || !current.person ? person : current.person));
+      weekStep = null;
+      // The date is saved only when it changed in this form. Another tab may have changed it meanwhile.
+      weekPlan.update(current => person !== state.person || !current.person ? weekStory.setPerson(current, person) : current);
+      weekRoute("#tyden", true);
+    });
+    document.getElementById("quiz-again").addEventListener("click", () => {
+      weekStep = "quiz";
+      weekQuiz = { index: 0, answers: [] };
       weekRoute("#tyden", true);
     });
     document.getElementById("setup-back")?.addEventListener("click", () => {
-      weekEditing = false;
+      weekStep = null;
       weekRoute("#tyden", true);
+    });
+    document.getElementById("week-restart")?.addEventListener("click", () => {
+      weekStep = null;
+      weekPlan.update(weekStory.restart);
+      weekRoute("#tyden", true);
+      document.getElementById("notice").textContent = "Začíná znovu první týden.";
     });
   }
 
   // What one evening asks of the battery, and a warning when it runs low.
-  function eveningNotes(item, firstBroke) {
+  function eveningNotes(item, firstBroke, event) {
     const notes = [];
     if (item.low) {
-      if (item.index === weekStory.dateDay) notes.push(`Na rande dorazíš s ${item.before} % baterky.`);
-      else if (item.index === weekStory.weddingDay) notes.push(`Na svatbu dorazíš s ${item.before} % baterky.`);
+      if (item.index === weekStory.dateDay) notes.push(`Na rande dorazíš s ${item.before}\u00a0% baterky.`);
+      else if (item.index === event.day) notes.push(`${cap(event.to)} dorazíš s ${item.before}\u00a0% baterky.`);
       else notes.push("Půjdeš tam na rezervu.");
     }
     if (item.drained) notes.push("Baterka dojde úplně.");
@@ -848,34 +998,39 @@
 
   function weekPickerPanel(state, index) {
     const day = weekDays[index];
-    const options = Object.entries(weekStory.activities).map(([id, activity]) => {
+    const option = (id, activity) => {
       const chosen = state.plan[index] === id;
       return `<li><button class="pick" type="button" data-pick="${id}"${chosen ? ' aria-current="true"' : ""}>
         <span class="pick-title">${activity.title}${chosen ? ' <small>naplánováno</small>' : ""}</span>
         <span class="pick-detail">${activity.detail}</span>
         <span class="pick-effects">${percent(weekStory.charge(activity, state.style))} baterky · ${activity.money ? koruny(activity.money, true) : "zdarma"}</span></button></li>`;
+    };
+    const groups = Object.entries(weekStory.tags).map(([tag, label]) => {
+      const options = Object.entries(weekStory.activities).filter(([, activity]) => activity.tag === tag)
+        .map(([id, activity]) => option(id, activity)).join("");
+      return options ? `<div class="pick-group"><h4>${cap(label)}</h4><ul class="picks">${options}</ul></div>` : "";
     }).join("");
     return `<div class="picker" id="picker" role="group" aria-labelledby="picker-title">
       <h3 id="picker-title" tabindex="-1">Co ${day.at}?</h3>
-      <ul class="picks">${options}</ul>
+      <div class="pick-groups">${groups}</div>
       <div class="picker-actions">${state.plan[index] ? '<button class="secondary" type="button" data-pick="">Odebrat z plánu</button>' : ""}
         <button class="secondary" type="button" id="picker-close">Zavřít</button></div>
     </div>`;
   }
 
-  function weekDay(state, item, firstBroke) {
+  function weekDay(state, item, firstBroke, event) {
     const { index, day, activity } = item;
-    const open = weekPicker === index;
+    const open = weekPicker?.id === weekStory.idOf(state) && weekPicker.index === index;
     const toggle = (text, extra) => `<button class="${extra}" type="button" data-plan="${index}" aria-expanded="${open}"${open ? ' aria-controls="picker"' : ""}>${text}</button>`;
     let body = toggle(`+ Naplánovat večer<span class="sr-only"> ${day.at}</span>`, "plan-slot");
     if (activity) {
-      const agreed = Boolean(weekStory.fixed[index]);
+      const agreed = index === weekStory.dateDay || index === event.day;
       body = `<div class="evening ${activity.tag}${agreed ? " agreed" : ""}">
         <div class="evening-head"><div><p class="evening-title">${activity.title}</p><p class="evening-detail">${activity.detail}</p></div>
           <p class="evening-side"><span class="tag ${activity.tag}">${weekStory.tags[activity.tag]}</span>
             <span class="evening-charge"><span class="sr-only">Baterka </span>${percent(item.delta)}</span></p></div>
         <p class="evening-forecast">Baterka z ${item.before} % na ${item.after} %${activity.money ? ` · ${koruny(activity.money, true)}` : ""}</p>
-        ${eveningNotes(item, firstBroke)}
+        ${eveningNotes(item, firstBroke, event)}
         ${agreed ? '<p class="evening-agreed">Domluvené předem</p>' : toggle(`Změnit<span class="sr-only"> večer ${day.at}</span>`, "secondary small")}
       </div>`;
     }
@@ -883,28 +1038,44 @@
       <div class="day-body">${body}${open ? weekPickerPanel(state, index) : ""}</div></li>`;
   }
 
+  // A week after the first one goes on from where the last one ended. A week with an evening among
+  // friends already has them, so it does not warn about missing them.
+  function weekCarry(state) {
+    const round = weekStory.roundOf(state);
+    if (round === 1 || !state.carry) return "";
+    const lonely = state.carry.lonely && weekStory.eventOf(round).tag !== "kamaradi"
+      ? " Kamarádi tě minulý týden neviděli. Když je neuvidíš ani tenhle, pohoda klesne víc." : "";
+    return `<p class="week-carry">Týden navazuje na minulý. Baterka a pohoda jsou tam, kde minulý týden skončily, a na účet ti přibylo ${koruny(weekStory.budget)}.${lonely}</p>`;
+  }
+
   function weekPlanPage(current, focus) {
     const { state, temporary } = current;
     const person = weekStory.partner(state);
-    const { evenings: rows, end } = weekStory.simulate(state);
+    const event = weekStory.eventOf(weekStory.roundOf(state));
+    const { evenings: rows, start, end } = weekStory.simulate(state);
     const firstBroke = rows.findIndex(item => item.money < 0);
     const left = weekStory.missing(state);
+    // A choice opened in another week, or for an evening that is no longer free, closes.
+    if (weekPicker && (weekPicker.id !== weekStory.idOf(state) || !weekStory.freeDays(weekStory.roundOf(state)).includes(weekPicker.index))) {
+      weekPicker = null;
+    }
     const note = weekRedirect || (state.lived ? "Tenhle týden už máš prožitý. Když plán změníš, prožiješ ho znovu." : "");
     weekRedirect = "";
-    showPage(`<header class="page-title"><p class="eyebrow">Týden · plán večerů</p><h1>Tvůj týden</h1>
-        <p>Ve čtvrtek máš rande s ${person.withName}, v sobotu svatbu kamarádky Lucie. Zbylé večery naplánuj tak, aby ti na obojí zbyla síla.</p></header>
+    showPage(`<header class="page-title"><p class="eyebrow">Týden · plán večerů</p><h1>${weekTitle(state)}</h1>
+        <p>Ve čtvrtek máš rande s ${person.withName} a ${event.phrase}. Zbylé večery naplánuj tak, aby ti na obojí zbyla síla.</p></header>
       ${weekStorageNote(temporary)}
       ${note ? `<p class="daily-note">${note}${state.lived ? ' <a href="#tyden/vysledek">Jak týden dopadl</a>' : ""}</p>` : ""}
-      ${weekStats(weekStory.start, "Na začátku týdne")}
+      ${weekCarry(state)}
+      ${weekStats(start, "Na začátku týdne")}
       <p class="week-settings"><span>${weekStory.styles[state.style].label} · rande s ${person.withName}</span>
         <button class="secondary small" type="button" id="week-setup">Změnit</button></p>
-      <ol class="week">${rows.map(item => weekDay(state, item, firstBroke)).join("")}</ol>
+      <ol class="week">${rows.map(item => weekDay(state, item, firstBroke, event)).join("")}</ol>
       <section class="panel week-forecast" aria-labelledby="forecast-title"><h2 id="forecast-title">Na konci týdne</h2>
         <p>Baterka ${end.battery} %, na účtu ${koruny(end.money)}, pohoda ${weekStory.moodWord(end.mood)}.</p>
         ${left.length ? `<p class="hint">Zbývá naplánovat ${left.length} ${evenings(left.length)}.</p>` : ""}</section>
       <p class="form-error" id="week-error" role="alert"></p>
       <div class="end-actions"><button class="primary" type="button" id="live">Prožít týden <span aria-hidden="true">→</span></button></div>`,
-      "Tvůj týden", focus);
+      weekTitle(state), focus);
 
     const list = main.querySelector(".week");
     // The page is drawn again from the plan as it is saved now, which another tab may have changed.
@@ -913,39 +1084,44 @@
       return Boolean(main.querySelector(".week"));
     }
     function openFor(index) {
-      weekPicker = index;
+      weekPicker = { id: weekStory.idOf(weekPlan.read().state), index };
       if (redraw()) document.getElementById("picker-title")?.focus();
     }
     function backTo(index) {
       weekPicker = null;
-      if (redraw()) main.querySelector(`[data-plan="${index}"]`)?.focus();
+      if (!redraw()) return;
+      const target = main.querySelector(`[data-plan="${index}"]`) || main.querySelector("h1");
+      if (target.tagName === "H1") target.tabIndex = -1;
+      target.focus();
     }
     list.addEventListener("click", event => {
       const toggle = event.target.closest("[data-plan]");
       const pick = event.target.closest("[data-pick]");
       if (toggle) {
         const index = Number(toggle.dataset.plan);
-        if (weekPicker === index) backTo(index);
+        if (weekPicker?.index === index) backTo(index);
         else openFor(index);
-      } else if (pick) {
-        const index = weekPicker;
-        const id = pick.dataset.pick || null;
-        weekPlan.update(current => weekStory.assign(current, index, id));
+      } else if (pick && weekPicker) {
+        // The choice counts only for the week it was opened in, and is announced once it is in the plan.
+        const { id: opened, index } = weekPicker;
+        const choice = pick.dataset.pick || null;
+        const saved = weekPlan.update(current => weekStory.idOf(current) === opened ? weekStory.assign(current, index, choice) : current).state;
+        const applied = weekStory.idOf(saved) === opened && saved.plan[index] === choice;
         backTo(index);
-        document.getElementById("notice").textContent = id
-          ? `${cap(weekDays[index].name)}: ${weekStory.activities[id].title}.`
-          : `${cap(weekDays[index].name)} čeká na naplánování.`;
-      } else if (event.target.closest("#picker-close")) {
-        backTo(weekPicker);
+        let message = "Plán se mezitím změnil v jiné kartě. Vyber večer znovu.";
+        if (applied) message = choice ? `${cap(weekDays[index].name)}: ${weekStory.activities[choice].title}.` : `${cap(weekDays[index].name)} čeká na naplánování.`;
+        document.getElementById("notice").textContent = message;
+      } else if (event.target.closest("#picker-close") && weekPicker) {
+        backTo(weekPicker.index);
       }
     });
     list.addEventListener("keydown", event => {
-      if (event.key === "Escape" && weekPicker !== null && event.target.closest(".picker")) backTo(weekPicker);
+      if (event.key === "Escape" && weekPicker !== null && event.target.closest(".picker")) backTo(weekPicker.index);
     });
     document.getElementById("week-setup").addEventListener("click", () => {
-      weekEditing = true;
+      weekStep = "settings";
       weekPicker = null;
-      weekSetup(weekPlan.read(), true);
+      weekRoute("#tyden", true);
     });
     document.getElementById("live").addEventListener("click", () => {
       const missing = weekStory.missing(weekPlan.read().state);
@@ -974,28 +1150,32 @@
         ${meter(`battery ${level}`, item.after)}<strong class="figure">${item.after} %</strong></li>`;
     }).join("");
     const voices = result.voices.map(voice => `<li><strong>${voice.who}</strong><p>„${voice.text}“</p></li>`).join("");
-    // The café keeps a date that was already played. The week's Thursday is a new one, so a finished
-    // date in the café is only replayed when the player asks for it.
+    // Every week has its own Thursday. A date of this week that is under way keeps its own battery, also
+    // before its first line. A date from another week or from the café can still be finished, but a new
+    // one starts with this Thursday's battery and takes its place.
     const run = getRun(person);
+    const week = { id: weekStory.idOf(state), round: weekStory.roundOf(state) };
+    const ours = run.week?.id === week.id;
     const finished = run.moves.length === moments.length && !run.showReply && !run.guessing;
-    // A new date from the week starts with Thursday's battery. A date already under way keeps its own,
-    // also when it was opened from the week and the first line is still to come.
     const going = !finished && (run.moves.length > 0 || run.arrival !== undefined);
-    const arrival = going ? run.arrival : result.evenings[weekStory.dateDay].before;
-    const dateAction = going
-      ? `<a class="primary" href="#rande/${person.id}">Pokračovat v rande s ${person.withName} <span aria-hidden="true">→</span></a>`
-      : `<button class="primary" type="button" id="date-start">Zahrát rande s ${person.withName}${finished ? " znovu" : ""} <span aria-hidden="true">→</span></button>`;
-    let arrivalNote = "";
-    if (going && arrival !== undefined) arrivalNote = `Rande už běží. Začalo s ${arrival} % baterky.`;
-    else if (!going) {
-      arrivalNote = `Na rande dorazíš s ${arrival} % baterky.` +
-        (tiredness(arrival) ? " Únava se ukáže hned v první chvíli u stolu." : "");
+    const arrival = result.evenings[weekStory.dateDay].before;
+    let dateAction = `<button class="primary" type="button" id="date-start">Zahrát rande s ${person.withName}${finished && ours ? " znovu" : ""} <span aria-hidden="true">→</span></button>`;
+    let arrivalNote = `Na rande dorazíš s ${arrival} % baterky.` + (tiredness(arrival) ? " Únava se ukáže hned v první chvíli u stolu." : "");
+    if (going && ours) {
+      dateAction = `<a class="primary" href="#rande/${person.id}">Pokračovat v rande s ${person.withName} <span aria-hidden="true">→</span></a>`;
+      arrivalNote = `Rande už běží. Začalo s ${run.arrival} % baterky.`;
+    } else if (going) {
+      const from = run.week ? `z ${run.week.round}. týdne` : "z kavárny";
+      arrivalNote += ` Rozehrané rande ${from} můžeš ještě dohrát. Nové ho nahradí.`;
+      dateAction += `<a class="secondary" href="#rande/${person.id}">Dohrát rande ${from}</a>`;
     }
-    showPage(`<header class="page-title reveal"><p class="eyebrow">Tvůj týden · jak dopadl</p>
+    const next = weekStory.eventOf(weekStory.roundOf(state) + 1);
+    const lonely = result.friends || next.tag === "kamaradi" ? "" : " Kamarádi tě tenhle týden neviděli. Když je neuvidíš ani příští, pohoda klesne víc.";
+    showPage(`<header class="page-title reveal"><p class="eyebrow">${weekTitle(state)} · jak dopadl</p>
         <h1>${result.verdict.title}</h1><p>${result.verdict.lead}</p></header>
       ${weekStorageNote(temporary)}
       <div class="week-result">
-        ${weekStats(result.end, "Na konci týdne", weekStory.start)}
+        ${weekStats(result.end, "Na konci týdne", result.start)}
         <section class="panel week-log-panel" aria-labelledby="log-title"><h2 id="log-title">Baterka po každém večeru</h2>
           <ol class="week-log">${rows}</ol>
           <p class="fineprint">${weekStory.styles[state.style].label}. Pod ${reserve} % jede baterka na rezervu.</p></section>
@@ -1006,6 +1186,10 @@
         <div class="end-actions">${dateAction}
           <button class="secondary" type="button" id="replan">Naplánovat jinak</button>
           <a class="secondary" href="#tyden">Zpět k plánu</a></div>
+        <section class="panel week-next" aria-labelledby="next-title"><h2 id="next-title">Další týden</h2>
+          <p>Navazuje na tenhle. Začneš s baterkou ${result.end.battery}\u00a0% a na účet ti přibude ${koruny(weekStory.budget)},
+            takže budeš mít ${koruny(result.end.money + weekStory.budget)}. ${cap(next.phrase)}.${lonely}</p>
+          <button class="primary" type="button" id="next-week">Naplánovat další týden <span aria-hidden="true">→</span></button></section>
       </div>`, "Jak dopadl týden", focus);
     updateCount();
     if (fresh) document.getElementById("notice").textContent = `Nový poznatek v deníku: ${insights[result.insight].title}`;
@@ -1013,8 +1197,12 @@
       weekPlan.update(weekStory.clear);
       location.hash = "#tyden";
     });
+    document.getElementById("next-week").addEventListener("click", () => {
+      weekPlan.update(weekStory.nextWeek);
+      location.hash = "#tyden";
+    });
     document.getElementById("date-start")?.addEventListener("click", () => {
-      storeRun(person, restoreRun({ moves: [], showReply: false, arrival }));
+      storeRun(person, restoreRun({ moves: [], showReply: false, arrival, week }));
       location.hash = "#rande/" + person.id;
     });
   }
@@ -1029,7 +1217,10 @@
       weekRedirect = "Týden ještě není prožitý. Naplánuj všechny večery a pak ho prožij.";
       history.replaceState(null, "", "#tyden");
     }
-    if (!weekStory.ready(current.state) || weekEditing) weekSetup(current, focus);
+    const { state } = current;
+    if (weekStep === "result" && weekStory.quizStyle(weekQuiz.answers.slice(0, weekStory.quiz.length))) weekQuizResult(current, focus);
+    else if (weekStep === "quiz" || !state.style) weekQuizPage(current, focus);
+    else if (weekStep === "settings" || !state.person) weekSettings(current, focus);
     else weekPlanPage(current, focus);
   }
 
@@ -1102,6 +1293,7 @@
       let hint = "Najdeš ho cestou domů, když si tipneš, jak se protějšku večer líbil.";
       if (place) hint = `Najdeš ho na rande s ${place.person.withName} ve chvíli „${moments[place.index].title}“.`;
       else if (dailyInsights.has(id)) hint = "Najdeš ho v Situaci dne.";
+      else if (id === "vikend") hint = "Najdeš ho v dalším Týdnu, když začne s vybitou baterkou.";
       else if (weekInsights.has(id)) hint = "Najdeš ho v Týdnu, až ho prožiješ.";
       else if (arrivalInsights.has(id)) hint = "Najdeš ho na rande, na které přijdeš z Týdne s vybitou baterkou.";
       card.innerHTML = unlocked ? insightBody(id, 3) : `<p class="eyebrow">${insights[id].category}</p>
@@ -1173,9 +1365,10 @@
   }
 
   window.addEventListener("hashchange", () => {
-    // Leaving the week, or coming back to it, closes an open choice.
+    // Leaving the week, or coming back to it, closes an open choice and an unfinished quiz.
     weekPicker = null;
-    weekEditing = false;
+    weekStep = null;
+    weekQuiz = { index: 0, answers: [] };
     route();
   });
   window.addEventListener("storage", event => {
@@ -1204,8 +1397,8 @@
         teaser.setAttribute("href", weekTeaserHref());
         teaser.innerHTML = weekTeaserContent();
       }
-      // The two questions keep the answers the player is still choosing.
-      if (location.hash.startsWith("#tyden") && !main.querySelector("form.week-setup")) redrawWeek();
+      // The quiz and the settings keep the answers the player is still choosing.
+      if (location.hash.startsWith("#tyden") && !main.querySelector("form.week-setup, form.week-quiz, .quiz-result")) redrawWeek();
     }
     if (!journal.receive(event.key, event.newValue)) return;
     updateCount();

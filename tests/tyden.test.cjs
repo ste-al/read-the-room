@@ -94,6 +94,13 @@ test("the week runs day by day and every ending can happen", () => {
       const rested = result.end.battery >= reserve && !result.evenings.some(item => item.low || item.drained);
       if (["Týden ti sedl", "Odpočinutý týden bez kamarádů"].includes(result.verdict.title)) assert.ok(rested, plan.join());
       assert.equal(result.insight, rested ? "odpocinek" : "unava", plan.join());
+      // The verdict says only what happened: an empty battery, evenings on the reserve, or why the mood fell.
+      const { lead } = result.verdict;
+      assert.equal(/Baterka došla/.test(lead), result.evenings.some(item => item.drained), plan.join());
+      if (/na dluh/.test(lead)) assert.ok(result.evenings.some(item => item.low) || result.end.battery < reserve, plan.join());
+      if (/přesčasy/.test(lead)) assert.ok(plan.filter(id => id === "prescas").length >= 2, plan.join());
+      if (/bez kamarádů/.test(lead)) assert.equal(result.friends, false, plan.join());
+      assert.doesNotMatch(lead, /od pondělí/);
       assert.equal(result.voices[1].who, "Lucie");
       titles.add(result.verdict.title);
       cards.add(result.insight);
@@ -101,8 +108,9 @@ test("the week runs day by day and every ending can happen", () => {
       weddings.add(result.voices[1].text);
     }
   }
-  assert.equal(titles.size, 4);
-  assert.deepEqual([...cards].sort(), [...week.insightIds].sort());
+  assert.equal(titles.size, 6);
+  // The card about the weekend belongs to the weeks after the first.
+  assert.deepEqual([...cards].sort(), ["odpocinek", "unava"]);
   assert.equal(weddings.size, 3);
   // Klára's three answers to the date: rested, tired and running on empty.
   assert.equal(dates.size, 3);
@@ -182,8 +190,19 @@ test("a damaged save keeps what is valid and starts the rest again", () => {
   }
   const raw = { style: "samota", person: "marek", plan: ["sam", "__proto__", 3, "keramika", "constructor", "beh", "nic"], lived: true };
   assert.deepEqual(week.restore(raw), {
-    style: "samota", person: "marek", plan: ["sam", null, null, null, null, null, null], lived: false
+    id: 1, round: 1, carry: null, style: "samota", person: "marek", plan: ["sam", null, null, null, null, null, null], lived: false
   });
+  // A later week keeps a valid carry only; the plan follows that week's agreed evenings.
+  const carry = { battery: 30, money: -210, mood: 41, lonely: true };
+  assert.deepEqual(week.restore({ round: 2, carry, plan: ["sam", "sam", "sam", "sam", "sam", "sam", "sam"] }),
+    { ...week.empty(), round: 2, carry, plan: ["sam", "sam", "sam", null, "sam", "sam", null] });
+  for (const bad of [{ ...carry, battery: 101 }, { ...carry, money: 2.5 }, { ...carry, money: 2 ** 53 }, { ...carry, lonely: "no" }, "x", null]) {
+    assert.equal(week.restore({ round: 3, carry: bad }).carry, null);
+  }
+  for (const round of [0, -1, 1.5, "2", 2 ** 53]) assert.equal(week.restore({ round, carry }).round, 1);
+  for (const id of [0, -3, 2.5, "7", 2 ** 53]) assert.equal(week.restore({ id }).id, 1);
+  assert.deepEqual(week.restore({ id: 1206, round: 1001, carry: { ...carry, money: 1001750 } }).carry.money, 1001750);
+  assert.equal(week.restore({ round: 1, carry }).carry, null);
   assert.equal(week.restore({ ...lived(calm), lived: "yes" }).lived, false);
   assert.equal(week.restore(lived(calm)).lived, true);
   assert.equal(week.restore({ ...lived(calm), person: "nikdo" }).lived, false);
@@ -207,6 +226,158 @@ test("planning changes only free evenings and asks to live the week again", () =
   assert.equal(week.choose(state, "nikdy", "klara"), state);
   assert.equal(week.choose(state, "lide", "nikdo"), state);
   assert.deepEqual(week.clear(state), { ...state, plan: days.map(() => null), lived: false });
+});
+
+test("the quiz picks a clear majority and stays in between otherwise", () => {
+  const { quiz, quizStyle } = week;
+  assert.equal(quiz.length, 5);
+  const firsts = new Set();
+  const texts = new Set();
+  for (const item of quiz) {
+    assert.ok(item.question.trim());
+    assert.deepEqual(Object.keys(item.answers).sort(), Object.keys(styles).sort());
+    for (const text of Object.values(item.answers)) {
+      assert.ok(text.trim() && !texts.has(text), text);
+      texts.add(text);
+    }
+    firsts.add(Object.keys(item.answers)[0]);
+  }
+  // The answers are not always in the same order.
+  assert.ok(firsts.size > 1);
+  assert.equal(quizStyle(["samota", "samota", "samota", "samota", "samota"]), "samota");
+  assert.equal(quizStyle(["lide", "lide", "lide", "samota", "samota"]), "lide");
+  assert.equal(quizStyle(["samota", "samota", "lide", "jakkdy", "jakkdy"]), "jakkdy");
+  assert.equal(quizStyle(["samota", "samota", "lide", "lide", "jakkdy"]), "jakkdy");
+  assert.equal(quizStyle(["samota", "samota", "lide", "jakkdy", "lide"]), "jakkdy");
+  for (const bad of [null, [], ["samota"], ["samota", "samota", "samota", "samota", "nic"], ["toString", "lide", "lide", "lide", "lide"]]) {
+    assert.equal(quizStyle(bad), null);
+  }
+  // The quiz sets only how the player recharges; the date is asked for on its own.
+  const state = week.setStyle(week.empty(), "lide");
+  assert.deepEqual([state.style, state.person, week.ready(state)], ["lide", null, false]);
+  assert.equal(week.setStyle(state, "lide"), state);
+  assert.equal(week.setStyle(state, "nic"), state);
+  assert.equal(week.ready(week.setPerson(state, "jana")), true);
+  assert.equal(week.setPerson(state, "nikdo"), state);
+});
+
+test("every week has a date on Thursday and one more agreed evening that changes from week to week", () => {
+  const ids = [];
+  for (let round = 1; round <= 8; round++) {
+    const agreed = week.fixedFor(round);
+    const event = week.eventOf(round);
+    assert.equal(agreed[dateDay].id, "rande");
+    assert.equal(agreed[event.day], event);
+    assert.notEqual(event.day, dateDay);
+    assert.deepEqual(week.freeDays(round), days.map((_, index) => index).filter(index => index !== dateDay && index !== event.day));
+    ids.push(event.id);
+    for (const level of ["good", "mid", "low"]) assert.ok(event.lines[level].trim(), event.id + level);
+    assert.ok(event.host.trim() && event.title.trim() && Object.hasOwn(tags, event.tag));
+    // The plan, the teaser and the warnings name the evening with its own day.
+    assert.ok(event.phrase.startsWith(days[event.day].at + " "), event.id);
+    assert.ok(event.brief.startsWith(days[event.day].at + " "), event.id);
+    assert.match(event.to, /^(na|ke?) /);
+  }
+  assert.deepEqual(ids.slice(0, 4), ["svatba", "oslava", "narozeniny", "stehovani"]);
+  assert.deepEqual(ids.slice(4), ids.slice(0, 4));
+  assert.deepEqual(week.fixedFor(1), fixed);
+  // Each kind of evening has activities to choose from, and the new friends' evenings count as friends.
+  for (const tag of Object.keys(tags).filter(tag => tag !== "rande")) {
+    assert.ok(Object.values(activities).some(activity => activity.tag === tag) || week.events.some(event => event.tag === tag), tag);
+  }
+  for (const id of ["kino", "online"]) {
+    assert.equal(week.simulate({ ...week.empty(), style: "jakkdy", person: "klara", plan: [id, null, null, null, null, null, null] }).friends, true);
+  }
+});
+
+test("the next week starts where the last one ended", () => {
+  const first = week.restore(lived(calm));
+  const end = week.simulate(first).end;
+  const second = week.nextWeek(first);
+  assert.deepEqual([second.round, second.lived, second.plan], [2, false, days.map(() => null)]);
+  assert.deepEqual(second.carry, { battery: end.battery, money: end.money, mood: end.mood, lonely: false });
+  assert.deepEqual(week.startOf(second), { battery: end.battery, money: end.money + week.budget, mood: end.mood });
+  assert.equal(week.nextWeek(second), second);
+  assert.deepEqual([second.style, second.person], [first.style, first.person]);
+  // The second week has grandma's birthday on Sunday, with Friday and Saturday free.
+  const plan = ["sam", "lezeni", "spanek", null, "deskovky", "sam", null];
+  const planned = { ...second, plan, lived: true };
+  assert.equal(week.complete(planned), true);
+  const result = week.outcome(planned);
+  assert.equal(result.evenings[0].before, end.battery - 10);
+  assert.equal(result.evenings[6].activity.title, "Babiččiny osmdesátiny");
+  assert.equal(result.voices[1].who, "Babička");
+  assert.equal(week.nextWeek(planned).round, 3);
+  assert.deepEqual([3, 4, 5].map(round => week.eventOf(round).host), ["Ondra", "Petra", "Lucie"]);
+});
+
+test("a week started tired teaches the weekend card, and a second lonely week weighs more", () => {
+  const drained = week.restore(lived(busy));
+  const tired = week.nextWeek(drained);
+  assert.equal(tired.carry.lonely, false);
+  assert.ok(week.startOf(tired).battery < 40);
+  const calmSecond = { ...tired, plan: ["sam", "sam", "spanek", null, "deskovky", "sam", null], lived: true };
+  assert.equal(week.outcome(calmSecond).insight, "vikend");
+  const rested = week.nextWeek(week.restore(lived(["sam", "sam", "sam", null, "sam", null, "sam"])));
+  assert.ok(week.startOf(rested).battery >= 40);
+  assert.equal(rested.carry.lonely, true);
+  const alone = { ...rested, plan: ["sam", "sam", "spanek", null, "beh", "sam", null], lived: true };
+  const lonely = week.outcome(alone);
+  assert.equal(lonely.lonely, true);
+  assert.ok(lonely.voices.some(voice => voice.who === "Petra" && /dva týdny/.test(voice.text)));
+  const notLonely = week.outcome({ ...alone, carry: { ...alone.carry, lonely: false } });
+  assert.equal(notLonely.end.mood - lonely.end.mood, 4);
+  assert.notEqual(lonely.insight, "vikend");
+});
+
+test("a birthday or a move with friends counts as seeing them, and the host speaks once", () => {
+  const quiet = ["sam", "sam", "spanek", null, null, null, "sam"];
+  for (const round of [3, 4]) {
+    const event = week.eventOf(round);
+    const plan = [...quiet];
+    for (const index of week.freeDays(round)) plan[index] ??= "sam";
+    const state = { ...week.empty(), round, carry: { battery: 60, money: 500, mood: 60, lonely: true }, style: "jakkdy", person: "jana", plan, lived: true };
+    const result = week.outcome(state);
+    assert.deepEqual([result.friends, result.lonely], [true, false], event.id);
+    assert.notEqual(result.verdict.title, "Odpočinutý týden bez kamarádů");
+    assert.equal(week.nextWeek(state).carry.lonely, false);
+    for (const id of ["sam", "deskovky", "lezeni", "kino"]) {
+      const voices = week.outcome({ ...state, plan: plan.map((item, index) => index === plan.indexOf("sam") ? id : item) }).voices;
+      const who = voices.map(voice => voice.who);
+      assert.equal(new Set(who).size, who.length, `${event.id} ${id}: ${who}`);
+      assert.ok(voices.every(voice => !/bez tebe nejsou|dva týdny/.test(voice.text)), event.id);
+    }
+  }
+});
+
+test("the quiz result can be shared without the answers", () => {
+  const { quiz, quizCounts, quizTie, quizShareText } = week;
+  for (const item of quiz) assert.ok(item.title.trim() && item.title.length < 20, item.title);
+  for (const style of Object.values(styles)) {
+    for (const field of ["short", "result", "about", "share"]) assert.ok(style[field].trim(), field);
+  }
+  assert.deepEqual(quizCounts(["samota", "lide", "samota", "jakkdy", "samota"]), { samota: 3, lide: 1, jakkdy: 1 });
+  assert.equal(quizCounts(["samota"]), null);
+  assert.equal(quizTie(["samota", "samota", "lide", "lide", "jakkdy"]), true);
+  assert.equal(quizTie(["samota", "samota", "samota", "lide", "lide"]), false);
+  const text = quizShareText(["samota", "lide", "samota", "jakkdy", "samota"]);
+  assert.equal(text, `Klapne to? · Jak se dobíjím\nDobíjím se o samotě.\nKlid 3 · lidi 1 · jak kdy 1\nJak se dobíjíš ty? ${week.site}#tyden`);
+  for (const item of quiz) {
+    for (const answer of Object.values(item.answers)) assert.ok(!text.includes(answer));
+  }
+  assert.match(quizShareText(["samota", "samota", "lide", "lide", "jakkdy"]), /jak kdy: někdy klidem/);
+  assert.equal(quizShareText(["nic", "nic", "nic", "nic", "nic"]), null);
+});
+
+test("starting again from the first week keeps the answers and drops the rest", () => {
+  const first = { ...week.restore(lived(calm, "samota", "marek")) };
+  assert.equal(week.restart(first), first);
+  const third = week.nextWeek({ ...week.nextWeek(first), plan: ["sam", "sam", "sam", null, "sam", "sam", null], lived: true });
+  assert.equal(third.round, 3);
+  const again = week.restart({ ...third, plan: ["beh", null, null, null, null, "sam", null] });
+  assert.deepEqual(again, { ...week.empty(), id: third.id + 1, style: "samota", person: "marek" });
+  assert.deepEqual([first.id, week.nextWeek(first).id, third.id], [1, 2, 3]);
+  assert.deepEqual(week.startOf(again), start);
 });
 
 // Reads still work when the browser has no space for another write. Every stored key is recorded.
@@ -351,8 +522,121 @@ test("a lived week stays lived until its plan really changes", () => {
   assert.equal(storage.getItem(week.savePrefix + "lived"), null);
   assert.deepEqual(planned(storage).plan, days.map(() => null));
 
+  // The next week keeps its number and carry, and a week lived earlier does not count for it.
+  tab.update(state => week.setPerson(week.setStyle(state, "jakkdy"), "klara"));
+  calm.forEach((id, index) => { if (id) tab.update(state => week.assign(state, index, id)); });
+  tab.update(week.live);
+  storage.writes.length = 0;
+  const second = tab.update(week.nextWeek).state;
+  assert.equal(second.round, 2);
+  assert.deepEqual(planned(storage), second);
+  assert.deepEqual(storage.writes, [week.savePrefix + "week"]);
+  assert.deepEqual(JSON.parse(storage.getItem(week.savePrefix + "week")), { id: second.id, round: 2, carry: second.carry });
+  assert.equal(planned(storage).lived, false);
+  tab.update(state => week.assign(state, 6, "sam"));
+  assert.equal(planned(storage).plan[6], null);
+  tab.update(week.clear);
+  assert.deepEqual([planned(storage).round, planned(storage).carry], [2, second.carry]);
+
   // Without any storage the plan lives in the tab.
   const blocked = week.openPlan(null);
   assert.equal(blocked.update(state => week.choose(state, "samota", "klara")).temporary, true);
   assert.equal(blocked.read().state.style, "samota");
+});
+
+test("moving to the next week with a full store keeps the last saved week whole", () => {
+  const storage = memoryStorage();
+  const tab = week.openPlan(storage);
+  tab.update(state => week.choose(state, "jakkdy", "klara"));
+  calm.forEach((id, index) => { if (id) tab.update(state => week.assign(state, index, id)); });
+  const first = tab.update(week.live).state;
+  storage.full = true;
+  const moved = tab.update(week.nextWeek);
+  assert.deepEqual([moved.state.round, moved.state.plan, moved.temporary], [2, days.map(() => null), true]);
+  // After a reload the first week comes back as it was, lived, with its plan.
+  assert.deepEqual(planned(storage), first);
+  // Once there is space, the next change saves the new week in one piece.
+  storage.full = false;
+  const saved = tab.update(state => week.assign(state, 0, "joga"));
+  assert.equal(saved.temporary, false);
+  const reloaded = planned(storage);
+  assert.deepEqual([reloaded.round, reloaded.carry, reloaded.plan[0]], [2, moved.state.carry, "joga"]);
+  assert.deepEqual(week.startOf(reloaded), week.startOf(moved.state));
+});
+
+test("a week from the previous version moves over once, still lived, and its old tab cannot touch it", () => {
+  const storage = memoryStorage();
+  const old = (field, value) => storage.setItem(week.legacyPrefix + field, value);
+  old("style", "samota");
+  old("person", "marek");
+  calm.forEach((id, index) => { if (id) old(`day.${index}`, id); });
+  old("lived", ["samota", "marek", ...calm.map(id => id || "-")].join("|"));
+  storage.writes.length = 0;
+  const tab = week.openPlan(storage);
+  const moved = tab.read();
+  assert.deepEqual([moved.state.style, moved.state.person, moved.state.plan, moved.state.lived, moved.temporary],
+    ["samota", "marek", calm, true, false]);
+  assert.ok(storage.writes.every(key => key.startsWith(week.savePrefix)));
+  assert.equal(storage.writes.at(-1), week.savePrefix + "week");
+  // The old version keeps its own keys. What it writes later stays there.
+  old("day.0", "beh");
+  old("person", "jana");
+  assert.deepEqual(planned(storage), moved.state);
+  assert.equal(week.openPlan(storage).read().state.plan[0], "sam");
+  // A plan changed after it was lived is not lived after the move either.
+  const other = memoryStorage();
+  other.setItem(week.legacyPrefix + "style", "jakkdy");
+  other.setItem(week.legacyPrefix + "person", "klara");
+  calm.forEach((id, index) => { if (id) other.setItem(week.legacyPrefix + `day.${index}`, index === 0 ? "beh" : id); });
+  other.setItem(week.legacyPrefix + "lived", ["jakkdy", "klara", ...calm.map(id => id || "-")].join("|"));
+  assert.equal(planned(other).lived, false);
+  assert.equal(planned(other).plan[0], "beh");
+  // Nothing to move writes nothing.
+  const fresh = memoryStorage();
+  week.openPlan(fresh);
+  assert.deepEqual(fresh.writes, []);
+});
+
+test("a move that does not fit is tried again on the next visit", () => {
+  const storage = memoryStorage();
+  storage.setItem(week.legacyPrefix + "style", "lide");
+  storage.setItem(week.legacyPrefix + "person", "jana");
+  storage.setItem(week.legacyPrefix + "day.0", "keramika");
+  storage.full = true;
+  const tab = week.openPlan(storage);
+  assert.deepEqual([tab.read().state.plan[0], tab.read().temporary], ["keramika", true]);
+  assert.equal(storage.getItem(week.savePrefix + "week"), null);
+  storage.full = false;
+  const later = week.openPlan(storage).read();
+  assert.deepEqual([later.state.style, later.state.person, later.state.plan[0], later.temporary], ["lide", "jana", "keramika", false]);
+  assert.notEqual(storage.getItem(week.savePrefix + "week"), null);
+});
+
+test("every week the game can reach is read back, however long it runs", () => {
+  const storage = memoryStorage();
+  const tab = week.openPlan(storage);
+  tab.update(state => week.choose(state, "jakkdy", "marek"));
+  let last = null;
+  for (let round = 1; round <= 160; round++) {
+    for (const index of week.freeDays(round)) tab.update(state => week.assign(state, index, "prescas"));
+    last = tab.update(week.live).state;
+    assert.deepEqual([last.round, last.lived], [round, true]);
+    assert.deepEqual(planned(storage), last);
+    tab.update(week.nextWeek);
+  }
+  const after = planned(storage);
+  assert.equal(after.round, 161);
+  assert.ok(after.carry.money > 1000000, String(after.carry.money));
+  assert.deepEqual(after.carry, week.nextWeek(last).carry);
+});
+
+test("a mood carried low from last week is not blamed on an empty battery", () => {
+  const first = week.restore(lived(["prescas", "prescas", "prescas", null, "prescas", null, "sam"]));
+  const second = week.nextWeek(first);
+  assert.ok(second.carry.mood < 40, String(second.carry.mood));
+  const result = week.outcome({ ...second, plan: ["sam", "sam", "sam", null, "sam", "sam", null], lived: true });
+  assert.ok(!result.evenings.some(item => item.drained));
+  assert.equal(result.verdict.title, "Baterka vydržela, pohoda ne");
+  assert.match(result.verdict.lead, /od pondělí/);
+  assert.doesNotMatch(result.verdict.lead, /Baterka došla/);
 });

@@ -54,6 +54,10 @@ test("every insight can be found in the café, in Situace dne, in the week or on
     ["lezeni", "deskovky", "keramika", null, "deskovky", null, "lezeni"]]) {
     used.add(week.outcome({ style: "jakkdy", person: "klara", plan, lived: true }).insight);
   }
+  // A week that starts tired because of the last one teaches the weekend card.
+  const drained = week.nextWeek(week.restore({ style: "jakkdy", person: "klara", lived: true,
+    plan: ["lezeni", "deskovky", "keramika", null, "deskovky", null, "lezeni"] }));
+  used.add(week.outcome({ ...drained, plan: ["sam", "sam", "spanek", null, "deskovky", "sam", null], lived: true }).insight);
   assert.deepEqual([...used].sort(), Object.keys(insights).sort());
   for (const item of Object.values(insights)) {
     for (const field of ["category", "title", "text", "tip"]) assert.ok(item[field].trim(), field);

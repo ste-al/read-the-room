@@ -98,6 +98,13 @@ const cafeStory = (() => {
       tip: "Do týdne si zapiš i večer, kdy nic nemusíš. A občas takový, kdy se naučíš něco nového.",
       source: { label: "Sonnentag a Fritz, 2007", url: "https://doi.org/10.1037/1076-8998.12.3.204" }
     },
+    vikend: {
+      category: "Ty",
+      title: "Víkend si neseš do dalšího týdne",
+      text: "V dotazníkové studii s 229 zaměstnanci souviselo to, jak lidé strávili víkend, s tím, jak se cítili na jeho konci i v následujícím týdnu. Roli hrál odpočinek, odstup od práce, nové výzvy i pocit, že o svém čase rozhodují. Platilo to i po započtení nálady z předchozího týdne.",
+      tip: "Nenaplánuj si víkend tak nabitý, že by po něm byl potřeba další víkend. Nech si v něm aspoň jeden večer na dobití.",
+      source: { label: "Fritz a kol., 2010", url: "https://doi.org/10.1002/job.672" }
+    },
     "vrchol-konec": {
       category: "Paměť",
       title: "Konec si pamatujeme nejvíc",
@@ -462,7 +469,13 @@ const cafeStory = (() => {
         typeof raw.showReply === "boolean" && (!raw.showReply || raw.moves.length > 0) &&
         Array.from(raw.moves).every((move, index) => validMove(index, move, arrival))) {
       const run = { moves: raw.moves.map(({ intent, tone }) => ({ intent, tone })), showReply: raw.showReply };
-      if (arrival !== undefined) run.arrival = arrival;
+      if (arrival !== undefined) {
+        run.arrival = arrival;
+        // The week the date belongs to. A date started before weeks had numbers belongs to the first.
+        const week = raw.week;
+        const count = value => Number.isSafeInteger(value) && value >= 1;
+        run.week = week && count(week.id) && count(week.round) ? { id: week.id, round: week.round } : { id: 1, round: 1 };
+      }
       // A finished date either waits for the guess or keeps it: a whole number from 1 to 10, or null when
       // skipped. A date finished before there were guesses opens in the Other Side as if it was skipped.
       if (run.moves.length === moments.length && !run.showReply) {
