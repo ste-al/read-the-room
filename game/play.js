@@ -1,8 +1,8 @@
 (() => {
   "use strict";
   const {
-    tones, meters, baseline, insights, people, seconds, meetings, city, exchange, opening, restoreRun, standing, tiredness,
-    intentsAt, secondOf, isSecond, isMeeting, momentsOf, admitOf, fromWeek, dateKey
+    tones, meters, baseline, insights, people, newcomers, seconds, meetings, city, exchange, opening, restoreRun, standing, tiredness,
+    intentsAt, offeredAt, kindOf, secondOf, nextOf, isSecond, isMeeting, momentsOf, admitOf, fromWeek, dateKey
   } = cafeStory;
   const { prefix, partners, catalog } = cafeJournal;
   const { landings, savePrefix: dailyPrefix } = dailyStory;
@@ -27,8 +27,10 @@
   const places = {};
   for (const person of partners) {
     for (const [index, moment] of momentsOf(person).entries()) {
-      for (const intent of Object.keys(moment.intents)) {
-        const insight = person.scenes[index].answers[intent].insight;
+      for (const [id, intent] of Object.entries(moment.intents)) {
+        // A hint points only to a choice the player can still make.
+        if (intent.retired) continue;
+        const insight = person.scenes[index].answers[id].insight;
         if (!places[insight]) places[insight] = { person, index };
       }
     }
@@ -68,15 +70,11 @@
     return `#rande/${person.id}${isSecond(person) ? "/druhe" : ""}`;
   }
 
-  // How the pages of each kind of scene say where it happens: at the table, on the walk, at the gym.
-  const sceneWords = {
-    kavarna: { at: "U stolu", from: "u stolu", eyes: "svého protějšku" },
-    druhe: { at: "Na procházce", from: "z procházky", eyes: "svého protějšku" },
-    stena: { at: "Na bouldru", from: "na bouldru", eyes: "druhého" }
-  };
-
+  // How the pages of each kind of scene say where it happens: at the table, on the walk, at the gym… A
+  // date is seen through the eyes of a counterpart, a meeting through those of the other person.
   function wordsOf(person) {
-    return sceneWords[person.date || "kavarna"];
+    const { at, from } = kindOf(person);
+    return { at, from, eyes: isMeeting(person) ? "druhého" : "svého protějšku" };
   }
 
   // What follows a name wherever a scene is listed: nothing for the café.
@@ -88,6 +86,11 @@
   // The walks someone said yes to.
   function openWalks() {
     return seconds.filter(person => accepted.has(person.id));
+  }
+
+  // Who sits in the café: the people from the week, and whoever said yes to coffee in the city.
+  function cafePeople() {
+    return [...people, ...newcomers.filter(person => accepted.has(person.id))];
   }
 
   function points(count) {
@@ -109,9 +112,20 @@
     }
   }
 
+  // What the guess and the Other Side rate: the evening of a date, or a meeting in the city, which can also
+  // be in the morning.
+  function occasion(person) {
+    return isMeeting(person) ? { noun: "setkání", liked: "líbilo" } : { noun: "večer", liked: "líbil" };
+  }
+
   // Czech past tense follows the person's grammatical gender.
   function g(person, masculine, feminine) {
     return person.gender === "f" ? feminine : masculine;
+  }
+
+  // "s Klárou", but "se Zdeňkem" and "se Simonou".
+  function withWho(person) {
+    return `${/^[sSzZšŠžŽ]/.test(person.withName) ? "se" : "s"} ${person.withName}`;
   }
 
   function avatar(person) {
@@ -179,29 +193,33 @@
       </a>`;
   }
 
-  // Brings the café's invitations up to date. Cards are added and removed one by one, so the card the
-  // player is on stays where it is.
+  // Brings a list of cards up to date. Cards are added and removed one by one, so the card the player is
+  // on stays where it is.
+  function syncCards(list, persons, start) {
+    for (const card of Array.from(list.children)) {
+      if (!persons.some(person => routeOf(person) === card.getAttribute("href"))) card.remove();
+    }
+    persons.forEach((person, index) => {
+      if (list.querySelector(`[href="${routeOf(person)}"]`)) return;
+      const holder = document.createElement("div");
+      holder.innerHTML = dateCard(person, start(person));
+      list.insertBefore(holder.firstElementChild, list.children.item(index));
+    });
+  }
+
+  // Brings the café up to date after a yes or a cleared journal in another tab: who sits at the tables
+  // and the invitations to a walk. When the card the player was on goes away, focus goes to the heading.
   function syncWalks() {
     const section = document.getElementById("walks");
     if (!section) return;
-    const inside = section.contains(document.activeElement);
+    const inside = main.contains(document.activeElement) && document.activeElement !== main;
+    syncCards(document.getElementById("cafe-people"), cafePeople(), () => "Přisednout si");
     const walks = openWalks();
     const list = section.querySelector(".people");
-    if (!walks.length || !list) {
-      section.innerHTML = walksContent();
-    } else {
-      for (const card of Array.from(list.children)) {
-        if (!walks.some(walk => routeOf(walk) === card.getAttribute("href"))) card.remove();
-      }
-      walks.forEach((walk, index) => {
-        if (list.querySelector(`[href="${routeOf(walk)}"]`)) return;
-        const holder = document.createElement("div");
-        holder.innerHTML = dateCard(walk, `Vyrazit · ${walk.place}`);
-        list.insertBefore(holder.firstElementChild, list.children.item(index));
-      });
-    }
+    if (!walks.length || !list) section.innerHTML = walksContent();
+    else syncCards(list, walks, walk => `Vyrazit · ${walk.place}`);
     section.hidden = !walks.length;
-    if (inside && !section.contains(document.activeElement)) {
+    if (inside && !main.contains(document.activeElement)) {
       const heading = main.querySelector("h1");
       heading.tabIndex = -1;
       heading.focus({ preventScroll: true });
@@ -216,7 +234,7 @@
   }
 
   function home(focus) {
-    const cards = people.map(person => dateCard(person, "Přisednout si")).join("");
+    const cards = cafePeople().map(person => dateCard(person, "Přisednout si")).join("");
     showPage(`<section class="hero">
       <div class="hero-copy"><p class="eyebrow">Kavárna Lahůdka</p>
         <h1>S kým si dáš kafe?</h1>
@@ -224,7 +242,7 @@
       </div>
       <img src="game/lahudka.svg" width="528" height="300" alt="U okna v podvečerní kavárně čekají dva šálky.">
     </section>
-    <section aria-label="S kým se můžeš setkat" class="people">${cards}</section>
+    <section aria-label="S kým se můžeš setkat" class="people" id="cafe-people">${cards}</section>
     <section class="walks" id="walks" aria-labelledby="walks-title"${openWalks().length ? "" : " hidden"}>${walksContent()}</section>
     <div class="teasers">${cityTeaser()}${dailyTeaser()}${weekTeaser()}</div>`, "Kavárna Lahůdka", focus);
   }
@@ -244,7 +262,7 @@
   // lights up once its person said yes at the door, a meeting is there any time.
   function placeState(place) {
     if (place.id === "lahudka") {
-      return { lit: true, href: "#kavarna", action: place.start, who: `U stolů čekají ${namesList(people.map(person => person.name))}.` };
+      return { lit: true, href: "#kavarna", action: place.start, who: `U stolů čekají ${namesList(cafePeople().map(person => person.name))}.` };
     }
     const person = [...seconds, ...meetings].find(candidate => candidate.spot === place.id);
     if (isSecond(person) && !accepted.has(person.id)) {
@@ -266,12 +284,13 @@
 
   // One pin on the map. An open place is a real link, so a pointer can follow it, also into a new tab.
   // The keyboard and screen readers use the list of places, so the pin stays out of the tab order.
+  const labels = { left: 'x="-24" y="6" text-anchor="end"', right: 'x="24" y="6" text-anchor="start"', below: 'x="0" y="40" text-anchor="middle"' };
+
   function pinItem(place, index) {
     const { lit, href } = placeState(place);
-    const left = place.x < 150;
     const inner = `${lit ? `<title>${place.name}</title><circle class="halo" r="26"></circle>` : ""}<circle class="dot" r="16"></circle>
       <text class="num" y="6">${index + 1}</text>
-      <text class="name" x="${left ? -24 : 24}" y="6" text-anchor="${left ? "end" : "start"}">${place.label}</text>`;
+      <text class="name" ${labels[place.side]}>${place.label}</text>`;
     const where = `transform="translate(${place.x} ${place.y})" data-place="${place.id}" data-state="${lit}|${href || ""}"`;
     return lit ? `<a class="pin lit" href="${href}" tabindex="-1" ${where}>${inner}</a>` : `<g class="pin" ${where}>${inner}</g>`;
   }
@@ -286,8 +305,8 @@
       <ellipse class="park" cx="255" cy="134" rx="48" ry="22"></ellipse>
       <ellipse class="park" cx="116" cy="250" rx="26" ry="40"></ellipse>
       <path class="river" d="M172 452 C166 410 160 372 164 340 C168 300 178 262 186 226 C192 200 214 192 250 192 C300 192 340 184 346 150 C352 114 330 92 292 90 C252 88 228 92 212 80 C196 66 190 40 186 -12"></path>
-      <text class="river-name" x="180" y="424">Vltava</text>
-      <g class="north" transform="translate(364 46)"><path d="M0 -18 L8 4 L0 -1 L-8 4 Z"></path><text y="22">S</text></g>
+      <text class="river-name" x="100" y="318">Vltava</text>
+      <g class="north" transform="translate(38 46)"><path d="M0 -18 L8 4 L0 -1 L-8 4 Z"></path><text y="22">S</text></g>
       <g class="pins">${pins}</g>
     </svg>`;
   }
@@ -315,6 +334,7 @@
       holder.innerHTML = placeItem(place, index).trim();
       const next = holder.content.firstElementChild;
       if (item.dataset.state !== next.dataset.state) item.replaceWith(next);
+      else item.querySelector(".place-who").textContent = next.querySelector(".place-who").textContent;
       // A pin is drawn inside the map's SVG, so it is parsed there.
       const drawing = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       drawing.innerHTML = pinItem(place, index);
@@ -377,7 +397,7 @@
   function choose(person, run, focus) {
     const index = run.moves.length;
     const moment = momentsOf(person)[index];
-    const intentLabels = Object.entries(intentsAt(index, run.arrival, person)).map(([id, intent]) => [id, intent.label]);
+    const intentLabels = Object.entries(offeredAt(index, run.arrival, person)).map(([id, intent]) => [id, intent.label]);
     showPage(`${dateHeader(person, index, run)}<div class="play-grid">
       <section class="voice" aria-label="${wordsOf(person).at}">${personLabel(person)}
         <blockquote>„${opening(person, index, run.moves)}“</blockquote>
@@ -434,7 +454,7 @@
 
   // Admitting tiredness is an alternative only after a tired arrival, and the tiredness counts there too.
   function comparison(person, index, move, arrival) {
-    const open = intentsAt(index, arrival, person);
+    const open = offeredAt(index, arrival, person);
     const alternatives = catalog.filter(item => item.person === person && item.index === index && !item.tired &&
       Object.hasOwn(open, item.intent) && (item.intent !== move.intent || item.tone !== move.tone));
     const options = alternatives.map(item =>
@@ -453,7 +473,7 @@
     const theirs = `<p><span>${person.name}</span><strong>${outcome.actual}</strong><span>z 10</span></p>`;
     if (outcome.guess === null) {
       return `<section class="verdict panel" aria-labelledby="verdict-title">
-        <h2 id="verdict-title">Jak večer hodnotí ${person.name}</h2>
+        <h2 id="verdict-title">Jak ${occasion(person).noun} hodnotí ${person.name}</h2>
         <div class="scores">${theirs}</div>
         <p>Příště si nejdřív zkus tipnout, jak to ${person.toName} připadalo. Teprve pak uvidíš, jak dobře čteš lidi.</p>
       </section>`;
@@ -466,7 +486,7 @@
     }
     if (outcome.insight) {
       // After a spoken no the panel points to the no, not to advice about asking again.
-      message = `${person.name} si večer ${g(person, "užil", "užila")} víc, než ukazoval tvůj odhad. ` +
+      message = `${person.name} si ${occasion(person).noun} ${g(person, "užil", "užila")} víc, než ukazoval tvůj odhad. ` +
         (outcome.declined
           ? `Další rande ale nechce a ${g(person, "jeho", "její")} odpověď u dveří platí. `
           : "Lidé po rozhovoru často podceňují, jak moc se druhému líbili. ") +
@@ -485,10 +505,10 @@
       `<label class="option"><input type="radio" name="guess" value="${i + 1}"><span>${i + 1}</span></label>`).join("");
     showPage(`<header class="page-title reveal"><p class="eyebrow">Cestou domů · ${person.name}</p>
       <h1>Než otevřeš Druhou stranu</h1>
-      <p>Tipni si, jak se ${person.toName} večer líbil. Pak uvidíš, jak to bylo doopravdy.</p></header>
+      <p>Tipni si, jak se ${person.toName} ${occasion(person).noun} ${occasion(person).liked}. Pak uvidíš, jak to bylo doopravdy.</p></header>
       ${takeDateNote()}
       <form class="panel guess" novalidate>
-        <fieldset><legend>Jak se ${person.toName} večer líbil? <span class="sr-only">1 znamená vůbec, 10 moc.</span></legend>
+        <fieldset><legend>Jak se ${person.toName} ${occasion(person).noun} ${occasion(person).liked}? <span class="sr-only">1 znamená vůbec, 10 moc.</span></legend>
           <div class="options scale">${scale}</div>
           <div class="scale-ends" aria-hidden="true"><span>1 · vůbec</span><span>10 · moc</span></div>
         </fieldset>
@@ -546,20 +566,21 @@
     }).join("");
     // A card that one of the moments already shows is not marked new a second time.
     const verdictIsNew = fresh.has(outcome.insight) && !results.some(result => result.insight === outcome.insight);
-    // A yes at the door is followed by a message with the invitation to a walk.
-    const invitation = agreed ? secondOf(person) : null;
+    // A yes is followed by a message with the invitation: to a walk after the café, to the café after a
+    // meeting in the city.
+    const invitation = agreed ? nextOf(person) : null;
     showPage(`<header class="page-title reveal"><p class="eyebrow">Cestou domů · ${person.name}${sceneTag(person)}</p>
       <h1>Druhá strana</h1><p>Vrať se ke třem chvílím ${words.from} očima ${words.eyes}.</p></header>
       ${takeDateNote()}
       ${verdictPanel(person, outcome, verdictIsNew)}
       <div class="memories">${cards}</div>
-      ${standingPanel(person, standing(person, run.moves, run.arrival), `Jak večer ${g(person, "vnímal", "vnímala")} ${person.name}`,
+      ${standingPanel(person, standing(person, run.moves, run.arrival), `Jak ${occasion(person).noun} ${g(person, "vnímal", "vnímala")} ${person.name}`,
         `${words.at} je nevidíš, stejně jako v životě.`)}
-      ${invitation ? `<section class="panel invitation" aria-labelledby="invitation-title">
-        <h2 id="invitation-title">Pozvání na druhé rande</h2>
+      ${invitation ? `<section class="panel invitation" aria-labelledby="invitation-title" data-next="${invitation.id}">
+        <h2 id="invitation-title">${isSecond(invitation) ? "Pozvání na druhé rande" : "Pozvání na kafe"}</h2>
         <p>${person.name} ti ${g(person, "napsal", "napsala")}: „${invitation.message}“</p>
-        <div class="end-actions">${walkActions(invitation)}</div></section>` : ""}
-      <div class="end-actions">${meeting ? '<a class="primary" href="#mesto">Vybrat jiné místo</a>'
+        <div class="end-actions">${nextActions(invitation)}</div></section>` : ""}
+      <div class="end-actions">${meeting ? `<a class="${invitation ? "secondary" : "primary"}" href="#mesto">Vybrat jiné místo</a>`
         : `<a class="${invitation ? "secondary" : "primary"}" href="#kavarna">Vybrat jiné rande</a>`}
         <button type="button" class="secondary" id="replay">${meeting ? "Zahrát setkání znovu" : "Zahrát stejné rande znovu"}</button>
         ${tiredness(run.arrival) ? '<button type="button" class="secondary" id="replay-rested">Zahrát rande bez únavy</button>' : ""}</div>`, "Druhá strana", focus);
@@ -602,23 +623,49 @@
       storeRun(person, restoreRun(null, person));
       showDate(person);
     });
-    // A walk already played is opened again or played again, never started over without asking.
-    document.getElementById("walk-again")?.addEventListener("click", () => {
+    // A next scene already played is opened again or played again, never started over without asking.
+    document.getElementById("next-again")?.addEventListener("click", () => {
+      // The invitation may have been cleared in another tab meanwhile; then nothing is wiped.
+      if (!accepted.has(invitation.id)) {
+        syncInvitation();
+        return;
+      }
       storeRun(invitation, restoreRun(null, invitation));
       location.hash = routeOf(invitation);
     });
   }
 
-  // What an invitation offers: the walk, the rest of it, or its Other Side and a new walk.
-  function walkActions(walk) {
-    const run = getRun(walk);
-    const done = run.moves.length === momentsOf(walk).length && !run.showReply && !run.guessing;
+  // An Other Side open while the yes behind its invitation is cleared in another tab loses the invitation.
+  // Its other actions come first again, and focus that was in the invitation goes to the heading.
+  function syncInvitation() {
+    const panel = main.querySelector(".invitation[data-next]");
+    if (!panel || accepted.has(panel.dataset.next)) return;
+    const inside = panel.contains(document.activeElement);
+    panel.remove();
+    main.querySelector(".end-actions > a.secondary")?.classList.replace("secondary", "primary");
+    if (inside) {
+      const heading = main.querySelector("h1");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }
+
+  // What an invitation offers: the next scene, the rest of it, or its Other Side and a new one.
+  const nextWords = {
+    walk: { start: "Vyrazit na druhé rande", going: "Pokračovat v druhém rande", again: "Zahrát druhé rande znovu", side: "Druhá strana procházky" },
+    cafe: { start: "Přisednout si v Lahůdce", going: "Pokračovat v rande", again: "Zahrát rande znovu", side: "Druhá strana rande" }
+  };
+
+  function nextActions(next) {
+    const words = nextWords[isSecond(next) ? "walk" : "cafe"];
+    const run = getRun(next);
+    const done = run.moves.length === momentsOf(next).length && !run.showReply && !run.guessing;
     if (done) {
-      return `<button class="primary" type="button" id="walk-again">Zahrát druhé rande znovu <span aria-hidden="true">→</span></button>
-        <a class="secondary" href="${routeOf(walk)}">Druhá strana procházky</a>`;
+      return `<button class="primary" type="button" id="next-again">${words.again} <span aria-hidden="true">→</span></button>
+        <a class="secondary" href="${routeOf(next)}">${words.side}</a>`;
     }
     const going = run.moves.length > 0 || run.arrival !== undefined;
-    return `<a class="primary" href="${routeOf(walk)}">${going ? "Pokračovat v druhém rande" : "Vyrazit na druhé rande"} <span aria-hidden="true">→</span></a>`;
+    return `<a class="primary" href="${routeOf(next)}">${going ? words.going : words.start} <span aria-hidden="true">→</span></a>`;
   }
 
   function showDate(person, focus = true) {
@@ -1511,8 +1558,8 @@
     if (differences.some(value => value > 0) && differences.some(value => value < 0)) {
       return `Jednou tipuješ výš, jindy níž. Od skutečnosti se tvůj odhad liší v průměru o ${amount(spread)}.`;
     }
-    if (average > 0) return `${lead} o ${amount(average)} níž, než jak večer vnímal protějšek. Možná se líbíš víc, než si myslíš.`;
-    return `${lead} o ${amount(average)} výš, než jak večer vnímal protějšek.`;
+    if (average > 0) return `${lead} o ${amount(average)} níž, než jak to vnímal protějšek. Možná se líbíš víc, než si myslíš.`;
+    return `${lead} o ${amount(average)} výš, než jak to vnímal protějšek.`;
   }
 
   function syncJournal() {
@@ -1541,18 +1588,18 @@
       card.className = "journal-card " + state;
       // The liking gap belongs to the guess on the way home, not to a moment at the table.
       const place = places[id];
-      let hint = "Najdeš ho cestou domů, když si tipneš, jak se protějšku večer líbil.";
+      let hint = "Najdeš ho cestou domů, když si tipneš, jak se to protějšku líbilo.";
       const title = place && momentsOf(place.person)[place.index].title;
-      if (place && !place.person.date) hint = `Najdeš ho na rande s ${place.person.withName} ve chvíli „${title}“.`;
+      if (place && !place.person.date) hint = `Najdeš ho na rande ${withWho(place.person)} ve chvíli „${title}“.`;
       else if (dailyInsights.has(id)) hint = "Najdeš ho v Situaci dne.";
       else if (place && isSecond(place.person)) {
-        hint = `Najdeš ho na druhém rande s ${place.person.withName} ve chvíli „${title}“. ` +
+        hint = `Najdeš ho na druhém rande ${withWho(place.person)} ve chvíli „${title}“. ` +
           `Na druhé rande se jde, když na konci prvního navrhneš další setkání a ${place.person.name} souhlasí.`;
       }
       else if (id === "vikend") hint = "Najdeš ho v dalším Týdnu, když začne s vybitou baterkou.";
       else if (weekInsights.has(id)) hint = "Najdeš ho v Týdnu, až ho prožiješ.";
       else if (arrivalInsights.has(id)) hint = "Najdeš ho na rande, na které přijdeš z Týdne s vybitou baterkou.";
-      else if (place) hint = `Najdeš ho ${place.person.placeIn} při setkání s ${place.person.withName} ve chvíli „${title}“.`;
+      else if (place) hint = `Najdeš ho ${place.person.placeIn} při setkání ${withWho(place.person)} ve chvíli „${title}“.`;
       card.innerHTML = unlocked ? insightBody(id, 3) : `<p class="eyebrow">${insights[id].category}</p>
         <h3>Zatím neobjeveno</h3>
         <p>${hint}</p>`;
@@ -1604,14 +1651,29 @@
     const meeting = /^#setkani\/([a-z]+)$/.exec(hash);
     if (meeting) return meetings.find(candidate => candidate.id === meeting[1]) || null;
     const match = /^#rande\/([a-z]+)(\/druhe)?$/.exec(hash);
+    const newcomer = match && newcomers.find(candidate => candidate.id === match[1]);
+    if (newcomer) {
+      // A coffee with someone met in the city waits for their yes there.
+      const met = meetings.find(candidate => candidate.id === newcomer.id);
+      if (journal.recordYes(met, getRun(met))) storeRun(met, getRun(met));
+      if (!accepted.has(newcomer.id)) {
+        dateNote = `Rande ${withWho(newcomer)} v Lahůdce se otevře, až ${g(newcomer, "ho", "ji")} ${met.placeIn} pozveš na kafe a ${newcomer.name} souhlasí.`;
+        history.replaceState(null, "", routeOf(met));
+        return met;
+      }
+      if (!match[2]) return newcomer;
+      dateNote = `Druhé rande ${withWho(newcomer)} hra zatím nemá.`;
+      history.replaceState(null, "", routeOf(newcomer));
+      return newcomer;
+    }
     const person = match && people.find(candidate => candidate.id === match[1]);
     if (!person || !match[2]) return person || null;
     if (journal.recordYes(person, getRun(person))) storeRun(person, getRun(person));
     const walk = secondOf(person);
     if (walk && accepted.has(person.id)) return walk;
     dateNote = walk
-      ? `Druhé rande s ${person.withName} se otevře, až na konci prvního navrhneš další setkání a ${person.name} souhlasí.`
-      : `Druhé rande s ${person.withName} hra zatím nemá.`;
+      ? `Druhé rande ${withWho(person)} se otevře, až na konci prvního navrhneš další setkání a ${person.name} souhlasí.`
+      : `Druhé rande ${withWho(person)} hra zatím nemá.`;
     history.replaceState(null, "", routeOf(person));
     return person;
   }
@@ -1686,6 +1748,7 @@
     if (event.key === null || event.key.startsWith(prefix + "second.")) {
       syncWalks();
       syncCity();
+      syncInvitation();
       if (location.hash.startsWith("#tyden") && !main.querySelector("form.week-setup, form.week-quiz, .quiz-result")) redrawWeek();
     }
     for (const button of main.querySelectorAll("[data-note]")) {
@@ -1699,7 +1762,7 @@
   });
   // A first date this tab played before walks existed, or before the journal counted its yes, may still
   // hold one. It is counted once; a journal cleared after that stays cleared.
-  for (const person of people) {
+  for (const person of [...people, ...meetings]) {
     if (journal.recordYes(person, getRun(person))) storeRun(person, getRun(person));
   }
   updateCount();

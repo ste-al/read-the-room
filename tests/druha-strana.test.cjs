@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { people, seconds, meetings, moments, momentsOf, tones, meters, baseline, insights, exchange, standing, verdict } = require("../game/story.js");
+const { people, newcomers, seconds, meetings, moments, momentsOf, tones, meters, baseline, insights, exchange, standing, verdict } = require("../game/story.js");
 const { situations } = require("../game/daily.js");
 const week = require("../game/week.js");
 
@@ -11,8 +11,8 @@ const choicesOf = person => momentsOf(person).map(moment => Object.keys(moment.i
 const choices = choicesOf(people[0]);
 
 test("every reaction says what the person noticed, how the meters moved and what it teaches", () => {
-  // The café with everyone, the walk with whoever has one, and the meetings in the city.
-  for (const person of [...people, ...seconds, ...meetings]) {
+  // The café with everyone, also those met in the city, the walk with whoever has one, and the meetings.
+  for (const person of [...people, ...newcomers, ...seconds, ...meetings]) {
     assert.ok(["f", "m"].includes(person.gender));
     assert.ok(person.withName.trim() && person.values.trim());
     for (const [index, moves] of choicesOf(person).entries()) {
@@ -34,7 +34,7 @@ test("every reaction says what the person noticed, how the meters moved and what
 
 test("every insight can be found on a date, at a meeting, in Situace dne, in the week or on the way home and says where it comes from", () => {
   const used = new Set();
-  for (const person of [...people, ...seconds, ...meetings]) {
+  for (const person of [...people, ...newcomers, ...seconds, ...meetings]) {
     for (const scene of person.scenes) {
       for (const answer of Object.values(scene.answers)) used.add(answer.insight);
       // Admitting tiredness on a date that starts from a tired week.
@@ -86,7 +86,7 @@ test("Jana's new topic unlocks the topic-switch card in both tones", () => {
 });
 
 test("when the tones move a meter in opposite directions, the explanation follows the tone", () => {
-  for (const person of people) {
+  for (const person of [...people, ...newcomers, ...meetings]) {
     for (const [index, scene] of person.scenes.entries()) {
       for (const intent of Object.keys(scene.answers)) {
         const warm = exchange(person, index, { intent, tone: "warm" });

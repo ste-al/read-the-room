@@ -65,6 +65,10 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .marek { color: #3e594d; background: #d5e9db; }
 .jana { color: #554280; background: #e6daf2; }
 .viktor { color: #3c4a5a; background: #dde3ea; }
+.alena { color: #7a2f4f; background: #f6d9e6; }
+.tadeas { color: #1f5a5a; background: #d2ecec; }
+.zdenek { color: #4f5320; background: #e8e9c9; }
+.simona { color: #1f4f7a; background: #d6e7f6; }
 .page-title { margin-bottom: 26px; }
 .page-title .eyebrow { margin-bottom: 8px; }
 .page-title h1 { font-size: clamp(2.1rem, 5vw, 3.25rem); }

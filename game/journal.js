@@ -4,16 +4,20 @@
 const cafeJournal = (() => {
   const story = typeof cafeStory === "undefined" ? require("./story.js") : cafeStory;
   const {
-    tones, insights, people, seconds, meetings, exchange, rating, validGuess, verdict, momentsOf, fromWeek, dateKey, acceptsInvite, agreed
+    tones, insights, people, newcomers, seconds, meetings, exchange, rating, validGuess, verdict, momentsOf, fromWeek, dateKey,
+    acceptsInvite, agreed
   } = story;
   const prefix = "klapne-to.cafe.v1.";
   const notePrefix = prefix + "note.";
   const insightPrefix = prefix + "insight.";
   const guessPrefix = prefix + "guess.";
   const secondPrefix = prefix + "second.";
-  // Every scene the journal knows: the first date in the café with each person, then the walks and the
-  // meetings in the city.
-  const partners = [...people, ...seconds, ...meetings];
+  // Every scene the journal knows: the first dates in the café, with those from the week and those met in
+  // the city, then the walks and the meetings in the city.
+  const partners = [...people, ...newcomers, ...seconds, ...meetings];
+  // Whose yes opens a next scene, kept under "second.<id>": the walk after the café, or the café after the
+  // city.
+  const invitable = [...new Set([...seconds, ...newcomers].map(person => person.id))];
 
   // Every moment that can be saved: one for each scene, moment, intention and tone. On a date the week
   // leads to, a first moment played tired is a moment of its own, saved with how tired it was, and
@@ -46,7 +50,7 @@ const cafeJournal = (() => {
     // The latest guess for each scene, by its key: "klara" for the café, "klara.druhe" for the walk,
     // "viktor.stena" for the meeting at the climbing gym.
     const guesses = new Map();
-    // Who said yes to a second date, and whose yes is not in storage yet.
+    // Who said yes to the next scene, and whose yes is not in storage yet.
     const accepted = new Set();
     const unsaved = new Set();
     let lasting = !!storage;
@@ -63,8 +67,8 @@ const cafeJournal = (() => {
           const record = readGuess(storage.getItem(guessPrefix + dateKey(person)));
           if (record) guesses.set(dateKey(person), record);
         }
-        for (const person of seconds) {
-          if (storage.getItem(secondPrefix + person.id) === "1") accepted.add(person.id);
+        for (const id of invitable) {
+          if (storage.getItem(secondPrefix + id) === "1") accepted.add(id);
         }
       }
     } catch {
@@ -96,9 +100,10 @@ const cafeJournal = (() => {
       else unsaved.add(id);
     }
 
-    // A first date that ended with a yes at the door opens the walk for good, from the moment the answer
-    // is heard. The yes counts once: the run keeps a mark, so a journal cleared later stays cleared until
-    // a new date ends with a new yes. Returns whether this call counted it, and the run needs saving.
+    // A scene that ended with a yes opens the next one for good, from the moment the answer is heard: the
+    // walk after a first date, the café after a meeting in the city. The yes counts once: the run keeps a
+    // mark, so a journal cleared later stays cleared until a new scene ends with a new yes. Returns whether
+    // this call counted it, and the run needs saving.
     function recordYes(person, run) {
       retry();
       if (run.counted || !agreed(person, run)) return false;
@@ -192,7 +197,7 @@ const cafeJournal = (() => {
       }
       if (key.startsWith(secondPrefix)) {
         const id = key.slice(secondPrefix.length);
-        if (!seconds.some(person => person.id === id)) return false;
+        if (!invitable.includes(id)) return false;
         if (value === "1") {
           accepted.add(id);
           unsaved.delete(id);
@@ -213,7 +218,7 @@ const cafeJournal = (() => {
     };
   }
 
-  return { prefix, partners, catalog, open };
+  return { prefix, partners, invitable, catalog, open };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = cafeJournal;

@@ -63,6 +63,20 @@ const cafeStory = (() => {
       tip: "Než poradíš, zeptej se, jestli o radu druhý stojí. Někdo chce na řešení přijít bez nápovědy.",
       source: { label: "Goldsmith, 2000", url: "https://doi.org/10.1080/03637750009376492" }
     },
+    cizi: {
+      category: "Rozhovor",
+      title: "S cizími se mluví líp, než čekáme",
+      text: "Lidé, kteří dojížděli vlakem nebo autobusem do Chicaga, měli cestou buď mluvit s neznámým spolucestujícím, nebo sedět sami v klidu. Kdo si s cizím člověkem povídal, měl cestu příjemnější. Jiná skupina dojíždějících přitom předem odhadovala, že klid bude příjemnější. Lidé také podceňovali, jak moc o rozhovor stojí ostatní.",
+      tip: "Když vedle tebe někdo sedí nebo plave, zkus prohodit pár slov. Druhý o to nejspíš stojí víc, než si myslíš.",
+      source: { label: "Epley a Schroeder, 2014", url: "https://doi.org/10.1037/a0037323" }
+    },
+    konec: {
+      category: "Rozhovor",
+      title: "Rozhovor málokdy skončí včas",
+      text: "Ve dvou studiích lidé po rozhovoru uvedli, kdy ho chtěli ukončit, a odhadli, kdy to chtěl ten druhý. Jen asi dva rozhovory ze sta skončily, když to chtěli oba. Většina skončila dřív, nebo později, než si někdo z nich přál, a lidé špatně odhadovali, kdy chce druhý odejít.",
+      tip: "Všímej si, jestli druhý zívá nebo už drží klíče. A když si nevíš rady, zeptej se, jestli ještě má čas.",
+      source: { label: "Mastroianni a kol., 2021", url: "https://doi.org/10.1073/pnas.2011809118" }
+    },
     vyzvy: {
       category: "Vztahy",
       title: "Všimni si výzvy",
@@ -91,6 +105,27 @@ const cafeStory = (() => {
       tip: "Když tě na druhém něco zaujme, řekni mu to. Stačí jedna konkrétní věta.",
       source: { label: "Zhao a Epley, 2021", url: "https://doi.org/10.1037/pspa0000277" }
     },
+    rytmus: {
+      category: "Vztahy",
+      title: "Společný pohyb sbližuje",
+      text: "Brazilští středoškoláci tančili ve trojicích na stejnou hudbu. Jedni přitom dělali ve stejnou chvíli stejné pohyby, druzí každý jiné. Jedni tančili vestoje celým tělem, druzí jen vsedě rukama. Kdo dělal ve stejnou chvíli stejné pohyby jako ostatní, cítil se pak skupině blíž a snesl víc bolesti, což se bere jako stopa po endorfinech. Větší námaha působila podobně, nezávisle na tom.",
+      tip: "Když nevíš, o čem mluvit, zkuste spolu tančit stejné kroky ve stejnou chvíli. Sblíží vás to víc než různé kroky na stejnou hudbu.",
+      source: { label: "Tarr a kol., 2015", url: "https://doi.org/10.1098/rsbl.2015.0767" }
+    },
+    vylouceni: {
+      category: "Vztahy",
+      title: "I malé vyloučení bolí",
+      text: "Lidé hráli na internetu hru, ve které si tři hráči házeli míčem. Ostatní dva hráče ale řídil počítač a některým účastníkům po chvíli přestali míč posílat. Kdo zůstal stranou, cítil menší sounáležitost a měl horší náladu. Stačila k tomu krátká hra s lidmi, které nikdy neviděl.",
+      tip: "Když je ve skupině někdo nový, pusť ho do hovoru. Stačí vysvětlit jeden vtip nebo se ho na něco zeptat.",
+      source: { label: "Williams a kol., 2000", url: "https://doi.org/10.1037/0022-3514.79.5.748" }
+    },
+    pomoc: {
+      category: "Vztahy",
+      title: "Nejlíp pomáhá pomoc, která není vidět",
+      text: "Páry si v týdnech před těžkou advokátní zkouškou jednoho z nich každý den zapisovaly, jak si pomáhaly. Nejmenší nárůst stresu hlásil zkoušený ve dnech, kdy mu partner pomohl, ale on si toho nevšiml. Pomoc, které si všiml, s sebou nesla i horší náladu, možná proto, že mu připomněla, že to sám nezvládá.",
+      tip: "Pomáhej tak, aby si druhý mohl dál připadat schopný. Podej, přidrž, nabídni, ale nepřebírej.",
+      source: { label: "Bolger a kol., 2000", url: "https://doi.org/10.1037/0022-3514.79.6.953" }
+    },
     lez: {
       category: "Vztahy",
       title: "Malá lež váží víc než chyba",
@@ -111,6 +146,20 @@ const cafeStory = (() => {
       text: "Studenti v trapném tričku čekali, že si ho všimne asi polovina lidí v místnosti. Říct, kdo je na tričku, ale dokázala zhruba čtvrtina. Vlastní trapasy vidíme zvětšené.",
       tip: "Po trapasu se zasměj a jdi dál. Dlouhým omlouváním na něj jen upozorníš.",
       source: { label: "Gilovich a kol., 2000", url: "https://doi.org/10.1037/0022-3514.78.2.211" }
+    },
+    pruhlednost: {
+      category: "Ty",
+      title: "To, co cítíš, není tak vidět",
+      text: "Lidé přeceňují, jak dobře ostatní poznají, co se v nich děje. V pokusech lhali a mysleli si, že lež na nich bude poznat víc, než doopravdy byla. Podobně čekali, že ostatní uvidí jejich znechucení, i když na nich znát moc nebylo.",
+      tip: "Když jsi nervózní, nejspíš to tolik vidět není. A když je nervózní druhý, řekni mu, že to na něm znát není.",
+      source: { label: "Gilovich a kol., 1998", url: "https://doi.org/10.1037/0022-3514.75.2.332" }
+    },
+    cas: {
+      category: "Ty",
+      title: "Kdo daruje čas, má ho víc",
+      text: "Ve čtyřech pokusech lidé chvíli pomáhali někomu jinému, třeba psali povzbuzující dopis vážně nemocnému dítěti. Pak měli pocit, že mají času víc, než ti, kdo stejnou chvíli promrhali, věnovali sami sobě, nebo dostali volno navíc.",
+      tip: "Když máš pocit, že nic nestíháš, zkus dát hodinu týdně někomu jinému. Třeba psům z útulku.",
+      source: { label: "Mogilner a kol., 2012", url: "https://doi.org/10.1177/0956797612442551" }
     },
     unava: {
       category: "Ty",
@@ -192,6 +241,7 @@ const cafeStory = (() => {
       intents: {
         invite: {
           label: "Navrhnout další setkání",
+          opens: true,
           warm: "Je mi s tebou dobře. Dáme si někdy další kafe?",
           playful: "Co říkáš na druhý díl? Klidně s menší rolí pro mlýnek."
         },
@@ -302,15 +352,219 @@ const cafeStory = (() => {
     {
       title: "U skříněk",
       intents: {
+        // Offered before there was coffee. Kept so that a game or a saved moment from then reads as it was played.
         invite: {
           label: "Navrhnout společné lezení",
+          retired: true,
           warm: "Lezeš tu i příští týden? Můžeme to zkusit spolu.",
           playful: "Až ten projekt dolezeš, chci u toho být. Kdy jdeš příště?"
+        },
+        coffee: {
+          label: "Pozvat ho na kafe",
+          opens: true,
+          warm: "Nezajdeme někdy na kafe? Bez lana a bez žíněnky.",
+          playful: "Až ten projekt dolezeš, musí se to oslavit. Co kafe v Lahůdce?"
         },
         goodbye: {
           label: "Rozloučit se",
           warm: "Díky za pokec. Ať ti to příště vyjde.",
           playful: "Hodně štěstí s projektem. Ten chyt už se tě určitě bojí."
+        }
+      }
+    }
+  ];
+
+  // A swing lesson in Karlín: a stepped-on foot, the dance itself, and the last song.
+  const dance = [
+    {
+      title: "Výměna partnerů",
+      intents: {
+        laugh: {
+          label: "Zasmát se tomu s ní",
+          warm: "Nikdo si toho nevšiml. Všichni koukají na vlastní nohy.",
+          playful: "Jen tři? Já mám na kontě pět a to jsem tu deset minut."
+        },
+        ignore: {
+          label: "Dělat, že se nic nestalo",
+          warm: "To nic. Tak jdeme na to.",
+          playful: "Raz, dva, tři… a hlavně nekoukat dolů."
+        }
+      }
+    },
+    {
+      title: "Na parketu",
+      intents: {
+        beat: {
+          label: "Chytit spolu rytmus",
+          warm: "Zkusíme to počítat spolu nahlas? Raz, dva, tři, čtyři.",
+          playful: "Tak, a teď jako jeden stroj. Raz, dva, tři… hop!"
+        },
+        chat: {
+          label: "Povídat si při tanci",
+          warm: "Co tě sem vlastně přivedlo?",
+          playful: "Takže… chodíš sem často?"
+        }
+      }
+    },
+    {
+      title: "Poslední písnička",
+      intents: {
+        ask: {
+          label: "Požádat o poslední tanec",
+          warm: "Zatančíš si se mnou ještě tu poslední?",
+          playful: "Poslední tanec? Slibuju, že ti šlápnu jen jednou."
+        },
+        thanks: {
+          label: "Poděkovat a jít",
+          warm: "Díky za tanec. Bylo mi s tebou dobře.",
+          playful: "Díky! Moje nohy ti vzkazují, že přežily."
+        }
+      }
+    }
+  ];
+
+  // Board games in Žižkov with Petra's group: the rules, the old jokes, and the last round.
+  const game = [
+    {
+      title: "Pravidla",
+      intents: {
+        reassure: {
+          label: "Uklidnit ho",
+          warm: "Vůbec to na tobě není vidět. A napoprvé to tu nepochopil nikdo.",
+          playful: "Neboj, půlka stolu hraje třetí rok a pořád si plete ovce se dřevem."
+        },
+        explain: {
+          label: "Vysvětlit mu to celé znovu",
+          warm: "Počkej, projdeme to od začátku. Tah má tři fáze…",
+          playful: "Dobře, zrychlený kurz: tři fáze, pět surovin a jeden velmi zlý loupežník."
+        }
+      }
+    },
+    {
+      title: "Vtipy z minula",
+      intents: {
+        include: {
+          label: "Vysvětlit mu ten vtip",
+          warm: "To je z minulé hry. Petra tehdy postavila ovci na střechu, aby ji nikdo neukradl.",
+          playful: "Ovce na střeše je místní legenda. Petra ji tam schovala, aby jí ji nikdo neukradl. Teď už jsi jeden z nás."
+        },
+        along: {
+          label: "Smát se s ostatními",
+          warm: "To bys musel zažít. Fakt to byla síla.",
+          playful: "Ovce na střeše! To už je klasika."
+        }
+      }
+    },
+    {
+      title: "Poslední kolo",
+      intents: {
+        invite: {
+          label: "Pozvat ho na příště",
+          warm: "Přijď zas příště. Bez tebe bude u stolu volné místo.",
+          playful: "Příště odveta? Ovci ti nechám."
+        },
+        goodbye: {
+          label: "Rozloučit se",
+          warm: "Díky za hru. Měj se hezky.",
+          playful: "Díky za hru! Ať se ti ovce zdají jen v dobrém."
+        }
+      }
+    }
+  ];
+
+  // Walking shelter dogs in Troja: a dog that pulls, a bench by the river, and back at the shelter.
+  const shelter = [
+    {
+      title: "Na vodítku",
+      intents: {
+        take: {
+          label: "Vzít mu vodítko",
+          warm: "Ukaž, já ho podržím, ať se nenadřeš.",
+          playful: "Výměna strojvůdce! Bertíka beru já."
+        },
+        subtle: {
+          label: "Pomoct nenápadně",
+          warm: "Půjdu Bertíkovi z druhé strany, ať má na co koukat.",
+          playful: "Bertíku, mám pamlsek. Zkus to vzít pomaleji."
+        }
+      }
+    },
+    {
+      title: "Lavička u řeky",
+      intents: {
+        busy: {
+          label: "Postěžovat si na nedostatek času",
+          warm: "U mě je to přesně naopak. Pořád nestíhám a dny mi utíkají mezi prsty.",
+          playful: "Víc času? Tak to chci recept. Můj kalendář je plný až do Vánoc."
+        },
+        ask: {
+          label: "Zeptat se, jak to myslí",
+          warm: "Jak to myslíš, víc času? To zní jako kouzlo.",
+          playful: "Počkej, útulek vyrábí čas? To musíš vysvětlit."
+        }
+      }
+    },
+    {
+      title: "Zpátky v útulku",
+      intents: {
+        invite: {
+          label: "Domluvit se na příště",
+          warm: "Kdy tu máš další směnu? Přijdu taky.",
+          playful: "Příště zase? Bertík mi dluží jednu procházku bez tahání."
+        },
+        goodbye: {
+          label: "Rozloučit se",
+          warm: "Díky za společnost. Měj se hezky.",
+          playful: "Díky! A Bertíkovi vyřiď, že lokomotivy mají brzdy."
+        }
+      }
+    }
+  ];
+
+  // The heated outdoor pool in Podolí: the edge of the lane, the hot water, and the turnstile.
+  const pool = [
+    {
+      title: "Na kraji bazénu",
+      intents: {
+        talk: {
+          label: "Prohodit pár slov",
+          warm: "V teplé vodě pod širým nebem. Tohle je nejlepší místo v Praze, ne?",
+          playful: "Kdo vymyslel vyhřívaný bazén pod širým nebem, zaslouží si medaili. Nebo aspoň čaj."
+        },
+        swim: {
+          label: "Kývnout a plavat dál",
+          warm: "Ahoj. Ať se ti dobře plave.",
+          playful: "Ahoj. Jdu na další délku, než mi zmrzne hlava."
+        }
+      }
+    },
+    {
+      title: "V horké vodě",
+      intents: {
+        quiet: {
+          label: "Nechat ji chvíli v klidu",
+          warm: "Tak to ti teď nebudu nic povídat. Užij si chvíli ticha.",
+          playful: "Slibuju, že ti nezavolám. Ani kdyby hořelo."
+        },
+        night: {
+          label: "Zeptat se na noční",
+          warm: "Jaká byla noc? Muselo to být náročné.",
+          playful: "Tak povídej, co nejbláznivějšího se v noci stalo?"
+        }
+      }
+    },
+    {
+      title: "U turniketu",
+      intents: {
+        tea: {
+          label: "Zdržet ji ještě na čaj",
+          warm: "Nedáme si ještě čaj v bufetu? Prý tam mají dobrý.",
+          playful: "Ještě jeden čaj na rozehřátí? Jinak mi zamrznou nápady."
+        },
+        go: {
+          label: "Nechat ji jít spát",
+          warm: "Běž se vyspat, ať si hlava odpočine. Bylo fajn si popovídat.",
+          playful: "Běž spát, než usneš u turniketu. Bylo fajn si popovídat."
         }
       }
     }
@@ -729,76 +983,451 @@ const cafeStory = (() => {
     }
   ];
 
-  // People the player meets somewhere in the city, not in the café. Each has their place, the moments of
-  // that place and a line for the map about what they are doing there before the two of you meet.
-  const meetings = [
+  // People met in the city who come to the café once they said yes there. Each has the scenes of the
+  // first date in Lahůdka and, under meeting, the place where the two of you met and its scenes.
+  const newcomers = [
     {
       id: "viktor", name: "Viktor", withName: "Viktorem", toName: "Viktorovi", gender: "m", age: 32, job: "statik",
-      date: "stena", place: "Bouldr Smíchov", placeIn: "v Bouldru Smíchov", spot: "bouldr",
-      seen: "Na stěně visí Viktor. Už třetí týden padá ze stejného chytu.",
+      message: "Tak v Lahůdce. Poznáš mě podle odřených prstů.",
       weights: { understanding: 3, comfort: 2, fun: 2, spark: 1, trust: 1 },
-      values: "Viktorovi na stěně nejvíc záleží na tom, aby mu druhý rozuměl. Svůj projekt chce vyřešit sám a rád se u toho zasměje.",
+      values: "Viktorovi i u kafe nejvíc záleží na tom, aby mu druhý rozuměl. A ocení chvíli, kdy se nemusí nic říkat.",
       scenes: [
         {
-          opening: "Potřetí za sebou. Ten chyt unese tunu, to bych ti spočítal. Jen já se na něm neudržím ani pět vteřin.",
-          signal: "Sedí na žíněnce, kouká nahoru a prsty si ve vzduchu přehrává kroky.",
+          opening: "Ahoj. Promiň ty prsty, včera jsem konečně dal ten projekt. Kůže to nedala.",
+          signal: "Ukazuje odřené prsty a snaží se tvářit, že o nic nejde.",
           answers: {
-            advise: {
-              note: "Viktor vzal radu jako dobře míněnou. Na řešení ale chtěl přijít sám, bez nápovědy.",
-              saw: "Že mu radíš, ještě než o radu stojí.",
-              insight: "rada",
-              warm: reaction("Aha… díky. Já jsem to chtěl vymyslet sám, ale tak jo, zkusím patu.", "Tři týdny to skládám jako puzzle. A teď mi někdo podal poslední dílek.", { understanding: -8, comfort: -2 }),
-              playful: reaction("Víru v sebe beru. Tu levou nohu si ale nech pro sebe.", "Vtip dobrý. Ale stejně jsem právě slyšel radu, o kterou jsem nestál.", { fun: 4, understanding: -6 })
-            },
             ask: {
-              note: "Viktor byl rád, že se ptáš na jeho projekt. Řešení si mohl najít sám.",
-              saw: "Že se ptáš na jeho projekt a nic mu nenapovídáš.",
-              insight: "rada",
-              warm: reaction("Myslím, že tam musím dát patu na hranu. Ještě jsem to nezkusil, ale v hlavě to funguje.", "Ptá se a nic neradí. Teď už to musím dát, když jsem to řekl nahlas.", { understanding: 12, trust: 4 }),
-              playful: reaction("Dvacátý třetí. Podle statistiky musí dvacátý čtvrtý vyjít.", "Konečně někdo, kdo mi nevysvětluje, kam dát nohu. A ještě se u toho směju.", { fun: 8, understanding: 6 })
+              note: "Viktor se chtěl pochlubit, ale nechtěl to vnucovat. Otázka mu k tomu otevřela dveře.",
+              saw: "Že se ptáš na jeho den a necháš ho vyprávět.",
+              insight: "vyzvy",
+              warm: reaction("Že mě pořád bolí prsty. A že to stálo za to. Dvacátý šestý pokus.", "Ptá se na můj den. Tak jsem se mohl pochlubit a nemusel to vnucovat.", { understanding: 10, comfort: 4 }),
+              playful: reaction("„Statik konečně dolezl, co si spočítal.“ Malé písmo, ale na titulní straně.", "Titulek! Konečně můžu ten projekt oslavit nahlas.", { fun: 8, understanding: 6 })
+            },
+            share: {
+              note: "Viktor si historku užil, ale čekal, jestli se zeptáš na ty odřené prsty.",
+              saw: "Že místo otázky vyprávíš o sobě.",
+              insight: "vyzvy",
+              warm: reaction("Antikvariát u zastávky? Tam jsem si kdysi koupil statiku z padesátých let.", "Hezká historka. Jen jsem doufal, že se zeptá na ty prsty.", { comfort: 4, understanding: -4 }),
+              playful: reaction("Tramvaj má prostě lepší techniku. Já včera taky konečně porazil jeden chyt.", "Vtip dobrý. Svou novinku jsem si ale musel prosadit sám.", { fun: 6, understanding: -4 })
             }
           }
         },
         {
-          opening: "Pauza. Předloktí mám jako z betonu. A to beton znám dobře.",
-          signal: "Protřepává ruce a prohlíží si mozoly. Telefon nechal ve skříňce.",
+          opening: "Víš, že tenhle strop drží dva ocelové nosníky? Pardon. Profesní deformace.",
+          signal: "Odmlčí se a chvíli jen drží šálek oběma rukama.",
           answers: {
-            praise: {
-              note: "Pochvala Viktora potěšila. Zrovna dlouhý krok na začátku minulý týden vůbec nedal.",
-              saw: "Že si všímáš, co se mu povedlo, a řekneš to nahlas.",
-              insight: "pochvala",
-              warm: reaction("Fakt? Tam jsem si připadal jako lednička na laně.", "Někdo si toho všiml. Ten krok jsem minulý týden vůbec nedal.", { spark: 6, comfort: 6, understanding: 6 }),
-              playful: reaction("Potlesk beru. Ale pro jistotu si ho nech na chvíli, kdy to dolezu celé.", "Pochvala s vtipem. Takovou si zapamatuju.", { fun: 8, spark: 4 })
+            pause: {
+              note: "Viktorovi se ulevilo, že ticho nemusí vyplňovat. Na stěně je ticho normální.",
+              saw: "Že ticho nevyplňuješ a necháš ho v klidu dopít.",
+              insight: "ticho",
+              warm: reaction("To se mi líbí. Na stěně je ticho normální, tady jsem se bál, že ho budu muset vyplnit.", "Rande, kde nemusím pořád mluvit. To je vzácnost.", { comfort: 10, trust: 4 }),
+              playful: reaction("Minuta ticha schválena. Mlýnek si ji zaslouží.", "Ticho s vtipem. Takhle je mi dobře.", { comfort: 6, fun: 6 })
             },
-            work: {
-              note: "Viktor odpověděl ochotně. Lézt ale chodí hlavně proto, aby na práci nemyslel.",
-              saw: "Že se zajímáš o něj. Jen zrovna o práci, od které si tu chtěl odpočinout.",
-              insight: "odpocinek",
-              warm: reaction("Jsem statik. Celý den počítám, jestli něco nespadne. Tady to aspoň vím hned.", "Zase práce. Sem chodím právě proto, abych na ni nemyslel.", { comfort: -4, understanding: 2 }),
-              playful: reaction("Počítám mosty. Takže až spadnu, řeknu ti přesně, jakou silou.", "Vtipně podané. Ale o práci se mi dneska fakt mluvit nechtělo.", { fun: 4, comfort: -3 })
+            change: {
+              note: "Nová otázka Viktora potěšila. Byl rád, že nemusí mluvit o práci.",
+              saw: "Že ho převedeš od nosníků k něčemu, co ho baví.",
+              insight: "navazuj",
+              warm: reaction("Lezení, to víš. A poslední dobou fotím mosty. Ne kvůli práci, prostě se mi líbí.", "Konečně otázka, u které nemusím myslet na práci.", { understanding: 6, spark: 4 }),
+              playful: reaction("Nosník. A na stropě by visely chyty. Kafe by se nosilo po stěně.", "Tohle je přesně ten druh nesmyslu, který rád vymýšlím.", { fun: 10, spark: 3 })
             }
           }
         },
         {
           partings: {
-            praise: "Tak, prsty mám na cucky. Ale s tou pochvalou se mi bude líp usínat.",
-            work: "Tak, prsty mám na cucky. A hlava mi zase utíká k práci."
+            pause: "Ta chvíle ticha byla nejlepší část dne. Hned po tom projektu.",
+            change: "Díky, že nebyla řeč jen o mostech. Teda skoro."
           },
-          signal: "Zavazuje si tkaničky a nikam nespěchá.",
+          signal: "Obléká si bundu pomalu, jako by nechtěl, aby večer skončil.",
           answers: {
             invite: {
-              note: "Viktor měl z pozvání radost. Na stěnu chodí většinou sám.",
-              saw: "Že řekneš na rovinu, že se chceš vidět znovu.",
+              note: "Viktor měl z pozvání radost a hned věděl, kam příště: na stěnu.",
+              saw: "Že pozvání vyslovíš přímo.",
               insight: "zajem",
-              warm: reaction("Jo, rád. Chodím sem skoro každý týden. Přines magnézium, bude to na dlouho.", "Lézt ve dvou je víc zábavy. Rád se nechám přemluvit.", { spark: 10, fun: 4 }),
-              playful: reaction("Příští týden zase. Ale varuju tě, dvacátý čtvrtý pokus může trvat.", "Někdo chce vidět, jak to dolezu. To se mi líbí.", { spark: 8, fun: 6 })
+              warm: reaction("Rád. Ale příště pojď na stěnu, ukážu ti ten projekt.", "Zájem z druhé strany. Mám se na co těšit.", { spark: 10, trust: 4 }),
+              playful: reaction("Beru. Druhý díl se točí na stěně, mlýnek má volno.", "Pokračování? Jasně. A tentokrát už vím, kam tě vzít.", { spark: 8, fun: 6 })
             },
             goodbye: {
-              note: "Viktorovi se rozloučení líbilo. Jen nevěděl, jestli se ještě uvidíte.",
-              saw: "Že se loučíš přátelsky a nic dalšího nenavrhuješ.",
+              note: "Viktorovi se rozloučení líbilo, i když doufal, že se domluvíte na příště.",
+              saw: "Že se loučíš včas a s poděkováním.",
               insight: "vrchol-konec",
-              warm: reaction("Díky, tobě taky. Tak třeba zase někdy.", "Fajn pokec. Škoda, že jsme se nedomluvili na příště.", { comfort: 4, spark: -2 }),
-              playful: reaction("Ten chyt se nebojí ničeho. Já ale taky ne. Ahoj!", "Hezký konec. Vlastně jsem doufal, že se domluvíme na příště.", { fun: 6, spark: -2 })
+              warm: reaction("Díky. Napiš, až budeš doma. Statik musí vědět, že všechno drží.", "Hezký konec. Škoda, že nepadlo nic o příště.", { comfort: 6, spark: -2 }),
+              playful: reaction("Dej jí náskok aspoň deset vteřin. Já ti z chodníku zafandím.", "Takový konec si zapamatuju. I když jsem doufal v pokračování.", { fun: 6, spark: -2 })
+            }
+          }
+        }
+      ],
+      meeting: {
+        date: "stena", place: "Bouldr Smíchov", placeIn: "v Bouldru Smíchov", spot: "bouldr",
+        seen: "Na stěně visí Viktor. Už třetí týden padá ze stejného chytu.",
+        values: "Viktorovi na stěně nejvíc záleží na tom, aby mu druhý rozuměl. Svůj projekt chce vyřešit sám a rád se u toho zasměje.",
+          scenes: [
+            {
+              opening: "Potřetí za sebou. Ten chyt unese tunu, to bych ti spočítal. Jen já se na něm neudržím ani pět vteřin.",
+              signal: "Sedí na žíněnce, kouká nahoru a prsty si ve vzduchu přehrává kroky.",
+              answers: {
+                advise: {
+                  note: "Viktor vzal radu jako dobře míněnou. Na řešení ale chtěl přijít sám, bez nápovědy.",
+                  saw: "Že mu radíš, ještě než o radu stojí.",
+                  insight: "rada",
+                  warm: reaction("Aha… díky. Já jsem to chtěl vymyslet sám, ale tak jo, zkusím patu.", "Tři týdny to skládám jako puzzle. A teď mi někdo podal poslední dílek.", { understanding: -8, comfort: -2 }),
+                  playful: {
+                    ...reaction("Víru v sebe beru. Tu levou nohu si ale nech pro sebe.", "Vtip dobrý. Ale stejně jsem právě slyšel radu, o kterou jsem nestál.", { fun: 4, understanding: -6 }),
+                    note: "Vtip Viktora pobavil, i když to pořád byla rada, o kterou nestál. Na řešení chtěl přijít sám.",
+                    saw: "Že mu radíš s nadsázkou, ještě než o radu stojí."
+                  }
+                },
+                ask: {
+                  note: "Viktor byl rád, že se ptáš na jeho projekt. Řešení si mohl najít sám.",
+                  saw: "Že se ptáš na jeho projekt a nic mu nenapovídáš.",
+                  insight: "rada",
+                  warm: reaction("Myslím, že tam musím dát patu na hranu. Ještě jsem to nezkusil, ale v hlavě to funguje.", "Ptá se a nic neradí. Teď už to musím dát, když jsem to řekl nahlas.", { understanding: 12, trust: 4 }),
+                  playful: reaction("Dvacátý třetí. Podle statistiky musí dvacátý čtvrtý vyjít.", "Konečně někdo, kdo mi nevysvětluje, kam dát nohu. A ještě se u toho směju.", { fun: 8, understanding: 6 })
+                }
+              }
+            },
+            {
+              opening: "Pauza. Předloktí mám jako z betonu. A to beton znám dobře.",
+              signal: "Protřepává ruce a prohlíží si mozoly. Telefon nechal ve skříňce.",
+              answers: {
+                praise: {
+                  note: "Pochvala Viktora potěšila. Zrovna dlouhý krok na začátku minulý týden vůbec nedal.",
+                  saw: "Že si všímáš, co se mu povedlo, a řekneš to nahlas.",
+                  insight: "pochvala",
+                  warm: reaction("Fakt? Tam jsem si připadal jako lednička na laně.", "Někdo si toho všiml. Ten krok jsem minulý týden vůbec nedal.", { spark: 6, comfort: 6, understanding: 6 }),
+                  playful: reaction("Potlesk beru. Ale pro jistotu si ho nech na chvíli, kdy to dolezu celé.", "Pochvala s vtipem. Takovou si zapamatuju.", { fun: 8, spark: 4 })
+                },
+                work: {
+                  note: "Viktor odpověděl ochotně. Lézt ale chodí hlavně proto, aby na práci nemyslel.",
+                  saw: "Že se zajímáš o něj. Jen zrovna o práci, od které si tu chtěl odpočinout.",
+                  insight: "odpocinek",
+                  warm: reaction("Jsem statik. Celý den počítám, jestli něco nespadne. Tady to aspoň vím hned.", "Zase práce. Sem chodím právě proto, abych na ni nemyslel.", { comfort: -4, understanding: 2 }),
+                  playful: reaction("Počítám mosty. Takže až spadnu, řeknu ti přesně, jakou silou.", "Vtipně podané. Ale o práci se mi dneska fakt mluvit nechtělo.", { fun: 4, comfort: -3 })
+                }
+              }
+            },
+            {
+              partings: {
+                praise: "Tak, prsty mám na cucky. Ale s tou pochvalou se mi bude líp usínat.",
+                work: "Tak, prsty mám na cucky. A hlava mi zase utíká k práci."
+              },
+              signal: "Zavazuje si tkaničky a nikam nespěchá.",
+              answers: {
+                invite: {
+                  note: "Viktor měl z pozvání radost. Na stěnu chodí většinou sám.",
+                  saw: "Že řekneš na rovinu, že se chceš vidět znovu.",
+                  insight: "zajem",
+                  warm: reaction("Jo, rád. Chodím sem skoro každý týden. Přines magnézium, bude to na dlouho.", "Lézt ve dvou je víc zábavy. Rád se nechám přemluvit.", { spark: 10, fun: 4 }),
+                  playful: reaction("Příští týden zase. Ale varuju tě, dvacátý čtvrtý pokus může trvat.", "Někdo chce vidět, jak to dolezu. To se mi líbí.", { spark: 8, fun: 6 })
+                },
+                coffee: {
+                  note: "Viktor měl z pozvání radost. S nikým z haly ještě na kafe nebyl.",
+                  saw: "Že řekneš na rovinu, že se chceš vidět znovu.",
+                  insight: "zajem",
+                  warm: reaction("Jo, rád. Lahůdku znám, tam se dá mluvit i bez křiku.", "Kafe mimo halu. Na to se fakt těším.", { spark: 10, fun: 4 }),
+                  playful: reaction("Beru. Oslava bude, i kdybych ho nedolezl.", "Někdo chce slavit se mnou. To se mi líbí.", { spark: 8, fun: 6 })
+                },
+                goodbye: {
+                  note: "Viktorovi se rozloučení líbilo. Jen nevěděl, jestli se ještě uvidíte.",
+                  saw: "Že se loučíš přátelsky a nic dalšího nenavrhuješ.",
+                  insight: "vrchol-konec",
+                  warm: reaction("Díky, tobě taky. Tak třeba zase někdy.", "Fajn pokec. Škoda, že jsme se nedomluvili na příště.", { comfort: 4, spark: -2 }),
+                  playful: reaction("Ten chyt se nebojí ničeho. Já ale taky ne. Ahoj!", "Hezký konec. Vlastně jsem doufal, že se domluvíme na příště.", { fun: 6, spark: -2 })
+                }
+              }
+            }
+          ]
+      }
+    }
+  ];
+
+  // People the player meets somewhere in the city. Each has their place, the moments of that place and a
+  // line for the map about what they are doing there before the two of you meet. Viktor comes from the
+  // newcomers; the others are met in the city only.
+  const meetings = [
+    ...newcomers.map(({ meeting, message, ...person }) => ({ ...person, ...meeting })),
+    {
+      id: "alena", name: "Alena", withName: "Alenou", toName: "Aleně", gender: "f", age: 63, job: "knihovnice v důchodu",
+      date: "tanec", place: "Tančírna Karlín", placeIn: "v Tančírně Karlín", spot: "tancirna",
+      seen: "Na parketu se střídají páry. Alena je tu poprvé.",
+      weights: { fun: 3, comfort: 2, trust: 2, understanding: 1, spark: 1 },
+      values: "Aleně v tančírně nejvíc záleží na tom, aby se mohla smát a necítila se jako jediná, kdo neví, kam s nohama.",
+      scenes: [
+        {
+          opening: "Já jsem Alena, tady si všichni tykají. Jsem tu poprvé a už jsem šlápla třem lidem na nohu. Celý sál to viděl.",
+          signal: "Usmívá se, ale ruce drží u těla a pokukuje po ostatních párech.",
+          answers: {
+            laugh: {
+              note: "Aleně se ulevilo, že trapas nikdo nepočítá. Bála se, že ho viděl celý sál.",
+              saw: "Že její trapas zmenšíš a nerozebíráš ho.",
+              insight: "reflektor",
+              warm: reaction("Opravdu? Já myslela, že na mě kouká celý sál.", "Možná to nebylo tak hrozné, jak mi připadalo. Hned se mi tančí líp.", { comfort: 8, trust: 4 }),
+              playful: reaction("Pět? Tak to se nemám za co stydět. Jdeme si šlapat dál!", "Smějeme se spolu, ne mně. To je velký rozdíl.", { fun: 10, comfort: 4 })
+            },
+            ignore: {
+              note: "Alena se snažila soustředit na kroky. Pořád ale měla pocit, že na ni kouká celý sál.",
+              saw: "Že se k jejímu trapasu nevracíš a jdeš rovnou tančit.",
+              insight: "reflektor",
+              warm: reaction("Dobře… jdeme na to.", "Asi to opravdu bylo vidět, když to radši nikdo nekomentuje.", { comfort: -4 }),
+              playful: reaction("Nekoukat dolů? To je pro mě nejtěžší krok ze všech.", "Vtip pomohl. Ale pořád mám pocit, že na mě všichni koukají.", { fun: 4, comfort: -2 })
+            }
+          }
+        },
+        {
+          opening: "Hudba hraje a já zapomněla, jestli se začíná levou, nebo pravou.",
+          signal: "Lehce se pohupuje do rytmu, ale kroky si pořád polohlasem počítá.",
+          answers: {
+            beat: {
+              note: "Alena se chytila rytmu, když se počítalo nahlas a společně. Společný krok ji uklidnil.",
+              saw: "Že s ní jdeš do rytmu a počítáš nahlas.",
+              insight: "rytmus",
+              warm: reaction("Raz, dva, tři, čtyři… Ono to jde!", "Když počítáme spolu, nohy poslouchají. Najednou je z nás pár, ne dva cizí lidi.", { fun: 6, comfort: 4, trust: 4 }),
+              playful: reaction("Hop! Jeden stroj, trochu vrzavý, ale jede.", "Pohyb spolu a k tomu smích. Takhle si tančírnu představuju.", { fun: 10, comfort: 2 })
+            },
+            chat: {
+              note: "Alena ráda odpověděla, jen při povídání ztratila krok. Na parketu jí víc pomohl společný rytmus.",
+              saw: "Že se zajímáš o ni, i když zrovna hraje hudba.",
+              insight: "rytmus",
+              warm: reaction("Vnuk mi dal kurz k narozeninám… ajaj, teď jsem ztratila krok.", "Ráda bych povídala, ale u toho nestíhám nohy.", { understanding: 4, comfort: -3 }),
+              playful: reaction("Poprvé! Ale díky, že to zní, jako bych byla stálice.", "Vtipné. Jen jsem kvůli tomu úplně vypadla z rytmu.", { fun: 4, comfort: -2 })
+            }
+          }
+        },
+        {
+          partings: {
+            beat: "Hraje poslední písnička. Jestli ji vydržím, tak jen díky tomu počítání.",
+            chat: "Hraje poslední písnička. Dneska se víc povídalo než tancovalo."
+          },
+          signal: "Rozhlíží se po sále a pak se zastaví pohledem u tebe.",
+          answers: {
+            ask: {
+              note: "Alena měla z otázky radost. Ocenila, že se ptáš a necháváš jí volbu.",
+              saw: "Že se ptáš a necháváš jí na výběr.",
+              insight: "souhlas",
+              warm: reaction("Ráda. Ale pomalu, ať to dotančím.", "Hezky se zeptat, to tady umí málokdo. Ráda řeknu ano.", { trust: 6, fun: 4 }),
+              playful: reaction("Jen jednou? To beru. Já ti to pak vrátím.", "Zeptat se s vtipem, to se mi líbí. A že mám na výběr.", { fun: 8, trust: 4 })
+            },
+            thanks: {
+              note: "Aleně se rozloučení líbilo. Na poslední tanec by ale ještě měla chuť.",
+              saw: "Že se loučíš s poděkováním.",
+              insight: "vrchol-konec",
+              warm: reaction("Taky děkuju. Za týden jdu zase.", "Hezký konec. Jen jsem si potichu přála ještě jeden tanec.", { comfort: 6 }),
+              playful: reaction("Vyřiď jim, že moje taky. Ahoj za týden!", "S úsměvem se odchází líp. Ještě jeden tanec by ale neuškodil.", { fun: 6 })
+            }
+          }
+        }
+      ]
+    },
+    {
+      id: "tadeas", name: "Tadeáš", withName: "Tadeášem", toName: "Tadeášovi", gender: "m", age: 23, job: "student architektury",
+      date: "hra", place: "Herna U Kostky", placeIn: "v Herně U Kostky", spot: "kostka",
+      seen: "U velkého stolu hraje Petřina parta. Tadeáš je tu poprvé.",
+      weights: { comfort: 3, trust: 2, fun: 2, understanding: 1, spark: 1 },
+      values: "Tadeášovi u stolu nejvíc záleží na tom, aby se necítil jako nováček, na kterého všichni čekají.",
+      scenes: [
+        {
+          opening: "Petra to vysvětlila za minutu a půl. Takže dřevo se mění za ovce? Nebo ovce za dřevo? Asi je na mně vidět, že plavu.",
+          signal: "Karty drží jako vějíř a usmívá se trochu moc.",
+          answers: {
+            reassure: {
+              note: "Tadeáše uklidnilo, že jeho nejistota není tak vidět, jak se bál.",
+              saw: "Že ho uklidníš a jeho zmatek nezvětšuješ.",
+              insight: "pruhlednost",
+              warm: reaction("Fakt? Já myslel, že to mám napsané na čele.", "Uf. Takže to není tak vidět, jak jsem si myslel.", { comfort: 10, trust: 4 }),
+              playful: reaction("Tak to jsem v dobré společnosti. Ovce za dřevo, beru.", "Konečně se tomu můžu zasmát a nemusím dělat, že všemu rozumím.", { fun: 8, comfort: 6 })
+            },
+            explain: {
+              note: "Tadeáš ocenil snahu, ale nové vysvětlování mu potvrdilo, že je jeho zmatek vidět.",
+              saw: "Že mu pravidla vysvětluješ znovu a důkladně.",
+              insight: "pruhlednost",
+              warm: reaction("Jo… tři fáze. Jasně. Teda… můžeš znova tu druhou?", "Teď už všichni vědí, že to nechápu. Kéž bych se nezeptal.", { comfort: -4, understanding: 2 }),
+              playful: reaction("Zlý loupežník je jediné, co jsem pochopil.", "Vtipné. Ale pořád mám pocit, že to na mně všichni vidí.", { fun: 4, comfort: -3 })
+            }
+          }
+        },
+        {
+          opening: "Proč se všichni smějou, když někdo řekne „ovce na střeše“?",
+          signal: "Směje se s ostatními, ale vždycky o vteřinu později.",
+          answers: {
+            include: {
+              note: "Tadeášovi pomohlo, že ho do vtipu někdo pustil. Přestal se cítit jako host.",
+              saw: "Že ho do vtipu pustíš, místo aby zůstal stranou.",
+              insight: "vylouceni",
+              warm: reaction("Aha! Tak teď už se směju taky. Na střechu si dám pozor.", "Najednou sedím u stolu, ne jen vedle něj.", { trust: 8, comfort: 4 }),
+              playful: reaction("Jeden z vás? Tak to si tu ovci schovám taky.", "Někdo mě vzal mezi sebe. To je víc než výhra.", { fun: 6, trust: 6 })
+            },
+            along: {
+              note: "Tadeáš se smál s ostatními, ale vtipu nerozuměl a cítil se trochu mimo.",
+              saw: "Že se směješ s ostatními a jemu vtip nevysvětlíš.",
+              insight: "vylouceni",
+              warm: reaction("Jo… asi jo.", "Všichni se smějou něčemu, u čeho jsem nebyl. Zase jsem jen vedle.", { trust: -4, comfort: -4 }),
+              playful: reaction("Klasika… jasně.", "Smích beze mě. Malá věc, ale štípe.", { fun: 2, trust: -4, comfort: -2 })
+            }
+          }
+        },
+        {
+          partings: {
+            include: "Tak, prohrál jsem. Ale na ovci na střeše už nezapomenu.",
+            along: "Tak, prohrál jsem. A pořád nevím, co je s tou ovcí."
+          },
+          signal: "Skládá krabici pečlivě a pomalu, jako by se mu nechtělo domů.",
+          answers: {
+            invite: {
+              note: "Tadeáš měl z pozvání radost. Bál se, že ho parta jen snesla.",
+              saw: "Že mu dáš najevo, že s ním příště počítáš.",
+              insight: "zajem",
+              warm: reaction("Fakt? Tak jo, přijdu. Rád.", "Někdo chce, abych přišel. Tohle mi chybělo.", { trust: 8, comfort: 4 }),
+              playful: reaction("Odvetu beru. A ovci si nechám, zasloužím si ji.", "Odveta znamená, že se se mnou počítá.", { fun: 6, trust: 6 })
+            },
+            goodbye: {
+              note: "Tadeášovi se rozloučení líbilo. Nevěděl ale, jestli se s ním příště počítá.",
+              saw: "Že se loučíš přátelsky a nic dalšího neříkáš.",
+              insight: "vrchol-konec",
+              warm: reaction("Díky, ty taky.", "Hezký konec. Jen nevím, jestli mě sem ještě někdo pozve.", { comfort: 4, trust: -2 }),
+              playful: reaction("Ovce mi budou chybět. Ahoj!", "Vtipný konec. Škoda, že nepadlo nic o příště.", { fun: 6, trust: -2 })
+            }
+          }
+        }
+      ]
+    },
+    {
+      id: "zdenek", name: "Zdeněk", withName: "Zdeňkem", toName: "Zdeňkovi", gender: "m", age: 67, job: "strojvedoucí v důchodu",
+      date: "utulek", place: "Psí útulek Troja", placeIn: "v psím útulku v Troji", spot: "utulek",
+      seen: "Zdeněk právě bere na vodítko Bertíka, který táhne jako lokomotiva.",
+      weights: { trust: 3, understanding: 2, comfort: 2, fun: 1, spark: 1 },
+      values: "Zdeňkovi nejvíc záleží na tom, aby ho druzí brali jako rovnocenného, ne jako starého pána, kterému je potřeba pomáhat.",
+      scenes: [
+        {
+          opening: "Já jsem Zdeněk, u psů se tyká. Čtyřicet let jsem řídil vlaky a teď mě řídí Bertík.",
+          signal: "Vodítko drží oběma rukama a trochu se zadýchává, ale směje se.",
+          answers: {
+            take: {
+              note: "Zdeněk pomoc nechtěl odmítnout nahrubo. Cítil se ale jako někdo, kdo už nic nezvládne.",
+              saw: "Že mu bereš vodítko z ruky, aby se nenadřel.",
+              insight: "pomoc",
+              warm: reaction("To je dobrý, zvládnu to. Ještě nejsem z cukru.", "Myslí to dobře. Ale připadám si jako děda, kterého je potřeba převést přes silnici.", { trust: -4, comfort: -3 }),
+              playful: reaction("Výměna strojvůdce se hlásí předem. Ale tak jo, chvíli ho vem.", "Vtipně podané. Stejně mě trochu píchlo, že mi nevěří.", { fun: 4, trust: -4, comfort: -2 })
+            },
+            subtle: {
+              note: "Zdeňkovi pomoc přišla vhod, protože nebyla vidět. Vodítko pořád držel on.",
+              saw: "Že pomáháš, ale vodítko mu necháváš.",
+              insight: "pomoc",
+              warm: reaction("Vidíš? Hned jde líp. Ty máš na psy ruku.", "Bertík zpomalil a já to pořád vedu sám. Takovou pomoc beru.", { trust: 8, comfort: 4 }),
+              playful: reaction("Pamlsek! Tak to na něj platí líp než moje píšťalka.", "Bertík zpomalil a já si nemusel připadat jako na odpis.", { fun: 6, trust: 6 })
+            }
+          }
+        },
+        {
+          opening: "Lidi mi říkají, že na útulek nemají čas. Já mám paradoxně víc času, od té doby co sem chodím.",
+          signal: "Sedne si na lavičku a Bertík mu položí hlavu na koleno.",
+          answers: {
+            busy: {
+              note: "Zdeněk tě chápal, jen se nedostal k tomu, co chtěl říct: že mu útulek čas spíš přidává.",
+              saw: "Že místo otázky mluvíš o tom, jak nic nestíháš.",
+              insight: "cas",
+              warm: reaction("To znám. Taky jsem to říkal, než jsem sem začal chodit.", "Chápu. Jen jsem chtěl říct, proč sem chodím, a nedostal jsem se k tomu.", { understanding: -4, comfort: 2 }),
+              playful: reaction("Recept mám, jen se ti nebude líbit. Hodina týdně tady.", "Vtipné. Ale tu hlavní myšlenku jsem musel nacpat do vtipu.", { fun: 4, understanding: -3 })
+            },
+            ask: {
+              note: "Zdeněk rád vysvětlil, proč mu útulek čas spíš přidává. Málokdo se ho na to zeptal.",
+              saw: "Že se ptáš, jak to myslí, a necháš ho to vysvětlit.",
+              insight: "cas",
+              warm: reaction("Když tu někomu dám hodinu, mám pak pocit, že ten den k něčemu byl. A najednou mi nepřipadá krátký.", "Konečně se někdo zeptal. Tohle jsem zatím nikomu nevysvětlil.", { understanding: 10, trust: 4 }),
+              playful: reaction("Vyrábí! Hodina tady a zbytek týdne mi připadá delší. Vysvětli to fyzikům.", "Pobavilo mě to. A mohl jsem říct, co si fakt myslím.", { fun: 6, understanding: 6 })
+            }
+          }
+        },
+        {
+          partings: {
+            busy: "Tak, Bertík je vyvenčený. A tvůj kalendář snad aspoň trochu taky.",
+            ask: "Tak, Bertík je vyvenčený a já taky. Dlouho jsem si takhle nepovídal."
+          },
+          signal: "Bertík ti olízne ruku a Zdeněk se tomu směje.",
+          answers: {
+            invite: {
+              note: "Zdeněk měl radost, že se k němu někdo chce přidat. Noví dobrovolníci se často už nevrátí.",
+              saw: "Že se ptáš na další směnu a chceš přijít zas.",
+              insight: "zajem",
+              warm: reaction("Chodím sem každý týden. Bertík bude rád. A já taky.", "Někdo chce přijít znovu. Tak to dneska mělo smysl dvakrát.", { trust: 6, comfort: 4 }),
+              playful: reaction("Dluží, to je pravda. Příště si to s ním vyřídíš.", "Někdo se chce vrátit. To bývá málokdy.", { fun: 4, trust: 6 })
+            },
+            goodbye: {
+              note: "Zdeňkovi se rozloučení líbilo. Jen nevěděl, jestli se ještě uvidíte.",
+              saw: "Že se loučíš přátelsky a nic dalšího neslibuješ.",
+              insight: "vrchol-konec",
+              warm: reaction("Ty taky. Dveře útulku jsou otevřené každý den.", "Hezký den. Jen nevím, jestli tě tu ještě uvidím.", { comfort: 4, trust: -2 }),
+              playful: reaction("Vyřídím. Ale brzdy si on šetří na zmrzlinu.", "S úsměvem se loučí líp. Jestli ale přijdeš zas, to nevím.", { fun: 6, trust: -2 })
+            }
+          }
+        }
+      ]
+    },
+    {
+      id: "simona", name: "Simona", withName: "Simonou", toName: "Simoně", gender: "f", age: 39, job: "dispečerka záchranky",
+      date: "plavani", place: "Plovárna Podolí", placeIn: "na Plovárně Podolí", spot: "plovarna",
+      seen: "Z vyhřívaného bazénu stoupá pára. Simona plave už čtvrtý kilometr.",
+      weights: { comfort: 3, understanding: 2, trust: 2, fun: 1, spark: 1 },
+      values: "Simoně po noční směně nejvíc záleží na klidu. Ráda si ale popovídá, když nemusí nic vysvětlovat.",
+      scenes: [
+        {
+          opening: "Uf. Pára je dneska tak hustá, že nevidím ani konec dráhy.",
+          signal: "Opírá se o okraj, zhluboka dýchá a kouká, jestli odpovíš.",
+          answers: {
+            talk: {
+              note: "Simona byla ráda, že s ní někdo promluvil. Sama by nezačala, myslela si, že každý chce mít klid.",
+              saw: "Že s ní promluvíš, i když se neznáte.",
+              insight: "cizi",
+              warm: reaction("Nejlepší. Po noční je to jediné místo, kde se mi nechce spát ani křičet.", "Fajn, někdo si chce povídat. Myslela jsem, že tady každý chce mít klid.", { comfort: 6, understanding: 4 }),
+              playful: reaction("Medaili beru. Čaj taky. Plavu tu po každé noční.", "Vtipný začátek. Rozhovor s cizím člověkem mi zvedl náladu víc, než bych čekala.", { fun: 8, comfort: 4 })
+            },
+            swim: {
+              note: "Simona by si ráda popovídala, ale sama nezačala. Myslela si, že chceš mít klid.",
+              saw: "Že ji pozdravíš a plaveš dál.",
+              insight: "cizi",
+              warm: reaction("Díky, tobě taky.", "Škoda. Docela jsem měla chuť si s někým prohodit pár slov.", { comfort: 2, understanding: -3 }),
+              playful: reaction("Plav, ať ti zbude aspoň jedno ucho.", "Vtipné, ale krátké. Klidně bych si povídala dál.", { fun: 4, understanding: -2 })
+            }
+          }
+        },
+        {
+          opening: "Víš, co je na noční nejhorší? Že to pak v hlavě ještě dlouho zvoní.",
+          signal: "Zavře oči a nechá páru stoupat. Ramena má pořád zvednutá.",
+          answers: {
+            quiet: {
+              note: "Simoně udělalo dobře, že ticho nemusela vysvětlovat. Zaznělo nahlas, takže ho nebrala jako odmlku.",
+              saw: "Že jí nabídneš ticho a řekneš to nahlas.",
+              insight: "ticho",
+              warm: reaction("Díky. Přesně to potřebuju.", "Ticho, o které nemusím prosit. A nikdo se neurazí.", { comfort: 10, trust: 4 }),
+              playful: reaction("Když bude hořet, zavolej radši hasiče. Ale díky.", "Vtip a pak klid. Lepší kombinaci jsem si nemohla přát.", { comfort: 6, fun: 6 })
+            },
+            night: {
+              note: "Simona ocenila zájem, ale po noční potřebovala hlavně vypnout. Otázka ji vrátila zpátky do práce.",
+              saw: "Že se zajímáš o její noc, i když má zavřené oči.",
+              insight: "odpocinek",
+              warm: reaction("Dvě resuscitace po telefonu a jeden kocour na stromě. Promiň, teď o tom fakt nechci.", "Myslí to hezky. Ale teď jsem si přála, aby to v hlavě přestalo zvonit.", { comfort: -4, understanding: 2 }),
+              playful: reaction("Babička volala, že jí v kuchyni přistál dron. Byl to netopýr. A teď už dost, jo?", "Pobavila jsem se. Ale právě teď jsem chtěla na práci zapomenout.", { fun: 4, comfort: -3 })
+            }
+          }
+        },
+        {
+          partings: {
+            quiet: "Ta chvíle ticha mi spravila celé ráno.",
+            night: "Tak, v hlavě už zvoní jen trochu."
+          },
+          signal: "Zívá a v ruce už drží kartičku na turniket.",
+          answers: {
+            tea: {
+              note: "Simona by čaj jindy ráda, ale teď už chtěla domů. Nevěděla, jak to říct, aby to neznělo odmítavě.",
+              saw: "Že ji ještě chceš zdržet, i když už drží kartičku.",
+              insight: "konec",
+              warm: reaction("To je milé… ale já už fakt padám. Možná jindy.", "Ráda bych, ale oči se mi zavírají. Nevěděla jsem, jak to říct, aby to neznělo jako ne.", { comfort: -3, trust: 2 }),
+              playful: reaction("Tobě zamrznou nápady, mně se zavírají oči. Tak jindy?", "Hezká nabídka, jen ve špatnou chvíli. Doufám, že to nevyznělo jako ne napořád.", { fun: 2, comfort: -3 })
+            },
+            go: {
+              note: "Simona ocenila, že se rozhovor nenatahoval. Po noční už chtěla hlavně spát.",
+              saw: "Že si všimneš, že je unavená, a pustíš ji domů.",
+              insight: "konec",
+              warm: reaction("Díky, že to chápeš. Taky bylo fajn.", "Rozhovor, který skončil přesně ve chvíli, kdy jsem potřebovala.", { comfort: 8, trust: 4 }),
+              playful: reaction("U turniketu ještě žádná dispečerka neusnula. Ale díky. Ahoj!", "Vtipné rozloučení a přesně včas.", { fun: 6, comfort: 6 })
             }
           }
         }
@@ -813,24 +1442,49 @@ const cafeStory = (() => {
     message: person.second.message, place: person.second.place, spot: person.second.spot
   }));
 
-  // The places on the city map with their spot on the drawing. The café holds the first dates, the
-  // other places the walks and meetings that name them as their spot.
+  // The places on the city map with their spot on the drawing and where the name goes beside the pin. The
+  // café holds the first dates, the other places the walks and meetings that name them as their spot.
+  // The places that are always open come first, the walks last.
   const city = [
-    { id: "lahudka", name: "Kavárna Lahůdka", district: "Vinohrady", label: "Lahůdka", start: "Přisednout si", x: 292, y: 290 },
-    { id: "bouldr", name: "Bouldr Smíchov", district: "Smíchov", label: "Bouldr", start: "Jít lézt", x: 106, y: 352 },
-    { id: "stromovka", name: "Stromovka", district: "Bubeneč", label: "Stromovka", start: "Vyrazit na procházku", x: 262, y: 122 },
-    { id: "naplavka", name: "Náplavka u Vltavy", district: "Nové Město", label: "Náplavka", start: "Vyrazit na procházku", x: 216, y: 334 }
+    { id: "lahudka", name: "Kavárna Lahůdka", district: "Vinohrady", label: "Lahůdka", start: "Přisednout si", x: 290, y: 300, side: "left" },
+    { id: "bouldr", name: "Bouldr Smíchov", district: "Smíchov", label: "Bouldr", start: "Jít lézt", x: 106, y: 352, side: "left" },
+    { id: "tancirna", name: "Tančírna Karlín", district: "Karlín", label: "Tančírna", start: "Jít tančit", x: 314, y: 226, side: "left" },
+    { id: "kostka", name: "Herna U Kostky", district: "Žižkov", label: "U Kostky", start: "Přisednout ke hře", x: 360, y: 258, side: "below" },
+    { id: "utulek", name: "Psí útulek Troja", district: "Troja", label: "Útulek", start: "Jít venčit", x: 300, y: 46, side: "right" },
+    { id: "plovarna", name: "Plovárna Podolí", district: "Podolí", label: "Plovárna", start: "Jít plavat", x: 208, y: 404, side: "right" },
+    { id: "stromovka", name: "Stromovka", district: "Bubeneč", label: "Stromovka", start: "Vyrazit na procházku", x: 262, y: 122, side: "right" },
+    { id: "naplavka", name: "Náplavka u Vltavy", district: "Nové Město", label: "Náplavka", start: "Vyrazit na procházku", x: 216, y: 346, side: "right" }
   ];
 
-  // What each kind of scene has apart from the café: its moments, and the words for admitting tiredness
-  // where the week can lead.
+  // What each kind of scene has apart from the café: its moments, the words for admitting tiredness where
+  // the week can lead, and how its pages say where it happens. A meeting is with someone met in the city.
+  const cafe = { moments, admit, at: "U stolu", from: "u stolu" };
   const kinds = {
-    druhe: { moments: walk, admit: walkAdmit },
-    stena: { moments: wall, admit: null }
+    druhe: { moments: walk, admit: walkAdmit, at: "Na procházce", from: "z procházky" },
+    stena: { moments: wall, admit: null, meeting: true, at: "Na bouldru", from: "na bouldru" },
+    tanec: { moments: dance, admit: null, meeting: true, at: "V tančírně", from: "z tančírny" },
+    hra: { moments: game, admit: null, meeting: true, at: "U herního stolu", from: "od herního stolu" },
+    utulek: { moments: shelter, admit: null, meeting: true, at: "Na procházce se psy", from: "z venčení" },
+    plavani: { moments: pool, admit: null, meeting: true, at: "Na plovárně", from: "z plovárny" }
   };
+
+  function kindOf(person) {
+    return person?.date ? kinds[person.date] : cafe;
+  }
 
   function secondOf(person) {
     return seconds.find(item => item.id === person.id) || null;
+  }
+
+  // The first date in the café with someone met in the city.
+  function firstOf(person) {
+    return newcomers.find(item => item.id === person.id) || null;
+  }
+
+  // The scene a yes at the end of this one opens: the walk after the café, the café after the city.
+  function nextOf(person) {
+    if (!person.date) return secondOf(person);
+    return isMeeting(person) ? firstOf(person) : null;
   }
 
   function isSecond(person) {
@@ -838,20 +1492,21 @@ const cafeStory = (() => {
   }
 
   function isMeeting(person) {
-    return person?.date === "stena";
+    return Boolean(kindOf(person)?.meeting);
   }
 
   function momentsOf(person) {
-    return kinds[person?.date]?.moments || moments;
+    return kindOf(person).moments;
   }
 
   function admitOf(person) {
-    return person?.date ? kinds[person.date].admit : admit;
+    return kindOf(person).admit;
   }
 
-  // Only the dates the week leads to, in the café and on the walk, can start tired.
+  // Only the dates the week leads to can start tired: the café and the walk with someone from the week.
+  // A call without a person means the café, as everywhere else.
   function fromWeek(person) {
-    return Boolean(admitOf(person));
+    return !person || (!isMeeting(person) && people.some(item => item.id === person.id));
   }
 
   // The key a scene is kept under: the person, and after a dot the walk or the meeting.
@@ -864,6 +1519,11 @@ const cafeStory = (() => {
     const intents = { ...momentsOf(person)[index].intents };
     if (index === 0 && fromWeek(person) && tiredness(arrival)) intents.admit = admitOf(person);
     return intents;
+  }
+
+  // What the player can choose in a moment: every open intention except those kept only for older games.
+  function offeredAt(index, arrival, person) {
+    return Object.fromEntries(Object.entries(intentsAt(index, arrival, person)).filter(([, intent]) => !intent.retired));
   }
 
   function validMove(index, move, arrival, person) {
@@ -968,22 +1628,30 @@ const cafeStory = (() => {
     return { actual, guess, difference, declined, insight };
   }
 
-  // Whether the person says yes when invited at the door. Jana says no.
-  function acceptsInvite(person) {
-    return !person.date && Boolean(secondOf(person)) && person.scenes[2].answers.invite.insight !== "ne";
+  // The intention at the end that opens the next scene: the café's invitation, the coffee at the gym.
+  function openerOf(person) {
+    const [id] = Object.entries(momentsOf(person).at(-1).intents).find(([, intent]) => intent.opens) || [];
+    return id || null;
   }
 
-  // A first date that ended with an invitation, and a yes to it, opens the walk. The yes counts from the
-  // moment the player hears it.
+  // Whether an invitation at the end opens another scene, and the person says yes to it. Jana says no.
+  function acceptsInvite(person) {
+    const opener = openerOf(person);
+    return Boolean(nextOf(person) && opener) && person.scenes.at(-1).answers[opener].insight !== "ne";
+  }
+
+  // A scene that ended with that invitation, and a yes to it, opens the next one: the walk after a first
+  // date, the café after a meeting in the city. The yes counts from the moment the player hears it.
   function agreed(person, run) {
-    if (!acceptsInvite(person) || run.moves.length !== moments.length) return false;
-    return run.moves.at(-1).intent === "invite" && !verdict(person, run).declined;
+    if (!acceptsInvite(person) || run.moves.length !== momentsOf(person).length) return false;
+    return run.moves.at(-1).intent === openerOf(person) && !verdict(person, run).declined;
   }
 
   return {
-    tones, meters, baseline, insights, moments, walk, wall, people, seconds, meetings, city, arrivals, admit, walkAdmit, fatigue,
-    tiredness, secondOf, isSecond, isMeeting, momentsOf, admitOf, fromWeek, dateKey, intentsAt, restoreRun, validGuess, exchange,
-    opening, tally, standing, rate, rating, verdict, acceptsInvite, agreed
+    tones, meters, baseline, insights, moments, walk, wall, dance, game, shelter, pool, people, newcomers, seconds, meetings, city,
+    kinds, arrivals, admit, walkAdmit, fatigue, tiredness, kindOf, secondOf, firstOf, nextOf, isSecond, isMeeting, momentsOf,
+    admitOf, fromWeek, dateKey, intentsAt, offeredAt, restoreRun, validGuess, exchange, opening, tally, standing, rate, rating,
+    verdict, openerOf, acceptsInvite, agreed
   };
 })();
 
