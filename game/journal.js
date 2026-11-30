@@ -9,13 +9,19 @@ const cafeJournal = (() => {
   const insightPrefix = prefix + "insight.";
   const guessPrefix = prefix + "guess.";
 
-  // Every moment that can be saved: one for each person, moment, intention and tone.
+  // Every moment that can be saved: one for each person, moment, intention and tone. A first moment
+  // played tired after the week is a moment of its own, saved with how tired it was, and admitting
+  // the tiredness is one more intention there.
   const catalog = [];
   for (const person of people) {
     for (const [index, moment] of moments.entries()) {
-      for (const intent of Object.keys(moment.intents)) {
+      for (const intent of [...Object.keys(moment.intents), ...(index === 0 ? ["admit"] : [])]) {
         for (const tone of Object.keys(tones)) {
-          catalog.push({ key: [person.id, index, intent, tone].join("."), person, index, intent, tone });
+          const item = { key: [person.id, index, intent, tone].join("."), person, index, intent, tone, tired: null };
+          catalog.push(item);
+          if (index === 0 && intent !== "admit") {
+            for (const tired of ["mid", "low"]) catalog.push({ ...item, key: `${item.key}.${tired}`, tired });
+          }
         }
       }
     }
@@ -80,7 +86,7 @@ const cafeJournal = (() => {
       delete run.guessing;
       run.guess = guess;
       if (guess !== null) {
-        const record = { guess, actual: rating(person, run.moves) };
+        const record = { guess, actual: rating(person, run.moves, run.arrival) };
         guesses.set(person.id, record);
         write(guessPrefix + person.id, record.guess + ":" + record.actual);
       }
@@ -91,7 +97,7 @@ const cafeJournal = (() => {
     // and fresh lists those seen for the first time, in the order they appear.
     function openRecap(person, run) {
       const fresh = new Set();
-      const results = run.moves.map((move, index) => exchange(person, index, move));
+      const results = run.moves.map((move, index) => exchange(person, index, move, run.arrival));
       const outcome = verdict(person, run);
       for (const id of [...results.map(result => result.insight), outcome.insight]) {
         if (id && discover(id)) fresh.add(id);

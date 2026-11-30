@@ -186,22 +186,23 @@ const weekStory = (() => {
     return "na dně";
   }
 
-  // Each person in the café answers the date in their own voice, by how much battery was left for it.
+  // How the person from the café sees the player arrive, by how much battery was left for the date.
+  // Whether they meet again is decided by the date itself in the café.
   const dateLines = {
     klara: {
-      good: "Tohle bylo přesně to, co jsem po týdnu ve škole potřebovala. Kdy zas?",
-      mid: "Bylo to milé. Jen mi přišlo, že jsi myšlenkami jinde.",
-      low: "Klížily se ti oči. Dáme si to znovu, až se vyspíš?"
+      good: "Vypadáš odpočatě. Po schůzkách ti tu energii trochu závidím.",
+      mid: "Vypadáš trochu duchem jinde. Těžký týden?",
+      low: "Klíží se ti oči. Dlouhý týden, viď?"
     },
     marek: {
-      good: "Dlouho jsem se tak nenasmál. Zopakujeme to?",
-      mid: "Fajn večer. Jen mi přišlo, že tě něco tíží.",
-      low: "Vypadáš unaveně. Nechceš to dneska zkrátit?"
+      good: "Vypadáš odpočatě. Zabral jsem stůl u okna, tam se dobře povídá.",
+      mid: "Vypadáš, že tě něco tíží. Nemusíš hned mluvit.",
+      low: "Vypadáš unaveně. Klidně si chvíli jen sedni."
     },
     jana: {
-      good: "Díky za krásný večer. Ráda bych v tom pokračovala.",
-      mid: "Příjemné povídání. Příště možná v klidnějším týdnu?",
-      low: "Dneska jsi nějak bez energie. Zkusíme to jindy?"
+      good: "Ty záříš! A to ještě nevíš, co ti povím.",
+      mid: "Vypadáš dneska tišeji. Nevadí, já mám novinek dost.",
+      low: "Dneska jsi nějak bez energie. Nevadí, mluvit můžu já."
     }
   };
 
@@ -355,7 +356,7 @@ const weekStory = (() => {
   return {
     savePrefix, days, start, reserve, styles, tags, activities, fixed, dateDay, weddingDay, free, insightIds,
     empty, partner, evening, charge, restore, ready, missing, complete, choose, assign, live, clear,
-    simulate, moodWord, outcome, openPlan
+    simulate, moodWord, level, outcome, openPlan
   };
 })();
 

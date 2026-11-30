@@ -106,6 +106,15 @@ test("the week runs day by day and every ending can happen", () => {
   assert.equal(weddings.size, 3);
   // Klára's three answers to the date: rested, tired and running on empty.
   assert.equal(dates.size, 3);
+  // Each person describes how the player arrives. Whether they meet again is up to the date in the café.
+  const arrivals = [["sam", "sam", "sam", null, "sam", null, "sam"], ["sam", "deskovky", "deskovky", null, "sam", null, "sam"],
+    ["beh", "deskovky", "deskovky", null, "sam", null, "sam"]];
+  for (const person of people) {
+    const lines = arrivals.map(plan => week.outcome(lived(plan, "jakkdy", person.id)).voices[0]);
+    assert.ok(lines.every(line => line.who === person.name));
+    assert.equal(new Set(lines.map(line => line.text)).size, 3, person.id);
+    for (const { text } of lines) assert.doesNotMatch(text, /znovu|zopak|pokračov|příště|jindy|kdy zas|nechci/i);
+  }
 });
 
 test("an unplanned evening changes nothing, so the plan can be previewed as it grows", () => {
@@ -150,7 +159,7 @@ test("an overloaded week drains everyone and empties the account", () => {
   assert.equal(recovered.end.money, 270);
   assert.equal(recovered.voices.at(-1).text, "V sobotu byl váš účet v mínusu 630 Kč.");
   const tired = week.outcome(lived(busy, "jakkdy", "marek"));
-  assert.deepEqual(tired.voices[0], { who: "Marek", text: "Vypadáš unaveně. Nechceš to dneska zkrátit?" });
+  assert.deepEqual(tired.voices[0], { who: "Marek", text: "Vypadáš unaveně. Klidně si chvíli jen sedni." });
 });
 
 test("a rested week without friends shows who missed the player", () => {

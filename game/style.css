@@ -130,6 +130,11 @@ select { width: 100%; min-width: 0; min-height: 44px; border-radius: 8px; border
 .noticed .label, .why .label { color: var(--purple); }
 .noticed p { margin-top: 4px; font-size: .94rem; }
 .why { margin-top: 16px; }
+.fatigue { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: #fff6df; }
+.fatigue .label { color: #6e4a00; }
+.fatigue p { margin-top: 4px; font-size: .94rem; }
+.fatigue-label { margin-top: 12px; font-size: .85rem; font-weight: 700; color: #6e4a00; }
+.week-arrival { font-weight: 650; }
 .why .note { margin-top: 4px; }
 .shifts { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
 .shifts li { padding: 3px 10px; border-radius: 999px; font-size: .82rem; font-weight: 650; }
